@@ -39,7 +39,9 @@ for(const name of fs.readdirSync(root).filter(n=>/\.(?:html|js|css)$/.test(n)&&!
  text=text.replace(/(["'])\/?students\/(?:[^"']*)\1/g,(all,q)=>/\.(?:js|css)(?:\?[^"']*)?["']$/.test(all)?q+all.slice(1).replace(/^\//,''):q+'students/index.html'+q);
  fs.writeFileSync(path.join(out,name),text);
 }
-fs.cpSync(path.join(root,'assets'),path.join(out,'assets'),{recursive:true});
+// Website-only images that no app page references (external forms/branding, superseded hero) stay out of the app (~3 MB).
+const APP_UNUSED_ASSETS=new Set(['marine-tools-tally-header.png','marine-tools-shield.png','hero-lantern.jpg']);
+fs.cpSync(path.join(root,'assets'),path.join(out,'assets'),{recursive:true,filter:src=>!APP_UNUSED_ASSETS.has(path.basename(src))});
 // The public Education pages use only local assets in the app. Attribution
 // files are retained; internal notes and arbitrary files are not packaged.
 const studentDir=path.join(root,'students'),studentOut=path.join(out,'students');
