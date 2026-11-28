@@ -168,6 +168,59 @@ function toolBySlug(raw){const id=toolSlug(TOOL_LINK_ALIASES[String(raw||'').toL
 function toolLink(title,example=false){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('tool',toolSlug(title));if(example)u.searchParams.set('example','1');return u.toString()}
 function fillToolExample(title){const ex=TOOL_EXAMPLES[toolSlug(title)];const card=$$('.tool-card').find(x=>x.dataset.toolTitle===title);if(!ex||!card)return false;let n=0;for(const [id,v] of Object.entries(ex)){const el=document.getElementById(id);if(el&&card.contains(el)){el.value=String(v);n++}}if(!n)return false;toolFillNote(card,'Example values from the Marine Tools guide are filled in. Press Calculate to see the result – nothing has been saved.');return true}
 function toolFillNote(card,text){let note=card.querySelector('.tool-example-note');if(!note){note=document.createElement('p');note.className='tool-example-note';note.setAttribute('role','status');const work=card.querySelector('.tool-card-work');(work||card).prepend(note)}note.textContent=text}
+/* "Next steps": after a valid result, 2–3 calculators that naturally come next (by English tool title, the stable identity).
+   Shown only while the result is valid; nothing is calculated or stored. */
+const NEXT_STEPS={
+ 'Fuel ROB & endurance':['Fuel consumption by speed','Bunkering overview','Endurance scenario compare'],
+ 'Fuel consumption by speed':['Fuel ROB & endurance','Route fuel estimate','Passage scenario compare'],
+ 'Bunkering overview':['Fuel temperature correction','Tank transfer','Fuel blending'],
+ 'Fuel temperature correction':['Bunkering overview','Tank table interpolation','Fuel blending'],
+ 'Fuel blending':['Fuel temperature correction','Bunkering overview'],
+ 'Tank transfer':['Tank table interpolation','Flow / fill time','Fuel ROB & endurance'],
+ 'Route fuel estimate':['Fuel ROB & endurance','Current-corrected ETA','Weather window finder'],
+ 'Endurance scenario compare':['Fuel ROB & endurance','Fuel consumption by speed'],
+ 'Fuel / Urea converter':['NOx reporting helper','Unit converter'],
+ 'Daily consumption & reporting':['Fuel ROB & endurance','Fuel consumption by speed'],
+ 'Port Distance & Sea Time':['Route fuel estimate','Current-corrected ETA','Weather window finder'],
+ 'Speed · distance · time':['Current-corrected ETA','Set & drift','Port Distance & Sea Time'],
+ 'Current-corrected ETA':['Set & drift','Speed · distance · time','Weather window finder'],
+ 'Set & drift':['Current-corrected ETA','Bearing, distance & destination'],
+ 'Bearing, distance & destination':['Great circle vs rhumb line','Coordinate toolbox','Speed · distance · time'],
+ 'Great circle vs rhumb line':['Bearing, distance & destination','Port Distance & Sea Time'],
+ 'Coordinate toolbox':['Bearing, distance & destination','Compass / gyro correction'],
+ 'Compass / gyro correction':['Bearing, distance & destination','True / apparent wind'],
+ 'True / apparent wind':['Wind component','Beaufort converter'],
+ 'Wind component':['True / apparent wind','Wave encounter period','Weather window finder'],
+ 'Beaufort converter':['True / apparent wind','Wave encounter period','Weather window finder'],
+ 'Wave encounter period':['Weather window finder','Wind component'],
+ 'Weather window finder':['Wave encounter period','Current-corrected ETA'],
+ 'Air draft / bridge clearance':['FWA / DWA','Anchor swing radius'],
+ 'FWA / DWA':['Air draft / bridge clearance','Unit converter'],
+ 'Anchor swing radius':['Weather window finder','Wind component'],
+ 'Generator load margin':['Three-phase power','Motor current','Power factor correction'],
+ 'Three-phase power':['Generator load margin','Power factor correction','Voltage drop'],
+ 'Motor current':['Three-phase power','Voltage drop','Current imbalance'],
+ 'Current imbalance':['Motor current','Three-phase power'],
+ 'Power factor correction':['Three-phase power','Generator load margin'],
+ 'Transformer calculator':['Three-phase power','Voltage drop'],
+ 'Voltage drop':['Motor current','Three-phase power'],
+ 'Battery runtime':['Generator load margin','Unit converter'],
+ 'Pump speed change':['Pressure ↔ head','Pipe velocity','Flow / fill time'],
+ 'Pressure ↔ head':['Pump speed change','Pipe velocity'],
+ 'Pipe velocity':['Flow / fill time','Pump speed change'],
+ 'Flow / fill time':['Tank transfer','Pipe velocity','Tank table interpolation'],
+ 'Hydraulic power':['Pressure ↔ head','Pump speed change'],
+ 'Tank table interpolation':['Tank transfer','Fuel temperature correction'],
+ 'Chemical dosing':['Flow / fill time','Unit converter'],
+ 'NOx reporting helper':['Fuel / Urea converter','Daily consumption & reporting'],
+ 'Unit converter':['Speed · distance · time','Pressure ↔ head']
+};
+function renderNextSteps(card,valid){const title=card?.dataset.toolTitle,next=NEXT_STEPS[title];if(!next)return;let box=card.querySelector(':scope .tool-next-steps');
+ if(!valid){if(box)box.hidden=true;return}
+ const items=next.map(t=>STATIC_TOOL_INDEX.find(x=>x.title===t)).filter(Boolean);if(!items.length)return;
+ if(!box){box=document.createElement('nav');box.className='tool-next-steps';box.setAttribute('aria-labelledby','tool-next-'+toolSlug(title));const work=card.querySelector('.tool-card-work');(work||card).append(box)}
+ box.innerHTML=`<span class="tool-next-label" id="tool-next-${toolSlug(title)}">Next steps</span>${items.map(x=>`<button type="button" class="tool-next-link" data-go="${x.page}" data-tool-target="${esc(x.title)}">${esc(x.title)}<span aria-hidden="true"> →</span></button>`).join('')}`;box.hidden=false;window.MT_I18N?.translate?.(box)}
+document.addEventListener('mt-calculation-result',e=>{const card=e.target?.closest?.('.tool-card');if(card)renderNextSteps(card,e.detail?.valid!==false)});
 /* Share a calculation: the card's current input values travel in the link itself (&inputs=id=value&…). Nothing is sent to a server;
    opening the link only fills the fields – no calculation, no storage. Values stay raw (as typed), so "8,5" stays "8,5". */
 const SHARE_INPUT_ID=/^[A-Za-z][\w-]{0,40}$/,SHARE_SKIP_TYPES=['hidden','file','button','submit','reset','password','image'];
