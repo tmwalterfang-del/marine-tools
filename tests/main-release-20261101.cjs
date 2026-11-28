@@ -11,7 +11,7 @@ let browser;
  await p.goto('https://www.marinetools.app/');await p.locator('#mtReleaseDialog[open]').waitFor();
  assert.match(await p.locator('#mtReleaseSubtitle').textContent(),/v8\.14\.0 · 2026-11-28/);
  assert.match(await p.locator('.mt-release-current').textContent(),/Four new stability calculators under Vessel calculations/);
- await p.evaluate(()=>MT_I18N.set('nb'));assert.match(await p.locator('.mt-release-current').textContent(),/Ryddigere forside og meny, over 4300 fagord og deling[\s\S]*Del en beregning: kopier en lenke/);
+ await p.evaluate(()=>MT_I18N.set('nb'));assert.match(await p.locator('.mt-release-current').textContent(),/Stabilitetskalkulatorer: GM, slagside, trim og squat[\s\S]*Fire nye stabilitetskalkulatorer under Fartøyberegninger/);
  await p.locator('#mtReleaseDone').click();await p.reload();await p.waitForTimeout(800);assert.equal(await p.locator('#mtReleaseDialog[open]').count(),0);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mt.profile')).name),'Retained release fixture');
  assert.equal(await p.locator('a[href*="play.google.com"],a[href*="downloads.html"]').count(),0);
  await p.goto('https://www.marinetools.app/workspace.html#learn');await p.locator('#workspace-view[aria-busy=false]').waitFor();
