@@ -12,7 +12,9 @@ const csp="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inlin
 const excluded=new Set(['sw.js','analytics-v856.js','usage-analytics.js','support-widget-v857.js','regulatory.html','regulatory-links.js']);
 for(const name of fs.readdirSync(root).filter(n=>/\.(?:html|js|css)$/.test(n)&&!excluded.has(n))){
  let text=fs.readFileSync(path.join(root,name),'utf8');
- if(name==='index.html'||name==='regulatory.html'){
+ if(name==='index.html'||name==='regulatory.html'||name==='glossary.html'){
+  // The website's own CSP (CDNs, API) must not stack with the stricter app CSP below.
+  text=text.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/g,'');
   text=text.replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover');
   text=text.replace(/<script[^>]*\bsrc=["'](?:usage-analytics|analytics-v856|support-widget-v857)\.js[^"']*["'][^>]*><\/script>/g,'');
   text=text.replace(/<script[^>]*\bsrc=["']regulatory-links\.js[^"']*["'][^>]*><\/script>/g,'');
@@ -33,7 +35,8 @@ for(const name of fs.readdirSync(root).filter(n=>/\.(?:html|js|css)$/.test(n)&&!
   text=text.replace('function loadSupportWidget(){','function loadSupportWidget(){return;');
  }
  if(name==='release-v860.js')text=text.replace('async function initSW(){','async function initSW(){if(window.MT_APP_PREVIEW)return;').replace('async function check(){','async function check(){if(window.MT_APP_PREVIEW)return;');
- text=text.replace(/(["'])\/?students\/(?:[^"']*)\1/g,(all,q)=>q+'students/index.html'+q);
+ // Links into Education open its start page; bundled Education scripts and styles keep their own path.
+ text=text.replace(/(["'])\/?students\/(?:[^"']*)\1/g,(all,q)=>/\.(?:js|css)(?:\?[^"']*)?["']$/.test(all)?q+all.slice(1).replace(/^\//,''):q+'students/index.html'+q);
  fs.writeFileSync(path.join(out,name),text);
 }
 fs.cpSync(path.join(root,'assets'),path.join(out,'assets'),{recursive:true});
@@ -55,6 +58,10 @@ for(const name of fs.readdirSync(studentDir)){
 // Bundle the local steam-property library required by Mollier and related models.
 fs.mkdirSync(path.join(studentOut,'vendor'),{recursive:true});
 fs.copyFileSync(path.join(studentDir,'vendor','neutrium-if97.min.js'),path.join(studentOut,'vendor','neutrium-if97.min.js'));
+// Public glossary (page + data + calculator term hints), plain files only.
+fs.mkdirSync(path.join(out,'glossary'),{recursive:true});for(const entry of fs.readdirSync(path.join(root,'glossary'),{withFileTypes:true})){if(entry.isSymbolicLink()||!entry.isFile()||!/\.(?:js|css)$/.test(entry.name))throw Error('Glossary package entry must be a plain .js/.css file: '+entry.name);fs.copyFileSync(path.join(root,'glossary',entry.name),path.join(out,'glossary',entry.name))}
+// Vendored third-party browser libraries (loaded by index.html) with their licence files; no symbolic links.
+fs.mkdirSync(path.join(out,'vendor'),{recursive:true});for(const entry of fs.readdirSync(path.join(root,'vendor'),{withFileTypes:true})){if(entry.isSymbolicLink()||!entry.isFile())throw Error('Vendor assets must be plain files: '+entry.name);if(/\.(?:js|txt)$/.test(entry.name))fs.copyFileSync(path.join(root,'vendor',entry.name),path.join(out,'vendor',entry.name))}
 fs.copyFileSync(path.join(root,'LICENSE'),path.join(out,'LICENSE'));
 fs.writeFileSync(path.join(out,'education.html'),'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Education · Marine Tools</title><link rel="stylesheet" href="styles.css"><body style="padding:24px"><h1>Education</h1><p><a href="students/index.html">Open Education</a></p><p><a href="index.html">Back to tools</a></p></body></html>');
 fs.writeFileSync(path.join(out,'app-preview.js'),"window.MT_APP_PREVIEW=true;\nwindow.MT_APP_CONFIG="+JSON.stringify(config)+";\ntry{localStorage.setItem('mt.analytics.exclude','1');const s=JSON.parse(localStorage.getItem('mt.settings')||'{}');s.usageAnalytics=false;localStorage.setItem('mt.settings',JSON.stringify(s))}catch{}\n");
@@ -64,7 +71,7 @@ if(fs.existsSync(path.join(root,'apps/store/privacy-draft.html')))fs.copyFileSyn
 const manifest={id:'marine-tools-preview',name:config.name,short_name:'Marine Tools',description:'Local maritime calculator app candidate',start_url:'./index.html',scope:'./',display:'standalone',background_color:'#061c2f',theme_color:'#061c2f',icons:[192,512].map(size=>({src:'assets/icon-'+size+'.png',sizes:size+'x'+size,type:'image/png',purpose:'any maskable'})),shortcuts:[{name:'Vessel calculations',url:'./index.html?page=vessel-calcs'},{name:'Electrical tools',url:'./index.html?page=electrical'}]};
 fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(manifest,null,2)+'\n');
 fs.writeFileSync(path.join(out,'build-info.json'),JSON.stringify({name:config.name,version:config.version,buildNumber:config.buildNumber,sourceCommit:/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA||'')?process.env.GITHUB_SHA:'local-working-tree',channel:config.channel,educationBundled:true,productionApiEnabled:false,analyticsEnabled:false,targets:config.distributionTargets},null,2)+'\n');
-const assets=fs.readdirSync(out).filter(f=>fs.statSync(path.join(out,f)).isFile()).map(f=>'./'+f).concat(fs.readdirSync(path.join(out,'assets')).map(f=>'./assets/'+f),fs.readdirSync(studentOut).filter(f=>fs.statSync(path.join(studentOut,f)).isFile()).map(f=>'./students/'+f),['./students/vendor/neutrium-if97.min.js']);
+const assets=fs.readdirSync(out).filter(f=>fs.statSync(path.join(out,f)).isFile()).map(f=>'./'+f).concat(fs.readdirSync(path.join(out,'assets')).map(f=>'./assets/'+f),fs.readdirSync(studentOut).filter(f=>fs.statSync(path.join(studentOut,f)).isFile()).map(f=>'./students/'+f),fs.readdirSync(path.join(out,'glossary')).map(f=>'./glossary/'+f),fs.readdirSync(path.join(out,'vendor')).map(f=>'./vendor/'+f),['./students/vendor/neutrium-if97.min.js']);
 const digest=crypto.createHash('sha256');for(const asset of assets)digest.update(asset).update(fs.readFileSync(path.join(out,asset)));
 const cache='marine-tools-app-preview-'+config.version+'-'+digest.digest('hex').slice(0,16);
 const worker=[

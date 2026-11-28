@@ -47,22 +47,26 @@ jobs:
       - name: Worker, loading and failure acceptance with synthetic SQL
         env:
           NODE_PATH: /tmp/analytics-dom/node_modules
-          MT_ANALYTICS_WORKER_MODULE: /tmp/analytics-worker/worker-v860-dashboard.js
+          MT_ANALYTICS_WORKER_MODULE: /tmp/analytics-worker/worker-v861-app-analytics.js
         run: |
           node tests/analytics-dashboard-20261021.mjs
           node tests/analytics-usage-20261021.mjs
+          node tests/analytics-store-20261122.mjs
+          node tests/analytics-history-20261128.mjs
           node tests/qa-preview-isolation-20261016.mjs
           node tests/qa-release-metadata-20261018.mjs
       - name: Share the tested deployable bundle with browser jobs
         uses: actions/upload-artifact@v4
         with:
           name: analytics-worker-build
-          path: /tmp/analytics-worker/worker-v860-dashboard.js
+          path: /tmp/analytics-worker/worker-v861-app-analytics.js
 
   browsers:
     needs: integration
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Pinned: on the Ubuntu 26 images the WebKit apt dependencies took 20–29 minutes.
+    runs-on: ubuntu-24.04
+    # Ubuntu 26 runner images can take several minutes for the WebKit apt dependencies.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -73,7 +77,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install browser test runner
-        run: npm install --prefix /tmp/analytics-browser --no-audit --no-fund playwright@1.62.1
+        run: npm install --prefix /tmp/analytics-browser --no-audit --no-fund playwright@1.65.1
       - name: Install rendering engine
         run: node /tmp/analytics-browser/node_modules/playwright/cli.js install --with-deps ${{ matrix.browser }}
       - uses: actions/download-artifact@v4
@@ -83,7 +87,7 @@ jobs:
       - name: Dashboard browser acceptance with synthetic SQL
         env:
           NODE_PATH: /tmp/analytics-browser/node_modules
-          MT_ANALYTICS_WORKER_MODULE: /tmp/analytics-worker/worker-v860-dashboard.js
+          MT_ANALYTICS_WORKER_MODULE: /tmp/analytics-worker/worker-v861-app-analytics.js
         run: node tests/analytics-dashboard-browser-20261021.cjs ${{ matrix.browser }}
       - name: Save fixture screenshots and results
         if: always()

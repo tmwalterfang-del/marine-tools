@@ -28,7 +28,7 @@ async function metrics(page,label,scope){const m=await page.evaluate(()=>({clien
    if(new URL(url).hostname==='api.marinetools.app')return route.fulfill({status:request.method()==='OPTIONS'?204:503,headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':request.headers()['access-control-request-headers']||'content-type','content-type':'application/json'},body:request.method()==='OPTIONS'?'':JSON.stringify({status:'unavailable',error:'QA provider deliberately unavailable'})});
    return route.abort();
   });
-  await context.addInitScript(()=>localStorage.setItem('mt.lastSeenReleaseBuild','20261101-v8-8-0'));
+  await context.addInitScript(()=>localStorage.setItem('mt.lastSeenReleaseBuild','20261128-v8-13-0'));
   // This is a layout test, not a live account/provider integration test.
   // Resolve the unavailable-provider fixture in the page so WebKit cannot
   // turn a cancelled cross-origin mock response into a synthetic page error.
@@ -44,6 +44,8 @@ async function metrics(page,label,scope){const m=await page.evaluate(()=>({clien
   await page.goto(base+'/');await page.waitForFunction(()=>typeof window.__marineToolsOpenPage==='function');
   if(await page.locator('#mtReleaseDone').isVisible().catch(()=>false))await page.locator('#mtReleaseDone').click();
   const drawer=page.getByRole('button',{name:'Open menu',exact:true}),touchDrawer=await drawer.isVisible();if(touchDrawer)await drawer.click();
+  // Since 2026-11-28 "Project & contact" sits inside the folded "Settings & information" group: open that first.
+  const fold=page.locator('#mt-info-fold > summary');if(await fold.count())await fold.click();
   const menu=page.locator('.nav-project');await menu.locator('summary').click();
   check(await page.locator('.sidebar').getByRole('link',{name:/Education/}).count()===1,'one Education entry',{scope});
   check(await menu.getByText('For Students',{exact:true}).count()===0&&await menu.getByText('For professionals',{exact:true}).count()===0,'audience split removed',{scope});
@@ -62,7 +64,7 @@ async function metrics(page,label,scope){const m=await page.evaluate(()=>({clien
   check((await page.locator('#formula-grid .topic-pill').allTextContents()).every(t=>t==='Ship Stability'),'subject results match the visible filter',{scope});
   await page.goto(base+'/students/interactive.html');await page.waitForSelector('#module-list a',{state:'attached'});
   const modules=await page.locator('#module-list a').evaluateAll(xs=>xs.map(x=>({id:x.hash.slice(1),name:x.textContent})));
-  check(modules.length===45,'forty-five modules selectable',{scope});
+  check(modules.length===53,'fifty-three modules selectable',{scope});
   check(await page.locator('#module-quick').isVisible(),'compact selector available at every viewport',{scope});
   for(const {id,name}of modules){
    console.log('MODULE '+scope+'/'+id);
