@@ -477,3 +477,14 @@ label{line-height:1.35}
   .sidebar .nav-list .nav-btn{min-height:40px!important}
   #sidebar .sidebar-bottom select{min-height:40px!important;width:128px!important}
 }
+
+/* "Next steps" after a valid result (2026-11-28). */
+.tool-next-steps{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed #23506a}
+.tool-next-steps[hidden]{display:none}
+.tool-next-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6cc4f0;margin-right:2px}
+.tool-next-link{min-height:36px;padding:6px 12px;border:1px solid #2f6a8a;border-radius:999px;background:#0b2638;color:#d9ecf6;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.tool-next-link:hover,.tool-next-link:focus-visible{border-color:#4fc3f7;background:#103650}
+[data-theme="bridge"] .tool-next-steps{border-top-color:#4a3420}
+[data-theme="bridge"] .tool-next-label{color:#d9a54a}
+[data-theme="bridge"] .tool-next-link{background:#161008;border-color:#77542e;color:#f1dcc0}
+@media print{.tool-next-steps{display:none!important}}

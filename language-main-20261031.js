@@ -1,6 +1,7 @@
 /* Reviewed Norwegian main catalogue; canonical keys preserve calculation identities. */
 window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CATALOGUES.main={
  "strings": {
+  "Next steps": "Neste steg",
   "Clearer home page and menu, 4300+ glossary terms & sharing": "Ryddigere forside og meny, over 4300 fagord og deling",
   "Home page: more fits on the first screen, a \"Continue where you left off\" row with your recent tools, example values to try, and a section for the glossary, regulations and lessons.": "Forsiden: mer får plass på første skjermbilde, en «Fortsett der du slapp»-rad med verktøyene du brukte sist, eksempelverdier å prøve, og en egen del for ordlisten, regelverk og undervisning.",
   "The menu is grouped into calculators, voyage & weather, and look up & learn – the glossary and regulations are now one tap away.": "Menyen er delt i kalkulatorer, reise og vær, og slå opp og lær – ordlisten og regelverket er nå ett trykk unna.",
