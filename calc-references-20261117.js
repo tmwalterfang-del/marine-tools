@@ -229,5 +229,25 @@ window.MT_CALC_REFERENCES = Object.freeze({
     basis: 'Headwind and crosswind resolve the wind from vector using cosine and sine of wind direction relative to vessel course.',
     range: 'Directions must be finite and wind speed nonnegative, with positive headwind from ahead and positive crosswind from starboard.',
     tolerance: 'tests/main-calculator-working-browser-20261117.cjs checks hand headwind and crosswind components within 0.005 knots.'
+  },
+  'ukc-squat': {
+    basis: 'Dynamic under-keel clearance is charted depth plus tide minus static draft minus Barrass maximum squat, Cb times speed squared over 100 in open water or over 50 in a confined channel.',
+    range: 'Draft must be positive, Cb above 0 and at most 1, speed and required minimum nonnegative, and charted depth plus tide positive; Barrass derived the formula for Cb about 0.50 to 0.85 and depth/draft about 1.1 to 1.4.',
+    tolerance: 'tests/main-stability-reference-20261128.cjs checks hand squat and clearance values within 0.005 metres and the alert and caution classes.'
+  },
+  'list-weight-shift': {
+    basis: 'The list angle is the arctangent of mass times transverse distance divided by displacement times GM, the initial-stability relation for small angles.',
+    range: 'Mass and distance must be nonnegative, displacement positive and GM above 0; above about 10 degrees the result is flagged as unreliable.',
+    tolerance: 'tests/main-stability-reference-20261128.cjs checks hand list angles within 0.005 degrees and the invalid result for zero GM.'
+  },
+  'gm-free-surface': {
+    basis: 'Corrected GM is KM minus solid KG minus the free-surface correction, the total free-surface moment (density times length times breadth cubed over 12 for a rectangular tank, plus other moments) divided by displacement.',
+    range: 'KM, displacement and density must be positive, KG, tank sizes and other moments nonnegative; GM below 0.15 metres is flagged against the IS Code 2008 general criteria.',
+    tolerance: 'tests/main-stability-reference-20261128.cjs checks hand free-surface moments and corrected GM within 0.0005 metres and the alert and caution classes.'
+  },
+  'trim-drafts': {
+    basis: 'New drafts are the old drafts plus bodily sinkage, mass over TPC, and the change of trim, mass times distance from LCF over MCT 1 cm, shared between the perpendiculars about the LCF.',
+    range: 'LBP, TPC and MCT 1 cm must be positive, LCF between 0 and LBP, drafts and mass nonnegative, and both new drafts nonnegative.',
+    tolerance: 'tests/main-stability-reference-20261128.cjs checks hand drafts within 0.0005 metres for loading and discharging.'
   }
 });
