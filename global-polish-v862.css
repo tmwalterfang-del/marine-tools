@@ -488,3 +488,20 @@ label{line-height:1.35}
 [data-theme="bridge"] .tool-next-label{color:#d9a54a}
 [data-theme="bridge"] .tool-next-link{background:#161008;border-color:#77542e;color:#f1dcc0}
 @media print{.tool-next-steps{display:none!important}}
+
+/* Visual results (tank fill, list angle, UKC): to-scale drawings after a valid result. */
+.calc-visual{margin:10px 0 0;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border:1px solid #24516a;border-radius:10px;background:rgba(7,29,43,.55);color:#dbe9f2}
+.calc-visual svg{flex:0 0 auto;max-width:100%;height:auto}
+.calc-visual figcaption{flex:1 1 140px;min-width:0;font-size:13px;line-height:1.4;color:#b8cfdd;overflow-wrap:anywhere}
+.calc-visual .v-tank{fill:rgba(255,255,255,.04);stroke:#8fb3c8;stroke-width:2}
+.calc-visual .v-fill.v-ok{fill:#2a9fd6}.calc-visual .v-fill.v-caution{fill:#e0a43a}.calc-visual .v-fill.v-alert{fill:#e0564b}
+.calc-visual .v-start{stroke:#dbe9f2;stroke-width:1.5;stroke-dasharray:2 3}
+.calc-visual .v-limit{stroke:#e0a43a;stroke-width:1.5;stroke-dasharray:5 4}
+.calc-visual text{fill:currentColor;font-family:inherit}.calc-visual .v-big{font-size:15px;font-weight:700}.calc-visual .v-small{font-size:11px}.calc-visual .v-alert-text{fill:#ff8a80}
+.calc-visual .v-water{fill:rgba(42,159,214,.22)}.calc-visual .v-ref{stroke:#8fb3c8;stroke-width:1;stroke-dasharray:3 3}
+.calc-visual .v-hull{stroke:#dbe9f2;stroke-width:2}.calc-visual .v-hull.v-ok{fill:rgba(143,179,200,.45)}.calc-visual .v-hull.v-caution{fill:rgba(224,164,58,.5)}
+.calc-visual .v-centre{stroke:#dbe9f2;stroke-width:1.2}.calc-visual .v-arc{fill:none;stroke:#e0a43a;stroke-width:2}
+.calc-visual .v-seabed{fill:#6b5434}.calc-visual .v-minband{fill:rgba(224,164,58,.28)}
+.calc-visual .v-hullblock{fill:rgba(143,179,200,.5);stroke:#dbe9f2;stroke-width:1.5}.calc-visual .v-squat{fill:rgba(224,86,75,.45)}
+.calc-visual .v-ukc{stroke-width:3}.calc-visual .v-ukc.v-ok{stroke:#5fd38d}.calc-visual .v-ukc.v-alert{stroke:#ff8a80}
+@media print{.calc-visual{border-color:#999;background:none;color:#000}.calc-visual figcaption{color:#000}}
