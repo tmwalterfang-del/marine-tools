@@ -44,6 +44,7 @@ on:
       - 'tests/main-calculator-validation-dom-20261117.cjs'
       - 'tests/main-calculator-reference-20261117.cjs'
       - 'tests/main-stability-reference-20261128.cjs'
+      - 'tests/main-new-calculators-reference-20261129.cjs'
       - 'tests/main-calculator-units-compass-density-20261117.cjs'
       - 'tests/main-calculator-engineering-working-20261117.cjs'
       - 'tests/main-calculator-round4-working-20261117.cjs'
@@ -233,6 +234,7 @@ jobs:
           node tests/main-calculator-validation-dom-20261117.cjs
           node tests/main-calculator-reference-20261117.cjs
           node tests/main-stability-reference-20261128.cjs
+          node tests/main-new-calculators-reference-20261129.cjs
           node tests/students-labs-dom-20261020.cjs
           node tests/students-lms-export-20261030.cjs
           node tests/students-chapter-navigation-20261020.cjs
