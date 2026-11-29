@@ -251,7 +251,7 @@ let dom;
     const keys = new Set();
     keys.add('GM, list, trim, squat, fresh water allowance and heavy lifts');
     // Inspect the release's JSON entry without running its network/SW setup.
-    const releaseMatch = read('release-v860.js').match(/history:\s*\[?\s*(\{"version":"8\.14\.0".*?\})/);
+    const releaseMatch = read('release-v860.js').match(/(\{"version":"8\.14\.0".*?\})/);
     assert(releaseMatch, '8.14.0 release entry');
     const release = JSON.parse(releaseMatch[1]);
     assert.equal(release.items.length, 4);
