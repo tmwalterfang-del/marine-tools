@@ -39,6 +39,7 @@ on:
       - 'weather-map-v854.js'
       - 'ui-v854.js'
       - 'tests/main-*.cjs'
+      - 'tests/main-visual-results-browser-20261129.cjs'
       - 'tests/main-calculator-validation-20261117.cjs'
       - 'tests/main-calculator-validation-dom-20261117.cjs'
       - 'tests/main-calculator-reference-20261117.cjs'
@@ -358,6 +359,7 @@ jobs:
           node tests/main-home-roles-browser-20261127.cjs ${{ matrix.browser }}
           node tests/main-home-upgrade-browser-20261128.cjs ${{ matrix.browser }}
           node tests/main-next-steps-browser-20261128.cjs ${{ matrix.browser }}
+          node tests/main-visual-results-browser-20261129.cjs ${{ matrix.browser }}
           node tests/site-security-policy-browser-20261128.cjs ${{ matrix.browser }}
           node tests/main-guide-video-links-browser-20261127.cjs ${{ matrix.browser }}
           node tests/main-backup-compat-browser-20261127.cjs ${{ matrix.browser }}

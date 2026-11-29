@@ -1,6 +1,9 @@
 /* Reviewed Norwegian main catalogue; canonical keys preserve calculation identities. */
 window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CATALOGUES.main={
  "strings": {
+  "Receiving tank filled to {0}% of capacity; dashed line at 90%.": "Mottakertanken er fylt til {0}% av kapasiteten; stiplet linje ved 90%.",
+  "Cross-section drawn at the true list angle of {0}°. The side depends on where the weight went.": "Tverrsnitt tegnet med den faktiske slagsidevinkelen på {0}°. Siden avhenger av hvor vekten ble flyttet.",
+  "To scale: water depth {0} m, draft {1} m, squat {2} m, dynamic UKC {3} m. Shaded band: required minimum UKC.": "I målestokk: vanndybde {0} m, dypgang {1} m, squat {2} m, dynamisk UKC {3} m. Skyggelagt bånd: minstekrav til UKC.",
   "Stability calculators: GM, list, trim & squat": "Stabilitetskalkulatorer: GM, slagside, trim og squat",
   "Four new stability calculators under Vessel calculations: GM with free-surface correction, list from a transverse weight shift, trim and drafts after loading or discharging, and under-keel clearance with Barrass squat.": "Fire nye stabilitetskalkulatorer under Fartøyberegninger: GM korrigert for fri væskeoverflate, slagside ved tverrskips vektforskyvning, trim og dypgang etter lasting eller lossing, og klaring under kjøl med Barrass squat.",
   "Each one shows the working step by step, with its valid range and a warning when a result falls outside it, for example GM below 0.15 m or a depth/draft ratio below 1.1.": "Alle viser mellomregningen steg for steg, gyldig område og varsel når resultatet faller utenfor, for eksempel GM under 0,15 m eller et forhold mellom dybde og dypgang under 1,1.",
