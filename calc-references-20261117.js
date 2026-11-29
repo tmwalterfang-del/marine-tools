@@ -249,5 +249,20 @@ window.MT_CALC_REFERENCES = Object.freeze({
     basis: 'New drafts are the old drafts plus bodily sinkage, mass over TPC, and the change of trim, mass times distance from LCF over MCT 1 cm, shared between the perpendiculars about the LCF.',
     range: 'LBP, TPC and MCT 1 cm must be positive, LCF between 0 and LBP, drafts and mass nonnegative, and both new drafts nonnegative.',
     tolerance: 'tests/main-stability-reference-20261128.cjs checks hand drafts within 0.0005 metres for loading and discharging.'
+  },
+  'wheel-over': {
+    basis: 'Wheel-over distance is the turn radius times the tangent of half the course alteration, plus the distance run during the rudder reaction delay, with the radius equal to speed divided by rate of turn in consistent units.',
+    range: 'Speed, rate of turn or radius must be positive, the alteration between 0 and 180 degrees and the delay nonnegative; alterations above 90 degrees are flagged.',
+    tolerance: 'tests/main-new-calculators-reference-20261129.cjs checks hand wheel-over distances within 0.0005 nautical miles.'
+  },
+  'propeller-slip': {
+    basis: 'Apparent slip is engine speed minus ship speed, divided by engine speed, with engine speed equal to pitch times revolutions per minute times 60 over 1852.',
+    range: 'Pitch and revolutions must be positive and ship speed nonnegative; negative slip is flagged.',
+    tolerance: 'tests/main-new-calculators-reference-20261129.cjs checks hand engine speed within 0.005 knots and slip within 0.05 percent.'
+  },
+  'air-receiver-fill': {
+    basis: 'Filling time is receiver volume times the pressure rise, divided by atmospheric pressure times compressor free air delivery, for an isothermal ideal gas.',
+    range: 'Volume, free air delivery and atmospheric pressure must be positive and the final pressure above the nonnegative start pressure.',
+    tolerance: 'tests/main-new-calculators-reference-20261129.cjs checks hand filling times within 0.05 minutes.'
   }
 });
