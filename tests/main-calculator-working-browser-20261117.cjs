@@ -292,10 +292,12 @@ const CALCS = [
         const bad = await measure();
         ok(bad.length === 0, `electrical guidance fits at 320 px, all open (${lang}): ${bad.join(", ")}`);
       }
-      // Retired UKC calculators are not built at all and nothing links to them.
+      // The retired UKC calculators (simplified channel-factor squat and the static draft/tide UKC)
+      // are not built at all. The 2026-11-28 owner-approved "Under-keel clearance with squat"
+      // (Barrass, with stated validity range) replaces them under a new title and is allowed.
       await page.goto(base + "/index.html?page=vessel-calcs", { waitUntil: "domcontentloaded" });
       await page.locator("#calcAnchor").waitFor({ state: "attached" });
-      ok(await page.evaluate(() => !document.querySelector('[data-tool-title="Dynamic UKC & squat"],[data-tool-title="Draft / tide UKC"],#calcUkc,#calcStaticUkc,[data-tool-target*="UKC"]')), "retired UKC calculators absent");
+      ok(await page.evaluate(() => !document.querySelector('[data-tool-title="Dynamic UKC & squat"],[data-tool-title="Draft / tide UKC"],#calcStaticUkc,[data-tool-target="Dynamic UKC & squat"],[data-tool-target="Draft / tide UKC"]')), "retired UKC calculators absent");
       ok(errors.length === 0, `round 3: no page errors: ${errors.join(" | ")}`);
       await ctx.close();
     }
