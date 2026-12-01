@@ -7,6 +7,9 @@ for(const forbidden of ['worker','tests','docs','.git','node_modules','wrangler.
 const info=JSON.parse(fs.readFileSync(path.join(out,'build-info.json')));assert.deepEqual(info.targets,['android','windows','pwa']);assert.equal(info.educationBundled,true);assert.equal(info.productionApiEnabled,false);assert.equal(info.analyticsEnabled,false);
 assert.ok(fs.existsSync(path.join(out,'students/index.html')),'Education is included locally');
 assert.ok(!fs.existsSync(path.join(out,'regulatory')),'Unfinished regulatory map is not included');
+// The glossary must keep its styles in the app, and no in-app link may point at the website-only regulatory page.
+assert.ok(fs.readFileSync(path.join(out,'glossary.html'),'utf8').includes('href="glossary/regulatory.css"')&&fs.existsSync(path.join(out,'glossary','regulatory.css')),'Glossary stylesheet is bundled');
+for(const f of ['app.js','sidebar-v858.js'])assert.ok(!/["']regulatory.html/.test(fs.readFileSync(path.join(out,f),'utf8')),f+' has no relative link to the website-only regulatory page');
 assert.ok(!fs.existsSync(path.join(out,'regulatory.html')),'Unfinished regulatory entry is not included');
 const html=fs.readFileSync(path.join(out,'index.html'),'utf8');assert.match(html,/app-preview\.js/);assert.match(html,/native-platform\.js/);assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/);assert.doesNotMatch(html,/script-src 'self' 'unsafe-inline'/);assert.match(html,/connect-src 'self'/);assert.doesNotMatch(html,/<script[^>]*src=["'](?:usage-analytics|analytics-v856)/);
 const js=fs.readFileSync(path.join(out,'app.js'),'utf8');assert.match(js,/const API='https:\/\/offline-app.invalid'/);assert.match(js,/function analyticsEnabled\(\)\{return false\}/);

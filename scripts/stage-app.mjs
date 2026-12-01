@@ -37,6 +37,10 @@ for(const name of fs.readdirSync(root).filter(n=>/\.(?:html|js|css)$/.test(n)&&!
  if(name==='release-v860.js')text=text.replace('async function initSW(){','async function initSW(){if(window.MT_APP_PREVIEW)return;').replace('async function check(){','async function check(){if(window.MT_APP_PREVIEW)return;');
  // Links into Education open its start page; bundled Education scripts and styles keep their own path.
  text=text.replace(/(["'])\/?students\/(?:[^"']*)\1/g,(all,q)=>/\.(?:js|css)(?:\?[^"']*)?["']$/.test(all)?q+all.slice(1).replace(/^\//,''):q+'students/index.html'+q);
+ // The glossary page's shared stylesheet ships inside glossary/ (see below).
+ if(name==='glossary.html')text=text.replace('href="regulatory/regulatory.css"','href="glossary/regulatory.css"');
+ // regulatory.html (live ECA maps) is website-only: its links open the public website in the system browser (MT_PLATFORM.openUrl).
+ if(name==='app.js'||name==='sidebar-v858.js')text=text.replace(/(["'])regulatory.html/g,'$1https://www.marinetools.app/regulatory.html');
  fs.writeFileSync(path.join(out,name),text);
 }
 // Website-only images that no app page references (external forms/branding, superseded hero) stay out of the app (~3 MB).
@@ -62,6 +66,8 @@ fs.mkdirSync(path.join(studentOut,'vendor'),{recursive:true});
 fs.copyFileSync(path.join(studentDir,'vendor','neutrium-if97.min.js'),path.join(studentOut,'vendor','neutrium-if97.min.js'));
 // Public glossary (page + data + calculator term hints), plain files only.
 fs.mkdirSync(path.join(out,'glossary'),{recursive:true});for(const entry of fs.readdirSync(path.join(root,'glossary'),{withFileTypes:true})){if(entry.isSymbolicLink()||!entry.isFile()||!/\.(?:js|css)$/.test(entry.name))throw Error('Glossary package entry must be a plain .js/.css file: '+entry.name);fs.copyFileSync(path.join(root,'glossary',entry.name),path.join(out,'glossary',entry.name))}
+// glossary.html shares the regulatory stylesheet; ship only that stylesheet, inside glossary/ (the regulatory map stays website-only).
+fs.copyFileSync(path.join(root,'regulatory','regulatory.css'),path.join(out,'glossary','regulatory.css'));
 // Vendored third-party browser libraries (loaded by index.html) with their licence files; no symbolic links.
 fs.mkdirSync(path.join(out,'vendor'),{recursive:true});for(const entry of fs.readdirSync(path.join(root,'vendor'),{withFileTypes:true})){if(entry.isSymbolicLink()||!entry.isFile())throw Error('Vendor assets must be plain files: '+entry.name);if(/\.(?:js|txt)$/.test(entry.name))fs.copyFileSync(path.join(root,'vendor',entry.name),path.join(out,'vendor',entry.name))}
 fs.copyFileSync(path.join(root,'LICENSE'),path.join(out,'LICENSE'));
