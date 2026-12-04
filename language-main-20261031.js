@@ -4,6 +4,7 @@ window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CAT
   "Challenges": "Utfordringer",
   "Early access": "Tidlig tilgang",
   "Maritime training, one short game at a time.": "Maritim trening, ett kort spill om gangen.",
+  "Challenges could not load. Check your connection and reload the page.": "Utfordringer kunne ikke lastes. Sjekk tilkoblingen og last inn siden på nytt.",
   "25 short, realistic maritime training games.": "25 korte, realistiske maritime treningsspill.",
   "Practise cargo stability, port approach with tide and squat, COLREG traffic, engine-room watch, mooring, boiler, SAR, radar and more.": "Øv på lastestabilitet, havneinnseiling med tidevann og squat, trafikk etter sjøveisreglene, maskinvakt, fortøyning, kjele, søk og redning, radar og mer.",
   "Build skills at your own pace with levels, stars and a campaign.": "Bygg ferdigheter i ditt eget tempo med nivåer, stjerner og en kampanje.",
