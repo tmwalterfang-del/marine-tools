@@ -1487,7 +1487,7 @@ function renderSettings(){
  $('#importData').onclick=()=>$('#importDataFile').click();
  $('#importDataFile').onchange=e=>{const f=e.target.files?.[0];if(f)importDataBackup(f);e.target.value=''};
  $('#clearHistorySet').onclick=()=>{clearHistory();renderSettings()};
- $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')).forEach(k=>localStorage.removeItem(k));location.reload()}}
+ $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')||k==='mt-supporter-v1').forEach(k=>localStorage.removeItem(k));location.reload()}}
 }
 
 function exportData(){
@@ -1517,7 +1517,7 @@ function renderSupport(){
    <div style="font-size:54px">☕</div>
    <h2>Support continued development</h2>
    <p>Marine Tools is independently developed and maintained. If the tools are useful to you, you can support continued development and help cover hosting, services and future improvements.</p>
-   <div class="notice" style="text-align:left;max-width:720px;margin:14px auto"><b>Marine Tools remains free to use.</b> Support is voluntary and does not unlock different calculation results, priority access or safety-related functionality.</div>
+   <div class="notice" style="text-align:left;max-width:720px;margin:14px auto"><b>Marine Tools remains free to use.</b> Calculators, results and safety-related functions are never locked. Supporters get early access to new parts for 8 weeks; after that they are free for everyone.</div>
    <a class="btn primary" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">Support Marine Tools →</a>
    <p class="helper" style="margin-top:12px">Support is handled securely through Buy Me a Coffee.</p>
  </article>`;

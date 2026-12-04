@@ -30,6 +30,12 @@ on:
       - 'app.js'
       - 'index.html'
       - 'global-polish-v862.css'
+      - 'supporter-20261204.js'
+      - 'tests/supporter-browser-20261204.cjs'
+      - 'tests/supporter-worker-20261204.mjs'
+      - 'privacy/policy.fragment'
+      - 'privacy-policy.js'
+      - 'scripts/build-privacy.mjs'
       - 'support-widget-v857.js'
       - 'usage-analytics.js'
       - 'scripts/stage-app.mjs'
@@ -105,6 +111,8 @@ jobs:
           node-version: '22'
       - name: Internal document boundary
         run: node tests/internal-docs-boundary-20261101.mjs
+      - name: Supporter worker licence checks and signed passes
+        run: node tests/supporter-worker-20261204.mjs
       - name: Formula and catalogue integrity
         run: node tests/students-smoke-20261019.mjs
       - name: Education linked assets and offline shell
@@ -349,6 +357,7 @@ jobs:
         run: |
           if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/site-discovery-browser.cjs; fi
           if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/site-offline-browser.cjs; fi
+          node tests/supporter-browser-20261204.cjs ${{ matrix.browser }}
           node tests/main-numeric-input-browser-20261031.cjs ${{ matrix.browser }}
           node tests/main-calculator-validation-browser-20261117.cjs ${{ matrix.browser }}
           node tests/main-calculator-working-browser-20261117.cjs ${{ matrix.browser }}
