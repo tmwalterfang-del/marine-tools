@@ -2424,3 +2424,39 @@ window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CAT
   }
  ]
 };
+
+/* Saved setups and formula sheets. */
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+  "Saved setups": "Lagrede oppsett",
+  "Open Saved setups": "Åpne lagrede oppsett",
+  "Save and reuse calculator inputs": "Lagre og gjenbruk kalkulatorverdier",
+  "Setups · Supporter": "Oppsett · Støttespiller",
+  "Setups": "Oppsett",
+  "Setup name": "Navn på oppsett",
+  "Save setup": "Lagre oppsett",
+  "Apply setup": "Bruk oppsett",
+  "Rename setup": "Gi oppsett nytt navn",
+  "Delete setup": "Slett oppsett",
+  "No saved setups yet.": "Ingen lagrede oppsett ennå.",
+  "Saved in this browser. Included in your local backups.": "Lagres i denne nettleseren. Tas med i lokale sikkerhetskopier.",
+  "Saved setups could not be read. Export a backup before changing browser storage.": "Lagrede oppsett kunne ikke leses. Eksporter en sikkerhetskopi før du endrer nettleserlagringen.",
+  "This browser could not save the setup. Existing setups were kept.": "Nettleseren kunne ikke lagre oppsettet. Eksisterende oppsett ble beholdt.",
+  "Setup applied.": "Oppsettet er tatt i bruk.",
+  "This setup could not be applied.": "Oppsettet kunne ikke tas i bruk.",
+  "Enter a setup name.": "Skriv et navn på oppsettet.",
+  "Formula sheets": "Formelark",
+  "Open Formula sheets": "Åpne formelark",
+  "Choose and print formulas from Marine Tools calculators.": "Velg og skriv ut formler fra kalkulatorene i Marine Tools.",
+  "Your formulas, on one sheet.": "Dine formler, på ett ark.",
+  "Pick navigation, stability, fuel and voyage, engineering or electrical formulas and print a compact reference sheet.": "Velg formler for navigasjon, stabilitet, drivstoff og reise, maskinteknikk eller elektro, og skriv ut et kompakt formelark.",
+  "Each formula includes symbols, units, limitations and a source reference.": "Hver formel har symboler, enheter, begrensninger og en kildehenvisning.",
+  "Choose formulas": "Velg formler",
+  "Named sources": "Navngitte kilder",
+  "Print / save as PDF": "Skriv ut / lagre som PDF",
+  "Loading Formula sheets…": "Laster formelark …",
+  "You are offline. Connect to the internet to load Formula sheets.": "Du er frakoblet. Koble til internett for å laste formelark.",
+  "Formula sheets is not available yet. Please try again later.": "Formelark er ikke tilgjengelig ennå. Prøv igjen senere.",
+  "Formula sheets could not be loaded. Check your connection and try again.": "Formelark kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+  "Formula sheets could not load. Check your connection and reload the page.": "Formelark kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt.",
+  "Formula sheets is now free for everyone.": "Formelark er nå gratis for alle."
+});

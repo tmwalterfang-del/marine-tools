@@ -6,3 +6,5 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{"Usage analytics":"Bru
 
 /* Ship library backup validation. */
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid ship library backup. No records were changed.':'Ugyldig sikkerhetskopi av skipsbiblioteket. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid saved setups backup. No records were changed.':'Ugyldig sikkerhetskopi av lagrede oppsett. Ingen oppføringer ble endret.'});

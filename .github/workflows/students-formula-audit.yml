@@ -35,6 +35,8 @@ on:
       - 'whats-new-v861.js'
       - 'tests/early-access-browser-20261204.cjs'
       - 'tests/ship-library-browser-20261204.cjs'
+      - 'tests/presets-browser-20261205.cjs'
+      - 'tests/formula-sheets-browser-20261205.cjs'
       - 'tests/supporter-browser-20261204.cjs'
       - 'tests/supporter-premium-browser-20261204.cjs'
       - 'tests/supporter-worker-20261204.mjs'
@@ -246,6 +248,7 @@ jobs:
         run: |
           node tests/main-calculator-validation-dom-20261117.cjs
           node tests/main-ship-library-backup-20261204.cjs
+          node tests/main-presets-backup-20261205.cjs
           node tests/main-calculator-reference-20261117.cjs
           node tests/main-stability-reference-20261128.cjs
           node tests/main-new-calculators-reference-20261129.cjs
@@ -367,6 +370,8 @@ jobs:
           node tests/supporter-premium-browser-20261204.cjs ${{ matrix.browser }}
           node tests/early-access-browser-20261204.cjs ${{ matrix.browser }}
           node tests/ship-library-browser-20261204.cjs ${{ matrix.browser }}
+          node tests/presets-browser-20261205.cjs ${{ matrix.browser }}
+          node tests/formula-sheets-browser-20261205.cjs ${{ matrix.browser }}
           node tests/main-numeric-input-browser-20261031.cjs ${{ matrix.browser }}
           node tests/main-calculator-validation-browser-20261117.cjs ${{ matrix.browser }}
           node tests/main-calculator-working-browser-20261117.cjs ${{ matrix.browser }}

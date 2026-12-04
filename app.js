@@ -8,7 +8,7 @@ const SUPPORT_URL='https://buymeacoffee.com/marinetools';
 const CONTACT_EMAIL='contact@marinetools.app';
 const LINKEDIN_URL='https://www.linkedin.com/company/marinetools';
 const CUSTOM_TOOL_URL='mailto:contact@marinetools.app?subject=Custom%20Marine%20Tools%20request&body=Hi%2C%0A%0AI%20would%20like%20to%20discuss%20a%20custom%20Marine%20Tools%20tool.%0A%0ACompany%20/%20vessel%3A%0AYour%20role%3A%0AArea%3A%0AWhat%20do%20you%20need%20the%20tool%20to%20do%3A%0AHow%20do%20you%20handle%20this%20today%3A%0APreferred%20output%20/%20result%3A%0AShould%20this%20be%20private%20for%20one%20vessel/company%2C%20or%20could%20it%20become%20part%20of%20public%20Marine%20Tools%3F%3A%0AWould%20you%20like%20a%20price%20estimate%3F%3A%0A%0AYou%20can%20attach%20screenshots%2C%20spreadsheets%20or%20example%20calculations%20to%20this%20email.%0A%0ARegards%2C%0A';
-const K={profile:'mt.profile',shipLibrary:'mt-ship-library-v1',route:'mt.route',theme:'mt.theme',lastAnalysis:'mt.lastAnalysis',settings:'mt.settings',favorites:'mt.favorites',history:'mt.history',recent:'mt.recent',consumption:'mt.consumption',bunkHistory:'mt.bunkHistory',weatherCache:'mt.weatherCache'};
+const K={profile:'mt.profile',shipLibrary:'mt-ship-library-v1',presets:'mt-presets-v1',route:'mt.route',theme:'mt.theme',lastAnalysis:'mt.lastAnalysis',settings:'mt.settings',favorites:'mt.favorites',history:'mt.history',recent:'mt.recent',consumption:'mt.consumption',bunkHistory:'mt.bunkHistory',weatherCache:'mt.weatherCache'};
 const SUPPORTER_THEME_KEY='mt-supporter-theme-v1';
 const SUPPORTER_THEMES=[{id:'teak-brass',title:'Teak & brass'},{id:'polar-night',title:'Polar night'},{id:'deep-sea',title:'Deep sea'}];
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -141,8 +141,8 @@ function loadLeaflet(){
 }
 function loadSupportWidget(){if(bmcLoaded||document.querySelector('script[data-name="BMC-Widget"]'))return;bmcLoaded=true;const s=document.createElement('script');s.src='https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js';s.async=true;s.dataset.name='BMC-Widget';s.dataset.cfasync='false';s.dataset.id='marinetools';s.dataset.description='Support Marine Tools on Buy Me a Coffee';s.dataset.message='Enjoying Marine Tools? Support continued development and help keep the tools free.';s.dataset.color='#159fe4';s.dataset.position='Right';s.dataset.x_margin='18';s.dataset.y_margin='18';document.body.appendChild(s)}
 function scheduleIdle(fn,timeout=2500){if('requestIdleCallback'in window)requestIdleCallback(fn,{timeout});else setTimeout(fn,timeout)}
-const PAGE_RENDERERS={'home':renderHome,'challenges':renderChallenges,'ships':renderShips,'live-experimental':renderLiveExperimental,'route-intelligence':renderRouteIntelligence,'navigation':renderNavigation,'weather':renderWeather,'fuel':renderFuel,'vessel-calcs':renderVessel,'voyage-estimate':renderVoyageEstimate,'voyage-planning-lab':renderVoyagePlanningDraft,'engineering':renderEngineering,'electrical':renderElectrical,'quick':renderQuick,'profile':renderProfile,'settings':renderSettings,'survey':renderSurvey,'suggestions':renderSuggestions,'support':renderSupport,'contact':renderContact,'about':renderAbout,'privacy':renderPrivacy};
-function ensurePage(id){if(renderedPages.has(id))return;const fn=PAGE_RENDERERS[id];if(fn){fn();renderedPages.add(id);syncFavoriteButtons()}}
+const PAGE_RENDERERS={'home':renderHome,'challenges':renderChallenges,'ships':renderShips,'formulas':renderFormulas,'live-experimental':renderLiveExperimental,'route-intelligence':renderRouteIntelligence,'navigation':renderNavigation,'weather':renderWeather,'fuel':renderFuel,'vessel-calcs':renderVessel,'voyage-estimate':renderVoyageEstimate,'voyage-planning-lab':renderVoyagePlanningDraft,'engineering':renderEngineering,'electrical':renderElectrical,'quick':renderQuick,'profile':renderProfile,'settings':renderSettings,'survey':renderSurvey,'suggestions':renderSuggestions,'support':renderSupport,'contact':renderContact,'about':renderAbout,'privacy':renderPrivacy};
+function ensurePage(id){if(renderedPages.has(id))return;const fn=PAGE_RENDERERS[id];if(fn){fn();mountPresets(id);renderedPages.add(id);syncFavoriteButtons()}}
 function page(id){syncPersistedProfile();ensurePage(id);document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const project=$('.nav-project');if(project&&['survey','suggestions','support','contact','about','privacy'].includes(id))project.open=true;$('#sidebar').classList.remove('open');const mb=$('#mobileMenu');if(mb)mb.setAttribute('aria-expanded','false');if(id==='route-intelligence')loadLeaflet().then(()=>setTimeout(initRouteMap,40)).catch(()=>toast('Map library could not be loaded.'));if(id==='support')loadSupportWidget();if(id==='settings')renderSettings();analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'})}
 window.__marineToolsOpenPage=page;
 function requestedInitialPage(){
@@ -250,10 +250,10 @@ document.addEventListener('mt-calculation-result',e=>{const card=e.target?.close
    opening the link only fills the fields – no calculation, no storage. Values stay raw (as typed), so "8,5" stays "8,5". */
 const SHARE_INPUT_ID=/^[A-Za-z][\w-]{0,40}$/,SHARE_SKIP_TYPES=['hidden','file','button','submit','reset','password','image'];
 function toolCardByTitle(title){return $$('.tool-card').find(x=>x.dataset.toolTitle===title)||null}
-function toolInputValues(card){const work=card.querySelector('.tool-card-work')||card,out=new URLSearchParams();for(const f of work.querySelectorAll('input[id],select[id],textarea[id]')){if(!SHARE_INPUT_ID.test(f.id)||SHARE_SKIP_TYPES.includes(f.type)||f.closest('.tool-card-actions,.tool-feedback'))continue;let v;if(f.type==='checkbox')v=f.checked?'1':'0';else if(f.type==='radio'){if(!f.checked)continue;v=f.value}else v=String(f.value||'').trim();if(!v||v.length>64)continue;out.set(f.id,v)}return out}
+function toolInputValues(card){const work=card.querySelector('.tool-card-work')||card,out=new URLSearchParams();for(const f of work.querySelectorAll('input[id],select[id],textarea[id]')){if(!SHARE_INPUT_ID.test(f.id)||SHARE_SKIP_TYPES.includes(f.type)||f.dataset.presetField||f.closest('.tool-card-actions,.tool-feedback,.mt-presets'))continue;let v;if(f.type==='checkbox')v=f.checked?'1':'0';else if(f.type==='radio'){if(!f.checked)continue;v=f.value}else v=String(f.value||'').trim();if(!v||v.length>64)continue;out.set(f.id,v)}return out}
 function toolShareLink(title){const card=toolCardByTitle(title),u=new URL(toolLink(title));const ins=card?toolInputValues(card):new URLSearchParams();if([...ins.keys()].length)u.searchParams.set('inputs',ins.toString());return u.toString()}
 function fillToolInputs(title,raw){const card=toolCardByTitle(title);if(!card||!raw)return false;let p;try{p=new URLSearchParams(String(raw).slice(0,2000))}catch{return false}let n=0;
- for(const [id,v] of p){if(!SHARE_INPUT_ID.test(id)||v.length>64)continue;const el=document.getElementById(id);if(!el||!card.contains(el)||SHARE_SKIP_TYPES.includes(el.type))continue;
+ for(const [id,v] of p){if(!SHARE_INPUT_ID.test(id)||v.length>64)continue;const el=document.getElementById(id);if(!el||!card.contains(el)||el.closest('.mt-presets')||el.dataset.presetField||SHARE_SKIP_TYPES.includes(el.type))continue;
   if(el.type==='checkbox')el.checked=v==='1';else if(el.type==='radio'){if(el.value!==v)continue;el.checked=true}else if(el.tagName==='SELECT'){if(![...el.options].some(o=>o.value===v))continue;el.value=v}else el.value=v;n++}
  if(!n)return false;toolFillNote(card,'Values from a shared link are filled in. Check them and press Calculate – nothing has been saved.');return true}
 function openRequestedTool(){const q=new URLSearchParams(location.search),h=new URLSearchParams((location.hash||'').replace(/^#/,''));const raw=q.get('tool')||h.get('tool');if(!raw)return false;const t=toolBySlug(raw);if(!t)return false;openTool(t.page,t.title);const shared=q.get('inputs')||h.get('inputs');if(shared)setTimeout(()=>fillToolInputs(t.title,shared),450);else if((q.get('example')||h.get('example'))==='1')setTimeout(()=>fillToolExample(t.title),450);return true}
@@ -275,8 +275,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function toolCardActions(title){return `<div class="tool-card-actions"><button type="button" class="link-btn tool-print" data-print-tool="${title}">Print or save as PDF</button><span class="tool-helpful" data-helpful-tool="${title}"><span class="tool-helpful-q">Was this helpful?</span><button type="button" data-helpful="yes" aria-label="Yes, this was helpful">👍</button><button type="button" data-helpful="no" aria-label="No, this was not helpful">👎</button></span></div>`}
 function printEsc(v){return String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
 function printToolCard(title){const card=$$('.tool-card').find(x=>x.dataset.toolTitle===title);if(!card)return;const work=card.querySelector('.tool-card-work')||card;
- const rows=[...work.querySelectorAll('label')].map(l=>{const f=l.querySelector('input,select,textarea');if(!f||f.type==='hidden'||f.type==='file')return null;const v=f.tagName==='SELECT'?(f.selectedOptions[0]?.textContent||f.value):f.type==='checkbox'?(f.checked?'✓':'–'):f.value;const name=[...l.childNodes].filter(n=>n.nodeType===3||(n.nodeType===1&&!n.matches('input,select,textarea'))).map(n=>n.textContent).join(' ').replace(/\s+/g,' ').trim();return name?[name,v]:null}).filter(Boolean);
- const results=[...work.querySelectorAll('.result,.calc-visual')].map(r=>r.classList.contains('calc-visual')?(r.getAttribute('aria-label')||'').trim():r.innerText.trim()).filter(Boolean);const working=[...work.querySelectorAll('details')].map(d=>{const o=d.open;d.open=true;const skip=new Set([...d.querySelectorAll('button,summary')].map(b=>b.innerText.trim()));const t=d.innerText.split(/\r?\n/).filter(x=>!skip.has(x.trim())).join('\n').replace(/\n{3,}/g,'\n\n').trim();d.open=o;return t}).filter(Boolean);
+ const rows=[...work.querySelectorAll('label')].map(l=>{if(l.closest('.mt-presets'))return null;const f=l.querySelector('input,select,textarea');if(!f||f.type==='hidden'||f.type==='file')return null;const v=f.tagName==='SELECT'?(f.selectedOptions[0]?.textContent||f.value):f.type==='checkbox'?(f.checked?'✓':'–'):f.value;const name=[...l.childNodes].filter(n=>n.nodeType===3||(n.nodeType===1&&!n.matches('input,select,textarea'))).map(n=>n.textContent).join(' ').replace(/\s+/g,' ').trim();return name?[name,v]:null}).filter(Boolean);
+ const results=[...work.querySelectorAll('.result,.calc-visual')].map(r=>r.classList.contains('calc-visual')?(r.getAttribute('aria-label')||'').trim():r.innerText.trim()).filter(Boolean);const working=[...work.querySelectorAll('details')].filter(d=>!d.closest('.mt-presets')).map(d=>{const o=d.open;d.open=true;const skip=new Set([...d.querySelectorAll('button,summary')].map(b=>b.innerText.trim()));const t=d.innerText.split(/\r?\n/).filter(x=>!skip.has(x.trim())).join('\n').replace(/\n{3,}/g,'\n\n').trim();d.open=o;return t}).filter(Boolean);
  const h=card.querySelector('h3')?.textContent||title,lang=document.documentElement.lang||'en',T=s=>(window.MT_I18N&&typeof window.MT_I18N.t==='function'?window.MT_I18N.t(s):s);
  const doc=`<!doctype html><html lang="${printEsc(lang)}"><head><meta charset="utf-8"><title>${printEsc(h)} – Marine Tools</title><style>body{font:14px/1.45 system-ui,Segoe UI,sans-serif;color:#111;margin:24px}h1{font-size:20px;margin:0 0 4px}.meta{color:#555;font-size:12px;margin-bottom:16px}table{border-collapse:collapse;width:100%;margin:8px 0 16px}td{border-bottom:1px solid #ddd;padding:5px 8px;vertical-align:top}td:first-child{width:55%;color:#333}h2{font-size:15px;margin:16px 0 6px}pre{white-space:pre-wrap;font:inherit;margin:0}.res{border:1px solid #999;border-radius:6px;padding:8px 10px;margin:6px 0}footer{margin-top:24px;font-size:11px;color:#555;border-top:1px solid #ddd;padding-top:8px}</style></head><body>
 <h1>${printEsc(h)}</h1><div class="meta">Marine Tools · ${printEsc(new Date().toLocaleString(lang))} · ${printEsc(toolLink(title))}</div>
@@ -387,6 +387,108 @@ function toolInformation(title,desc){const m=toolMeta(title);return `<details cl
 
 function card(title,desc,body,id=''){return `<article class="panel tool-card" ${id?`id="${id}"`:''} data-tool-title="${title}"><div class="tool-card-head"><div><h3>${title}</h3><p>${desc}</p></div><button class="fav-toggle" type="button" data-fav-title="${title}" title="Add to My Tools" aria-label="Add ${title} to My Tools">☆</button></div><div class="tool-card-work">${body}</div>${toolCardActions(title)}<details class="tool-details"><summary>Guidance & details</summary><div class="tool-details-inner">${toolUsage(title)}${toolInformation(title,desc)}${reportIssueLink(title)}</div></details></article>`}
 function groupedCard(group,title,desc,body,id=''){return card(title,desc,body,id).replace('class="panel tool-card"',`class="panel tool-card" data-tool-group="${group}"`)}
+
+/* Optional saved inputs. Calculators retain their existing parsing and event handlers. */
+const PRESET_PAGES=['fuel','engineering','electrical','vessel-calcs','quick','voyage-estimate'];
+function presetsAvailable(){
+ const date=window.MT_EARLY_PARTS?.find(p=>p.id==='presets')?.freeFrom||'2027-02-01';
+ return window.MT_SUPPORTER?.isSupporter()===true||Date.now()>=Date.parse(date+'T00:00:00Z');
+}
+function readPresets(){
+ const raw=localStorage.getItem(K.presets);
+ return window.MT_WORKSPACE.validatePresets(raw===null?{v:1,setups:{}}:JSON.parse(raw));
+}
+function presetFields(card){
+ // Dynamic rows have no original input IDs. Give them deterministic, positional IDs,
+ // so their raw strings also survive reloads and a changed number of rows.
+ for(const list of card.querySelectorAll('.dynamic-list[id]')){
+  [...list.children].forEach((row,r)=>row.querySelectorAll('input,select,textarea').forEach((field,c)=>{
+   if(!field.id||field.dataset.presetField){field.id='mtps-'+list.id+'-'+r+'-'+c;field.dataset.presetField='true'}
+  }));
+ }
+ return [...card.querySelectorAll('input[id],select[id],textarea[id]')].filter(el=>!el.closest('.mt-presets,.calc-work,.consumption-history')&&!['file','button','submit','hidden'].includes(el.type)&&!el.id.endsWith('Filter'));
+}
+function applyPreset(card,values){
+ const fire=el=>{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
+ const fill=el=>{
+  if(!Object.hasOwn(values,el.id))return;
+  // Newly added rows have not reached product-ux's numeric-field observer yet.
+  if(el.type==='number'){
+   el.dataset.mtNumeric='true';el.type='text';el.inputMode='decimal';el.setAttribute('role','spinbutton');
+   for(const name of ['min','max'])if(el.hasAttribute(name))el.setAttribute('aria-value'+name,el.getAttribute(name));
+  }
+  if(['checkbox','radio'].includes(el.type))el.checked=values[el.id]==='1';else el.value=values[el.id];fire(el);
+ };
+ // Mode changes may rebuild their rows, so apply modes before reconstructing lists.
+ presetFields(card).filter(el=>el.tagName==='SELECT'&&!el.closest('.dynamic-list')).forEach(fill);
+ for(const list of card.querySelectorAll('.dynamic-list[id]')){
+  const prefix='mtps-'+list.id+'-',keys=Object.keys(values).filter(k=>k.startsWith(prefix));
+  const count=keys.length?1+Math.max(...keys.map(k=>Number(k.slice(prefix.length).split('-')[0]))):0;
+  if(!Number.isInteger(count)||count<0||count>2000)throw Error('This setup could not be applied.');
+  const add=list.parentElement.querySelector('button[id^="add"]');
+  while(list.children.length<count){const before=list.children.length;add?.click();if(list.children.length===before)throw Error('This setup could not be applied.')}
+  while(list.children.length>count)list.lastElementChild.remove();
+ }
+ // A repeated mode event can reset dynamic operands; it was already dispatched above.
+ for(const el of presetFields(card))if(el.tagName!=='SELECT'||el.closest('.dynamic-list'))fill(el);
+ const calculate=card.querySelector('.calc-action,#veCalculateRoute');
+ if(calculate&&!calculate.disabled)calculate.click();
+}
+function paintPresets(box){
+ const card=box.parentElement,id=box.dataset.calculator,open=box.querySelector('details')?.open;
+ if(!presetsAvailable()){
+  box.innerHTML='<a class="chip" href="?page=support">'+esc(mainTranslate('Setups · Supporter'))+'</a>';return;
+ }
+ let data;try{data=readPresets()}catch{box.innerHTML='<p role="status">'+esc(mainTranslate('Saved setups could not be read. Export a backup before changing browser storage.'))+'</p>';return}
+ const rows=data.setups[id]||[],T=key=>esc(mainTranslate(key));
+ box.innerHTML=`<details ${open?'open':''}><summary>${T('Setups')}</summary><form class="mt-preset-save"><label for="setup-name-${id}">${T('Setup name')}</label><div class="actions"><input id="setup-name-${id}" name="name" maxlength="200" required data-user-content autocomplete="off"><button class="btn small" type="submit">${T('Save setup')}</button></div></form><ul>${rows.map(row=>`<li data-setup="${esc(row.id)}"><label for="setup-${id}-${esc(row.id)}">${T('Setup name')}</label><input id="setup-${id}-${esc(row.id)}" maxlength="200" value="${esc(row.name)}" data-user-content autocomplete="off"><div class="actions"><button type="button" class="btn small" data-preset-action="apply">${T('Apply setup')}</button><button type="button" class="btn small" data-preset-action="rename">${T('Rename setup')}</button><button type="button" class="btn small" data-preset-action="delete">${T('Delete setup')}</button></div></li>`).join('')}</ul>${rows.length?'':'<p class="helper">'+T('No saved setups yet.')+'</p>'}<p class="helper">${T('Saved in this browser. Included in your local backups.')}</p><p role="status" aria-live="polite"></p></details>`;
+ const status=message=>{box.querySelector('[role="status"]').textContent=mainTranslate(message)};
+ const update=change=>{
+  if(!presetsAvailable()){paintPresets(box);return}
+  try{const latest=readPresets();change(latest);window.MT_WORKSPACE.validatePresets(latest);localStorage.setItem(K.presets,JSON.stringify(latest));paintPresets(box);box.querySelector('summary')?.focus()}
+  catch{status('This browser could not save the setup. Existing setups were kept.')}
+ };
+ box.querySelector('form').onsubmit=e=>{
+  e.preventDefault();const name=box.querySelector('[name="name"]').value.trim();if(!name)return;
+  const values=Object.fromEntries(presetFields(card).map(el=>[el.id,['checkbox','radio'].includes(el.type)?(el.checked?'1':'0'):el.value]));
+  update(value=>{(value.setups[id]??=[]).push({id:crypto.randomUUID?.()||'setup-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),name,values,updated:new Date().toISOString()})});
+ };
+ box.onclick=e=>{
+  const button=e.target.closest('[data-preset-action]');if(!button)return;
+  if(!presetsAvailable()){paintPresets(box);return}
+  const item=button.closest('[data-setup]'),key=item.dataset.setup,action=button.dataset.presetAction;
+  if(action==='apply'){
+   try{const row=readPresets().setups[id]?.find(row=>row.id===key);if(row){applyPreset(card,row.values);status('Setup applied.')}}catch{status('This setup could not be applied.')}return;
+  }
+  const name=item.querySelector('input').value.trim();if(action==='rename'&&!name)return status('Enter a setup name.');
+  update(value=>{const rows=value.setups[id]||[],row=rows.find(row=>row.id===key);if(action==='delete')value.setups[id]=rows.filter(row=>row.id!==key);else if(row){row.name=name;row.updated=new Date().toISOString()}});
+ };
+}
+function mountPresets(pageId){
+ if(!PRESET_PAGES.includes(pageId))return;
+ const host=document.getElementById(pageId),cards=pageId==='voyage-estimate'?[host.querySelector('.ve-builder')]:[...host.querySelectorAll('.tool-card')];
+ for(const card of cards){
+  if(!card||card.querySelector('.mt-presets')||!card.querySelector('input,select,textarea'))continue;
+  const box=document.createElement('div');box.className='mt-presets';box.dataset.calculator=pageId==='voyage-estimate'?'voyage-estimate':toolSlug(card.dataset.toolTitle);
+  (card.querySelector('.tool-card-work,.panel-body')||card).append(box);paintPresets(box);
+ }
+}
+function refreshPresets(event){
+ document.querySelectorAll('.mt-presets').forEach(box=>{
+  const drafts=event?.type==='mt-locale-change'?[...box.querySelectorAll('input[data-user-content]')].map(el=>[el.id,el.value]):[],focused=document.activeElement?.id;
+  paintPresets(box);
+  for(const [id,value] of drafts){const el=document.getElementById(id);if(el&&box.contains(el))el.value=value}
+  if(focused&&box.contains(document.getElementById(focused)))document.getElementById(focused).focus();
+ });
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ window.MT_SUPPORTER?.onChange(refreshPresets);
+ const style=document.createElement('style');style.textContent='.mt-presets{margin-top:12px;min-width:0;max-width:100%;font-size:12px;overflow-wrap:anywhere}.mt-presets summary{cursor:pointer}.mt-presets ul{list-style:none;padding:0}.mt-presets li{margin:12px 0}.mt-presets input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}.mt-presets .actions{display:flex;flex-wrap:wrap;gap:6px}.mt-presets .actions input{flex:1 1 130px}.mt-presets button,.mt-presets .chip{white-space:normal;max-width:100%;overflow-wrap:anywhere}@media print{.mt-presets{display:none!important}}';document.head.append(style);
+ const checkDate=()=>{refreshPresets();const remaining=Date.parse('2027-02-01T00:00:00Z')-Date.now();if(remaining>0)setTimeout(checkDate,Math.min(remaining+10,2147483647))};checkDate();
+},{once:true});
+window.addEventListener('storage',e=>{if(e.key===K.presets||e.key===null)refreshPresets()});
+window.addEventListener('mt-locale-change',refreshPresets);
+window.addEventListener('pageshow',refreshPresets);
 
 
 function formulaBox(){return ''}
@@ -706,6 +808,7 @@ function renderHome(){
      <a class="home-reference-card" href="students/"><span class="home-reference-icon" aria-hidden="true">🎓</span><span><b>Education</b><small>Formulas, interactive models and ready-made lessons</small></span><strong aria-hidden="true">→</strong></a>
      <a class="home-reference-card" href="?page=challenges"><span class="home-reference-icon" aria-hidden="true">⚓</span><span><b>Challenges</b><small>Maritime training, one short game at a time.</small><small class="mt-early-badge">Early access</small></span><strong aria-hidden="true">→</strong></a>
      <a class="home-reference-card" href="?page=ships"><span class="home-reference-icon" aria-hidden="true">⚓</span><span><b>Ship library (early access)</b><small>Saved ships and PDF vessel reports</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=formulas"><span class="home-reference-icon" aria-hidden="true">∑</span><span><b>Formula sheets</b><small>Choose and print formulas from Marine Tools calculators.</small></span><strong aria-hidden="true">→</strong></a>
    </div>
  </section>
 
@@ -1482,7 +1585,7 @@ function saveProfile(){
 }
 
 function localDataStats(){
- const bytes=Object.keys(localStorage).filter(k=>k.startsWith('mt.')||k===K.shipLibrary).reduce((n,k)=>n+(localStorage.getItem(k)?.length||0),0);
+ const bytes=Object.keys(localStorage).filter(k=>k.startsWith('mt.')||(k===K.shipLibrary||k===K.presets)).reduce((n,k)=>n+(localStorage.getItem(k)?.length||0),0);
  return{consumption:consumptionHistory().length,bunkering:bunkeringHistory().length,history:calcHistory().length,favorites:favorites().length,route:state.route.length,weather:Boolean(store.get(K.weatherCache,null)?.forecast?.length),kb:bytes/1024}
 }
 function renderSettings(){
@@ -1511,19 +1614,19 @@ function renderSettings(){
  $('#importData').onclick=()=>$('#importDataFile').click();
  $('#importDataFile').onchange=e=>{const f=e.target.files?.[0];if(f)importDataBackup(f);e.target.value=''};
  $('#clearHistorySet').onclick=()=>{clearHistory();renderSettings()};
- $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')||k==='mt-supporter-v1'||k===SUPPORTER_THEME_KEY||k===K.shipLibrary).forEach(k=>localStorage.removeItem(k));location.reload()}}
+ $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')||k==='mt-supporter-v1'||k===SUPPORTER_THEME_KEY||(k===K.shipLibrary||k===K.presets)).forEach(k=>localStorage.removeItem(k));location.reload()}}
 }
 
 function exportData(){
- const data={format:'Marine Tools local backup',version:APP_VERSION,profile:store.get(K.profile,state.profile),route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1']].map(([n,k])=>[n,store.get(k,null)])),exported:new Date().toISOString()};
+ const data={format:'Marine Tools local backup',version:APP_VERSION,profile:store.get(K.profile,state.profile),route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1']].map(([n,k])=>[n,store.get(k,null)])),exported:new Date().toISOString()};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`marine-tools-backup-${localDateISO()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Local backup downloaded.')
 }
 /* A workspace backup (schema marine-tools-backup) stores the same localStorage records as JSON strings; restore only the app's own records. */
-const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1','mt-supporter-theme-v1','mt-ship-library-v1'];
+const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1','mt-supporter-theme-v1','mt-ship-library-v1','mt-presets-v1'];
 function restoreWorkspaceBackup(data){
  const rows=Object.entries(data.entries).filter(([key])=>APP_BACKUP_KEYS.includes(key));
  // Check every incoming app record, including the entire library, before writing any of them.
- for(const [key,raw] of rows){if(typeof raw!=='string'||raw.length>4e6)throw Error('Invalid backup record.');const value=JSON.parse(raw);if(key===K.shipLibrary)window.MT_WORKSPACE.validateShipLibrary(value);}
+ for(const [key,raw] of rows){if(typeof raw!=='string'||raw.length>4e6)throw Error('Invalid backup record.');const value=JSON.parse(raw);if(key===K.shipLibrary)window.MT_WORKSPACE.validateShipLibrary(value);if(key===K.presets)window.MT_WORKSPACE.validatePresets(value);}
  if(!rows.length)return toast('This workspace backup has no app records. Restore it in Workspace → Data & backup.');if(!confirm('Restore the app records from this workspace backup? Existing local values may be replaced. Projects and Education progress are restored in Workspace.'))return;for(const [k,v] of rows)localStorage.setItem(k,v);toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
 }
 async function importDataBackup(file){
@@ -1531,10 +1634,11 @@ async function importDataBackup(file){
   const data=JSON.parse(await file.text());
   if(data&&data.schema==='marine-tools-backup'&&data.entries&&typeof data.entries==='object'&&!Array.isArray(data.entries))return restoreWorkspaceBackup(data);
   if(!data||typeof data!=='object'||(!data.profile&&!data.consumption&&!data.bunkering&&!data.settings))return toast('This does not look like a Marine Tools backup.');
+  if(data.extraLocal?.presets!=null)window.MT_WORKSPACE.validatePresets(data.extraLocal.presets);
   if(data.extraLocal?.shipLibrary!=null)window.MT_WORKSPACE.validateShipLibrary(data.extraLocal.shipLibrary);
   if(!confirm('Restore this Marine Tools backup? Existing local values may be replaced.'))return;
   const mapping=[[K.profile,data.profile],[K.route,data.route],[K.lastAnalysis,data.lastAnalysis],[K.settings,data.settings],[K.theme,data.theme],[K.favorites,data.favorites],[K.recent,data.recent],[K.history,data.history],[K.consumption,data.consumption],[K.bunkHistory,data.bunkering],[K.weatherCache,data.weatherCache]];
-  for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
+  for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
   toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
  }catch{toast('Could not restore backup JSON.')}
 }
@@ -1550,6 +1654,11 @@ function renderChallenges(){
 function renderShips(){
  if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('ships');
  $('#ships').innerHTML=pageTitle('Ship library','Saved ships and PDF vessel reports')+'<p class="notice">Ship library could not load. Check your connection and reload the page.</p>';
+}
+
+function renderFormulas(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('formulas');
+ $('#formulas').innerHTML=pageTitle('Formula sheets','Choose and print formulas from Marine Tools calculators.')+'<p class="notice">Formula sheets could not load. Check your connection and reload the page.</p>';
 }
 
 function renderSupport(){
@@ -1658,7 +1767,7 @@ function ukcVisual(depth,draft,squat,minUkc){const top=10,bottom=128,span=Math.m
  return '<svg viewBox="0 0 170 140" width="170" height="140" aria-hidden="true" focusable="false"><rect class="v-water" x="0" y="'+top+'" width="170" height="'+(sea-top).toFixed(1)+'"/><rect class="v-seabed" x="0" y="'+sea.toFixed(1)+'" width="170" height="'+(140-sea).toFixed(1)+'"/>'+(minUkc>0?'<rect class="v-minband" x="18" y="'+minY.toFixed(1)+'" width="84" height="'+(sea-minY).toFixed(1)+'"/>':'')+'<rect class="v-hullblock" x="30" y="2" width="60" height="'+(keel-2).toFixed(1)+'"/>'+(squat>0?'<rect class="v-squat" x="30" y="'+keel.toFixed(1)+'" width="60" height="'+(sq-keel).toFixed(1)+'"/>':'')+'<line class="v-ukc '+cls+'" x1="112" x2="112" y1="'+Math.min(sq,sea).toFixed(1)+'" y2="'+Math.max(sq,sea).toFixed(1)+'"/><text class="v-big" x="166" text-anchor="end" y="'+Math.max(top+14,Math.min((Math.min(sq,sea)+Math.max(sq,sea))/2+5,sea-6)).toFixed(1)+'">'+vNum(dyn,2)+' m</text></svg>'}
 // Stale results: an input edited after a calculation marks the card stale until the next result. Calculators that
 // recalculate on input publish a new result in the same task, so they never stay stale. Also marks invalid fields.
-const resultSeq=new WeakMap(),STALE_TEXT='Inputs changed. Calculate again to update the result.',NOT_CALC_INPUT='input[type="file"],[id$="Filter"],[id$="Notes"],.calc-work *';function cardOf(el){return el?.closest?.('.tool-card')}
+const resultSeq=new WeakMap(),STALE_TEXT='Inputs changed. Calculate again to update the result.',NOT_CALC_INPUT='input[type="file"],[id$="Filter"],[id$="Notes"],.calc-work *,.mt-presets *';function cardOf(el){return el?.closest?.('.tool-card')}
 function setStale(card,stale){if(!card||card.classList.contains('calc-stale')===stale)return;card.classList.toggle('calc-stale',stale);for(const r of card.querySelectorAll('.result')){const prev=r.previousElementSibling,note=prev?.classList.contains('result-stale-note')?prev:null;if(stale&&!note){const n=document.createElement('p');n.className='result-stale-note';n.setAttribute('role','status');n.textContent=mainTranslate(STALE_TEXT);r.before(n)}else if(!stale&&note)note.remove()}for(const b of card.querySelectorAll('.calc-work-csv,.calc-work-json,.calc-work-print'))b.disabled=stale}
 function isStale(card){return !!card?.classList.contains('calc-stale')}
 function describedBy(x,id,on){const ids=new Set((x.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));on?ids.add(id):ids.delete(id);ids.size?x.setAttribute('aria-describedby',[...ids].join(' ')):x.removeAttribute('aria-describedby')}

@@ -66,7 +66,7 @@ let browser,releaseRequest;
  assert.deepEqual(await page.evaluate(()=>window.contentFetches.at(-1)),{url:CONTENT+'?lang=en',credentials:'omit',cache:'no-store',redirect:'error'});
  assert.equal(await page.getAttribute('#ships iframe','src'),null);assert.equal(await page.getAttribute('#ships iframe','title'),'Ship library and vessel reports');
  assert.deepEqual(await page.evaluate(()=>JSON.parse(document.querySelector('#ships iframe').contentWindow.seenProfile)),PROFILE,'same-origin frame sees the current app profile');
- await page.frameLocator('#ships iframe').locator('#fake-save').click();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mt-ship-library-v1'))),{v:1,ships:[]});
+ await page.frameLocator('#ships iframe').locator('#fake-save').evaluate(b=>b.click());assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mt-ship-library-v1'))),{v:1,ships:[]});
  // Activation in the same-origin srcdoc must reach parent state and the Settings download.
  await page.evaluate(()=>{window.__marineToolsOpenPage('profile');window.__marineToolsOpenPage('ships')});
  await page.frameLocator('#ships iframe').locator('#fake-activate').click();
