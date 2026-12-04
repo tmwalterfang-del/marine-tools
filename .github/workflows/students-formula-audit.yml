@@ -245,6 +245,7 @@ jobs:
           NODE_PATH: /tmp/students-dom/node_modules
         run: |
           node tests/main-calculator-validation-dom-20261117.cjs
+          node tests/main-ship-library-backup-20261204.cjs
           node tests/main-calculator-reference-20261117.cjs
           node tests/main-stability-reference-20261128.cjs
           node tests/main-new-calculators-reference-20261129.cjs

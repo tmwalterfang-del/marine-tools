@@ -4,7 +4,8 @@ const root=path.resolve(__dirname,'..'),engine=process.argv[2]||'chromium',API='
 const NOW=Date.parse('2026-12-05T12:00:00Z'),EXP=NOW+6*864e5,KEY='MARINETOOLS-TEST-0000-0000-0000-000000000001';
 const PASS=Buffer.from(JSON.stringify({v:1,exp:EXP})).toString('base64url')+'.mock-signature',STORAGE='mt-supporter-v1';
 const PROFILE={name:'Test vessel',loa:80.5,draft:4,serviceSpeed:8,fuelDay:4,maxHs:3,maxWind:30,maxCurrent:2,minUKC:1,cpaAlert:1,corridor:5};
-const BUNDLE=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fake library</title><style>*{box-sizing:border-box}body{margin:0;padding:12px;overflow-wrap:anywhere}button{max-width:100%;white-space:normal}</style><h2></h2><button id="fake-save">Save test marker</button><script>const nb=JSON.parse(localStorage.getItem('mt.locale.v1')||'"en"')==='nb';document.documentElement.lang=nb?'nb':'en';document.querySelector('h2').textContent=nb?'Skipsbibliotek':'Ship library';window.seenProfile=localStorage.getItem('mt.profile');document.getElementById('fake-save').onclick=()=>localStorage.setItem('mt-ship-library-v1',JSON.stringify({v:1,ships:[]}));document.documentElement.dataset.ready='true';</script></html>`;
+const ACTIVE_PROFILE={...PROFILE,name:'Activated vessel B',serviceSpeed:12,fuelDay:6};
+const BUNDLE=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fake library</title><style>*{box-sizing:border-box}body{margin:0;padding:12px;overflow-wrap:anywhere}button{max-width:100%;white-space:normal}</style><h2></h2><button id="fake-save">Save test marker</button><button id="fake-activate">Activate vessel B</button><script>const nb=JSON.parse(localStorage.getItem('mt.locale.v1')||'"en"')==='nb';document.documentElement.lang=nb?'nb':'en';document.querySelector('h2').textContent=nb?'Skipsbibliotek':'Ship library';window.seenProfile=localStorage.getItem('mt.profile');document.getElementById('fake-save').onclick=()=>localStorage.setItem('mt-ship-library-v1',JSON.stringify({v:1,ships:[]}));document.getElementById('fake-activate').onclick=()=>localStorage.setItem('mt.profile',JSON.stringify(${JSON.stringify(ACTIVE_PROFILE)}));document.documentElement.dataset.ready='true';</script></html>`;
 const server=http.createServer((req,res)=>{
  let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
  if(file!==root&&!file.startsWith(root+path.sep))return res.writeHead(403).end();
@@ -66,6 +67,15 @@ let browser,releaseRequest;
  assert.equal(await page.getAttribute('#ships iframe','src'),null);assert.equal(await page.getAttribute('#ships iframe','title'),'Ship library and vessel reports');
  assert.deepEqual(await page.evaluate(()=>JSON.parse(document.querySelector('#ships iframe').contentWindow.seenProfile)),PROFILE,'same-origin frame sees the current app profile');
  await page.frameLocator('#ships iframe').locator('#fake-save').click();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mt-ship-library-v1'))),{v:1,ships:[]});
+ // Activation in the same-origin srcdoc must reach parent state and the Settings download.
+ await page.evaluate(()=>{window.__marineToolsOpenPage('profile');window.__marineToolsOpenPage('ships')});
+ await page.frameLocator('#ships iframe').locator('#fake-activate').click();
+ await page.locator('.top-actions [data-go="settings"]').click();
+ const [backupDownload]=await Promise.all([page.waitForEvent('download'),page.click('#exportData')]);
+ const chunks=[];for await(const chunk of await backupDownload.createReadStream())chunks.push(chunk);
+ assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString()).profile,ACTIVE_PROFILE,'backup exports the activated profile');
+ await page.evaluate(()=>window.__marineToolsOpenPage('profile'));assert.equal(await page.inputValue('#pName'),ACTIVE_PROFILE.name,'cached Profile refreshes after activation');
+ await page.evaluate(()=>window.__marineToolsOpenPage('ships'));
  await page.evaluate(()=>{window.originalFrame=document.querySelector('#ships iframe')});await fits('nb');assert.equal(await page.getAttribute('#ships iframe','title'),'Skipsbibliotek og fartøyrapporter');assert.ok(await page.evaluate(()=>window.originalFrame===document.querySelector('#ships iframe')),'locale switch keeps the frame');
  mode='success';await visit();await playing();assert.equal(requests.at(-1).url,CONTENT+'?lang=nb');assert.equal(await page.frameLocator('#ships iframe').locator('h2').textContent(),'Skipsbibliotek');await fits('en');await fits('nb');
  mode='locked';await setStored(null);await settled();assert.equal(await page.locator('#ships iframe').count(),0,'pass removal removes content');
@@ -76,8 +86,8 @@ let browser,releaseRequest;
  mode='success';await page.click('[data-ships-retry]');await playing();
  mode='network';await visit();assert.match(await page.textContent('[data-ships-status]'),/Kontroller tilkoblingen/);
  assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);assert.deepEqual(errors,[]);assert.deepEqual(leaks,[]);
- assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mt.profile'))),PROFILE,'access changes preserve the original profile');
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mt.profile'))),ACTIVE_PROFILE,'access changes preserve the activated profile');
  assert.ok(await page.evaluate(()=>!Object.values(localStorage).some(value=>value.includes('<!doctype html>'))),'bundle is never persisted');
  const cached=await page.evaluate(async()=>{const names=await caches.keys();return (await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(request=>request.url)))).flat()});assert.ok(!cached.some(url=>url.includes('/api/supporter/content/ships')));
- console.log(`Ship library (${engine}): teaser, server freeFrom, srcdoc, shared storage, nb, 320 px and no cached content passed`);
+ console.log(`Ship library (${engine}): teaser, server freeFrom, srcdoc, shared storage, activated profile backup, nb, 320 px and no cached content passed`);
 })().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{releaseRequest?.();if(browser)await browser.close();server.close()});

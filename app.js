@@ -96,7 +96,7 @@ function applyTheme(){
  if(b){b.textContent=state.theme==='bridge'?'BRG':'◐';b.title=state.theme==='bridge'?'Switch to Dark':'Switch to Bridge Dark'}
 }
 document.addEventListener('DOMContentLoaded',()=>{window.MT_SUPPORTER?.onChange(applyTheme);applyTheme()},{once:true});
-window.addEventListener('storage',event=>{if(event.key===SUPPORTER_THEME_KEY||event.key===null)applyTheme()});
+window.addEventListener('storage',event=>{if(event.key===SUPPORTER_THEME_KEY||event.key===null)applyTheme();if(event.key===K.profile||event.key===null)syncPersistedProfile()});
 function nowUTC(){const d=new Date();return d.toISOString().slice(11,16)}
 
 function localDateISO(d=new Date()){const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
@@ -129,6 +129,12 @@ function daysBetween(a,b){return Math.abs(b-a)/86400000}
 function updateClock(){const e=$('#utcClock');if(e)e.textContent=`UTC ${nowUTC()}`}
 let leafletPromise=null,bmcLoaded=false;
 const renderedPages=new Set();
+function syncPersistedProfile(){
+ const profile=store.get(K.profile,state.profile);if(JSON.stringify(profile)===JSON.stringify(state.profile))return;
+ state.profile=profile;renderedPages.delete('profile');
+ if($('#profile')?.classList.contains('active'))ensurePage('profile');
+ renderEnvelope();window.dispatchEvent(new Event('mt-profile-saved'));
+}
 function loadLeaflet(){
  if(window.L)return Promise.resolve(window.L);if(leafletPromise)return leafletPromise;
  leafletPromise=new Promise((resolve,reject)=>{if(!document.getElementById('leafletCss')){const l=document.createElement('link');l.id='leafletCss';l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l)}const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.async=true;s.onload=()=>resolve(window.L);s.onerror=reject;document.head.appendChild(s)});return leafletPromise;
@@ -137,7 +143,7 @@ function loadSupportWidget(){if(bmcLoaded||document.querySelector('script[data-n
 function scheduleIdle(fn,timeout=2500){if('requestIdleCallback'in window)requestIdleCallback(fn,{timeout});else setTimeout(fn,timeout)}
 const PAGE_RENDERERS={'home':renderHome,'challenges':renderChallenges,'ships':renderShips,'live-experimental':renderLiveExperimental,'route-intelligence':renderRouteIntelligence,'navigation':renderNavigation,'weather':renderWeather,'fuel':renderFuel,'vessel-calcs':renderVessel,'voyage-estimate':renderVoyageEstimate,'voyage-planning-lab':renderVoyagePlanningDraft,'engineering':renderEngineering,'electrical':renderElectrical,'quick':renderQuick,'profile':renderProfile,'settings':renderSettings,'survey':renderSurvey,'suggestions':renderSuggestions,'support':renderSupport,'contact':renderContact,'about':renderAbout,'privacy':renderPrivacy};
 function ensurePage(id){if(renderedPages.has(id))return;const fn=PAGE_RENDERERS[id];if(fn){fn();renderedPages.add(id);syncFavoriteButtons()}}
-function page(id){ensurePage(id);document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const project=$('.nav-project');if(project&&['survey','suggestions','support','contact','about','privacy'].includes(id))project.open=true;$('#sidebar').classList.remove('open');const mb=$('#mobileMenu');if(mb)mb.setAttribute('aria-expanded','false');if(id==='route-intelligence')loadLeaflet().then(()=>setTimeout(initRouteMap,40)).catch(()=>toast('Map library could not be loaded.'));if(id==='support')loadSupportWidget();if(id==='settings')renderSettings();analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'})}
+function page(id){syncPersistedProfile();ensurePage(id);document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const project=$('.nav-project');if(project&&['survey','suggestions','support','contact','about','privacy'].includes(id))project.open=true;$('#sidebar').classList.remove('open');const mb=$('#mobileMenu');if(mb)mb.setAttribute('aria-expanded','false');if(id==='route-intelligence')loadLeaflet().then(()=>setTimeout(initRouteMap,40)).catch(()=>toast('Map library could not be loaded.'));if(id==='support')loadSupportWidget();if(id==='settings')renderSettings();analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'})}
 window.__marineToolsOpenPage=page;
 function requestedInitialPage(){
  const q=new URLSearchParams(location.search).get('page');
@@ -1509,17 +1515,23 @@ function renderSettings(){
 }
 
 function exportData(){
- const data={format:'Marine Tools local backup',version:APP_VERSION,profile:state.profile,route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1']].map(([n,k])=>[n,store.get(k,null)])),exported:new Date().toISOString()};
+ const data={format:'Marine Tools local backup',version:APP_VERSION,profile:store.get(K.profile,state.profile),route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1']].map(([n,k])=>[n,store.get(k,null)])),exported:new Date().toISOString()};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`marine-tools-backup-${localDateISO()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Local backup downloaded.')
 }
 /* A workspace backup (schema marine-tools-backup) stores the same localStorage records as JSON strings; restore only the app's own records. */
 const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1','mt-supporter-theme-v1','mt-ship-library-v1'];
-function restoreWorkspaceBackup(data){const rows=Object.entries(data.entries).filter(([k,v])=>APP_BACKUP_KEYS.includes(k)&&typeof v==='string'&&v.length<4e6).filter(([,v])=>{try{JSON.parse(v);return true}catch{return false}});if(!rows.length)return toast('This workspace backup has no app records. Restore it in Workspace → Data & backup.');if(!confirm('Restore the app records from this workspace backup? Existing local values may be replaced. Projects and Education progress are restored in Workspace.'))return;for(const [k,v] of rows)localStorage.setItem(k,v);toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)}
+function restoreWorkspaceBackup(data){
+ const rows=Object.entries(data.entries).filter(([key])=>APP_BACKUP_KEYS.includes(key));
+ // Check every incoming app record, including the entire library, before writing any of them.
+ for(const [key,raw] of rows){if(typeof raw!=='string'||raw.length>4e6)throw Error('Invalid backup record.');const value=JSON.parse(raw);if(key===K.shipLibrary)window.MT_WORKSPACE.validateShipLibrary(value);}
+ if(!rows.length)return toast('This workspace backup has no app records. Restore it in Workspace → Data & backup.');if(!confirm('Restore the app records from this workspace backup? Existing local values may be replaced. Projects and Education progress are restored in Workspace.'))return;for(const [k,v] of rows)localStorage.setItem(k,v);toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
+}
 async function importDataBackup(file){
  try{
   const data=JSON.parse(await file.text());
   if(data&&data.schema==='marine-tools-backup'&&data.entries&&typeof data.entries==='object'&&!Array.isArray(data.entries))return restoreWorkspaceBackup(data);
   if(!data||typeof data!=='object'||(!data.profile&&!data.consumption&&!data.bunkering&&!data.settings))return toast('This does not look like a Marine Tools backup.');
+  if(data.extraLocal?.shipLibrary!=null)window.MT_WORKSPACE.validateShipLibrary(data.extraLocal.shipLibrary);
   if(!confirm('Restore this Marine Tools backup? Existing local values may be replaced.'))return;
   const mapping=[[K.profile,data.profile],[K.route,data.route],[K.lastAnalysis,data.lastAnalysis],[K.settings,data.settings],[K.theme,data.theme],[K.favorites,data.favorites],[K.recent,data.recent],[K.history,data.history],[K.consumption,data.consumption],[K.bunkHistory,data.bunkering],[K.weatherCache,data.weatherCache]];
   for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
