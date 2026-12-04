@@ -73,7 +73,8 @@ let browser;
  const seed=async(value,reply)=>{
   mode=reply;const count=activations.length;
   await setStored(value);
-  await page.waitForFunction(()=>document.getElementById('mt-supporter-card').getAttribute('aria-busy')==='true'||!window.MT_SUPPORTER.isSupporter());
+  // Wait for the renewal request itself (not the busy flag, which can flip before the first poll on slow CI).
+  const t0=Date.now();while(activations.length<count+1&&Date.now()-t0<20000)await page.waitForTimeout(25);
   await settled();assert.equal(activations.length,count+1,'one silent renewal');
  };
 
@@ -156,7 +157,7 @@ let browser;
  await seed(expired,'unavailable');assert.equal(await active(),false,'expired pass cannot grant access during outage');
  assert.equal(await page.evaluate(()=>window.MT_SUPPORTER.pass()),null);
  await page.evaluate(()=>{window.expiryChanges=[];window.stopExpiryChanges=window.MT_SUPPORTER.onChange(value=>window.expiryChanges.push(value))});
- await seed({...near,expires:new Date(Date.now()+1500).toISOString()},'unavailable');
+ await seed({...near,expires:new Date(Date.now()+4000).toISOString()},'unavailable');
  await page.waitForFunction(()=>window.expiryChanges.includes(false));
  assert.equal(await active(),false,'an open page loses access when its pass expires');
  assert.equal(await page.evaluate(()=>window.MT_SUPPORTER.pass()),null);
