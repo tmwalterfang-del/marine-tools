@@ -87,7 +87,7 @@ let browser;
  assert.equal(await page.getAttribute('#mt-supporter-key','autocomplete'),'off');
  assert.equal(await page.getAttribute('#mt-supporter-key','spellcheck'),'false');
  assert.equal(await page.getAttribute('#mt-supporter-status','aria-live'),'polite');
- assert.equal(await page.locator('#mt-supporter-card a').count(),0,'no unconfigured purchase link');
+ assert.equal(await page.locator('#mt-supporter-card a[href^="https://buy.polar.sh/"]').count(),1,'one Polar checkout link');assert.equal(await page.locator('#mt-supporter-card a').count(),1,'no other links in the card');
  assert.equal(await page.locator('#support a[href*="buymeacoffee"]').count(),1,'donation link preserved');
  assert.equal(await active(),false);
  const before=activations.length;await enter('short');

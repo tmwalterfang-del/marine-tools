@@ -1,7 +1,7 @@
 /* Optional supporter codes. Only the activation endpoint receives the licence key. */
 (() => {
  'use strict';
- const STORAGE='mt-supporter-v1',SUPPORTER_BUY_URL='';
+ const STORAGE='mt-supporter-v1',SUPPORTER_BUY_URL='https://buy.polar.sh/polar_cl_DZnLyBtJMxsWsWTcvvlBQEBoJO9ZSLdW9uLJO0q5jVw';
  const API=/(?:\.pages\.dev|\.chatgpt\.site)$/i.test(location.hostname)?'https://feature-qa-integrated-preview-20261015.api.marinetools.app':'https://api.marinetools.app';
  const RENEW_BEFORE=2*864e5,RETRY_AFTER=5*60e3;
  const listeners=new Set();
@@ -111,12 +111,12 @@
    </form>
    <p id="mt-supporter-status" data-supporter-status role="status" aria-live="polite" aria-atomic="true"></p>
    <button class="btn" type="button" data-supporter-remove hidden style="max-width:100%;white-space:normal;overflow-wrap:anywhere">Remove code from this device</button>`;
-  if(SUPPORTER_BUY_URL){const link=document.createElement('a');link.className='btn';link.href=SUPPORTER_BUY_URL;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Buy a supporter code';card.append(link)}
+  if(SUPPORTER_BUY_URL){const link=document.createElement('a');link.className='btn primary';link.href=SUPPORTER_BUY_URL;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Become a supporter';card.append(link)}
   card.querySelector('form').addEventListener('submit',event=>{event.preventDefault();activate(card.querySelector('input').value.trim())});
   card.querySelector('[data-supporter-remove]').addEventListener('click',remove);
   support.append(card);paint();
  }
- window.MT_SUPPORTER={isSupporter,pass,onChange(fn){if(typeof fn!=='function')return ()=>{};listeners.add(fn);return ()=>listeners.delete(fn)}};
+ window.MT_SUPPORTER={isSupporter,pass,buyUrl:SUPPORTER_BUY_URL,onChange(fn){if(typeof fn!=='function')return ()=>{};listeners.add(fn);return ()=>listeners.delete(fn)}};
  function init(){
   const support=document.getElementById('support');
   if(support)new MutationObserver(()=>{mount();maybeRenew()}).observe(support,{childList:true});
