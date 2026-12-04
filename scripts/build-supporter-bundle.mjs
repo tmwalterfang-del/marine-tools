@@ -18,6 +18,8 @@ html=html.replace(SCRIPT_TAG,(m,pre,file,post)=>{
  used.push(file);
  return '<script>\n'+readFileSync(p,'utf8').replace(/<\/script/gi,'<\\/script')+'\n</script>'});
 if(/<script\b[^>]*\bsrc\s*=/i.test(html))throw new Error('Unbundled <script src> left in index.html');
-const doc=/^\s*<!doctype/i.test(html)?html:'<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>\n'+html+'\n</body></html>';
+// Document language: the first lang="xx" in the source (e.g. on the app root), else Norwegian (the original games).
+const docLang=(html.match(/\blang\s*=\s*["']([a-z]{2}(?:-[A-Z]{2})?)["']/)||[null,'nb'])[1];
+const doc=/^\s*<!doctype/i.test(html)?html:'<!doctype html><html lang="'+docLang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>\n'+html+'\n</body></html>';
 writeFileSync(out,doc);
 console.log(JSON.stringify({status:'PASS',scripts:used.length,bytes:Buffer.byteLength(doc)}));

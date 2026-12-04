@@ -124,10 +124,10 @@ let browser,releaseRequest;
  assert.match(await status(),/Loading Challenges/);
  assert.equal(await page.locator('#challenges iframe').count(),0);
  releaseRequest();releaseRequest=null;await playing();
- assert.equal(requests.at(-1).url,CONTENT);assert.equal(requests.at(-1).method,'GET');
+ assert.equal(requests.at(-1).url,CONTENT+'?lang=en','English site asks for the English games');assert.equal(requests.at(-1).method,'GET');
  assert.equal(requests.at(-1).headers.authorization,'Bearer '+PASS);
  assert.equal(requests.at(-1).headers.cookie,undefined);
- assert.deepEqual(await page.evaluate(()=>window.contentFetches.at(-1)),{url:CONTENT,credentials:'omit',cache:'no-store',redirect:'error'});
+ assert.deepEqual(await page.evaluate(()=>window.contentFetches.at(-1)),{url:CONTENT+'?lang=en',credentials:'omit',cache:'no-store',redirect:'error'});
  assert.match(await status(),/Early access for supporters/);
  assert.equal(await page.getAttribute('#challenges iframe','title'),'Challenges maritime training games');
  assert.equal(await page.getAttribute('#challenges iframe','src'),null,'content uses srcdoc rather than a URL');
@@ -150,6 +150,11 @@ let browser,releaseRequest;
  await fits('en');
  assert.deepEqual(await page.evaluate(()=>window.cspViolations),[],'srcdoc and inline content allowed by the real page CSP');
 
+ // Norwegian site asks for the Norwegian games on the next load.
+ {mode='success';const n=requests.length;await page.evaluate(()=>window.MT_I18N.set('nb'));await page.waitForFunction(()=>localStorage.getItem('mt.locale.v1')==='"nb"');await loadPage();
+  const t0=Date.now();while(requests.length===n&&Date.now()-t0<15000)await page.waitForTimeout(50);
+  assert.equal(requests.at(-1).url,CONTENT+'?lang=nb','Norwegian site asks for the Norwegian games');}
+ await page.evaluate(()=>window.MT_I18N.set('en'));
  mode='forbidden';await loadPage();
  assert.equal(await page.locator('#challenges iframe').count(),0);
  assert.equal(await page.locator('[data-challenges-teaser]').isVisible(),true);

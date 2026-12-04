@@ -53,7 +53,11 @@
   try{
    // Also check without a pass: the server supplies freeFrom and opens access after eight weeks.
    // No URL tokens, cookies, Cache Storage, localStorage or offline copy of the HTML response.
-   const response=await fetch(CONTENT_URL,{
+   // The language module may not be ready on first load, so fall back to its stored choice (mt.locale.v1).
+   let stored='en';try{stored=JSON.parse(localStorage.getItem('mt.locale.v1')||'"en"')}catch{}
+   // MT_I18N.locale reads 'en' until the module has initialised, so either source saying 'nb' wins.
+   const lang=(window.MT_I18N?.locale==='nb'||stored==='nb')?'nb':'en';
+   const response=await fetch(CONTENT_URL+'?lang='+lang,{
     headers:{Accept:'text/html',...(pass?{Authorization:'Bearer '+pass}:{})},
     credentials:'omit',cache:'no-store',redirect:'error',signal:abort.signal
    });

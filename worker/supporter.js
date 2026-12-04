@@ -83,9 +83,11 @@ export async function supporterApi(request,env,{fetchImpl=fetch,now=Date.now()}=
   const free=Boolean(info.freeFrom&&now>=Date.parse(info.freeFrom));
   if(!free){const auth=request.headers.get('authorization')||'';const p=await verifyPass(env,auth.startsWith('Bearer ')?auth.slice(7):'',now);
    if(!p)return reply({error:'Early access is for supporters until this part becomes free.',code:'supporter_only',freeFrom:info.freeFrom||null},403,origin)}
-  const body=env.SUPPORTER_CONTENT?await env.SUPPORTER_CONTENT.get(part+'/index.html'):null;
+  // Language versions: <part>/en.html and <part>/nb.html; the original <part>/index.html is the fallback.
+  const lang=new URL(request.url).searchParams.get('lang')==='nb'?'nb':'en';
+  let body=null;if(env.SUPPORTER_CONTENT){body=await env.SUPPORTER_CONTENT.get(part+'/'+lang+'.html');if(!body)body=await env.SUPPORTER_CONTENT.get(part+'/index.html')}
   if(!body)return reply({error:'This part is not available yet.',code:'not_available'},503,origin);
-  return new Response(body,{status:200,headers:{'content-type':'text/html;charset=utf-8','cache-control':'private, no-store','access-control-allow-origin':origin,'vary':'Origin, Authorization','x-content-type-options':'nosniff'}})}
+  return new Response(body,{status:200,headers:{'content-type':'text/html;charset=utf-8','cache-control':'private, no-store','access-control-allow-origin':origin,'vary':'Origin, Authorization','content-language':lang,'x-content-type-options':'nosniff'}})}
  if(path==='/api/supporter/status'){
   if(request.method!=='GET')return reply({error:'Use GET.'},405,origin);
   const auth=request.headers.get('authorization')||'';const p=await verifyPass(env,auth.startsWith('Bearer ')?auth.slice(7):'',now);
