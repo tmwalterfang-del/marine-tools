@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),pw=require('playwright');
 const root=path.resolve(__dirname,'..'),engine=process.argv[2]||'chromium';
 const STORAGE='mt-supporter-v1',API='https://api.marinetools.app';
-const KEY='38B1460A-5104-4067-A91D-77B872934D51',BAD='AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
+const KEY='MARINETOOLS-TEST-0000-0000-0000-000000000001',BAD='AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
 // Passes carry {v,exp} like the worker's; the client cannot check the signature, only the payload expiry.
 const mkPass=(tag,ms)=>Buffer.from(JSON.stringify({v:1,exp:ms,fp:tag})).toString('base64url')+'.mock-signature';
 const PASS=mkPass('new',Date.now()+30*864e5),OLD=mkPass('old',Date.now()+30*864e5);
