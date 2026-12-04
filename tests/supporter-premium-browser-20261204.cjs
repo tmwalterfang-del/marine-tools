@@ -184,11 +184,18 @@ let browser;
   assert.equal(await page.textContent('.mt-early-support-link'),locale==='nb'?'Få tidlig tilgang':'Get early access');
   await fits('free news '+locale,'#mtReleaseDialog');await closeNews();
  }
- // Once the shared date has passed, the item is an ordinary public link with no early-access treatment.
+ // Challenges opens first; Ship library keeps its own later early-access date.
  await page.clock.fastForward(57*864e5);await openNews();
+ assert.equal(await page.getAttribute('[data-early-part="challenges"] a','href'),'?page=challenges');
+ assert.equal(await page.locator('[data-early-part="ships"] a').count(),0);
+ assert.equal(await page.textContent('#mtEarlyPartsTitle'),'Kommer for alle');
+ assert.match(await page.textContent('[data-early-part="ships"]'),/1\. februar 2027/);await closeNews();
+ // Once both dates have passed, both parts are ordinary public links.
+ await page.clock.fastForward(3*864e5);await openNews();
  assert.equal(await page.locator('#mtEarlyPartsTitle').count(),0);
  assert.equal(await page.textContent('#mtAvailablePartsTitle'),'Tilgjengelig nå');
  assert.equal(await page.getAttribute('[data-early-part="challenges"] a','href'),'?page=challenges');
+ assert.equal(await page.getAttribute('[data-early-part="ships"] a','href'),'?page=ships');
  assert.equal(await page.locator('#mtReleaseEarlyParts .mt-early-badge, #mtReleaseEarlyParts .mt-early-support-link').count(),0);
  assert.ok(!/Gratis for alle fra/.test(await page.textContent('#mtReleaseEarlyParts')));
  assert.deepEqual(errors,[],'no page errors');
