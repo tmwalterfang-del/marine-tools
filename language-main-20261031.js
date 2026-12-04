@@ -1,6 +1,9 @@
 /* Reviewed Norwegian main catalogue; canonical keys preserve calculation identities. */
 window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CATALOGUES.main={
  "strings": {
+  "Challenges & supporter code": "Utfordringer og støttekode",
+  "Challenges: 25 short maritime training games covering cargo stability, port approach, COLREG, engine room, mooring, SAR, radar and more. Early access for supporters; free for everyone from 29 January 2027.": "Utfordringer: 25 korte maritime treningsspill om lastestabilitet, havneinnseiling, sjøveisreglene, maskinrom, fortøyning, søk og redning, radar og mer. Tidlig tilgang for støttespillere; gratis for alle fra 29. januar 2027.",
+  "Supporter code: supporters can enter their code on the Support page. Calculators and safety-related functions stay free; no ads.": "Støttekode: støttespillere kan skrive inn koden sin på siden Støtte. Kalkulatorer og sikkerhetsrelaterte funksjoner forblir gratis; ingen reklame.",
   "Challenges": "Utfordringer",
   "Early access": "Tidlig tilgang",
   "Maritime training, one short game at a time.": "Maritim trening, ett kort spill om gangen.",
