@@ -1,6 +1,8 @@
 /* Public teaser and memory-only early-access player. Content is authorised by the worker. */
 (() => {
  'use strict';
+ // Shared presentation metadata only. The worker remains the authority for content access.
+ window.MT_EARLY_PARTS=[{id:'challenges',title:'Challenges',summary:'25 short maritime training games',page:'?page=challenges',freeFrom:'2027-01-29'}];
  const API=/(?:\.pages\.dev|\.chatgpt\.site)$/i.test(location.hostname)?'https://feature-qa-integrated-preview-20261015.api.marinetools.app':'https://api.marinetools.app';
  const CONTENT_URL=API+'/api/supporter/content/challenges';
  let root,controller,requestId=0,freeFrom=null;

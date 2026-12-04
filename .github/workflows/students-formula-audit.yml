@@ -32,8 +32,10 @@ on:
       - 'global-polish-v862.css'
       - 'supporter-20261204.js'
       - 'early-access-20261204.js'
+      - 'whats-new-v861.js'
       - 'tests/early-access-browser-20261204.cjs'
       - 'tests/supporter-browser-20261204.cjs'
+      - 'tests/supporter-premium-browser-20261204.cjs'
       - 'tests/supporter-worker-20261204.mjs'
       - 'privacy/policy.fragment'
       - 'privacy-policy.js'
@@ -360,6 +362,7 @@ jobs:
           if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/site-discovery-browser.cjs; fi
           if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/site-offline-browser.cjs; fi
           node tests/supporter-browser-20261204.cjs ${{ matrix.browser }}
+          node tests/supporter-premium-browser-20261204.cjs ${{ matrix.browser }}
           node tests/early-access-browser-20261204.cjs ${{ matrix.browser }}
           node tests/main-numeric-input-browser-20261031.cjs ${{ matrix.browser }}
           node tests/main-calculator-validation-browser-20261117.cjs ${{ matrix.browser }}

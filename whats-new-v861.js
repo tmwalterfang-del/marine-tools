@@ -24,6 +24,19 @@ function historyHtml(){
  const olderHtml=older.map(x=>`<div class="mt-release-item"><b>v${esc(x.version)} · ${esc(x.title||'Update')}</b><small>${esc(x.date||'')}</small>${Array.isArray(x.items)&&x.items.length?`<ul>${x.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}</div>`).join('');
  return `<div class="mt-release-current"><div class="mt-release-current-top"><div><div class="eyebrow">LATEST RELEASE</div><h3>${esc(current.title||'Marine Tools update')}</h3></div><span class="mt-release-version">v${esc(current.version||r.version)}</span></div><ul class="mt-release-list">${list}</ul></div>${older.length?`<details class="mt-release-history"><summary>Previous releases</summary><div class="mt-release-history-inner">${olderHtml}</div></details>`:''}`;
 }
+function earlyPartsHtml(){
+ const parts=window.MT_EARLY_PARTS||[],active=window.MT_SUPPORTER?.isSupporter(),upcoming=parts.filter(p=>Date.parse(p.freeFrom)>Date.now()),available=parts.filter(p=>Date.parse(p.freeFrom)<=Date.now());
+ const rows=(items,early)=>items.map(p=>{
+  const date=new Intl.DateTimeFormat(window.MT_I18N?.locale==='nb'?'nb-NO':'en-GB',{dateStyle:'long',timeZone:'UTC'}).format(new Date(p.freeFrom));
+  const when=(window.MT_I18N?.t('Free for everyone from {0}')||'Free for everyone from {0}').replace('{0}',date);
+  return `<li data-early-part="${esc(p.id)}"><strong>${esc(p.title)}</strong><p>${esc(p.summary)}</p>${early?`<p data-no-translate>${esc(when)}</p>`:''}${!early||active?`<a href="${esc(p.page)}">Open</a>`:''}</li>`;
+ }).join('');
+ return `${upcoming.length?`<section class="mt-release-parts" aria-labelledby="mtEarlyPartsTitle"><h3 id="mtEarlyPartsTitle">${active?'Your head start':'Coming for everyone'}</h3><ul>${rows(upcoming,true)}</ul>${!active?'<a class="mt-early-support-link" href="?page=support">Get early access</a>':''}</section>`:''}${available.length?`<section class="mt-release-parts" aria-labelledby="mtAvailablePartsTitle"><h3 id="mtAvailablePartsTitle">Available now</h3><ul>${rows(available,false)}</ul></section>`:''}`;
+}
+function refreshEarlyParts(){
+ const target=document.getElementById('mtReleaseEarlyParts');if(!target)return;
+ target.innerHTML=earlyPartsHtml();window.MT_I18N?.translate(target);
+}
 function ensureDialog(){
  let d=document.getElementById('mtReleaseDialog');if(d)return d;
  d=document.createElement('dialog');d.id='mtReleaseDialog';d.className='mt-release-dialog';d.setAttribute('aria-labelledby','mtReleaseTitle');
@@ -33,10 +46,11 @@ function ensureDialog(){
  return d;
 }
 function openDialog(auto){
- const r=release(),d=ensureDialog();d.querySelector('#mtReleaseSubtitle').textContent=`v${r.version} · ${r.released||''}${auto?' · Updated since your last visit':''}`;d.querySelector('#mtReleaseContent').innerHTML=historyHtml();setSeen(r.build||r.version);
+ const r=release(),d=ensureDialog();d.querySelector('#mtReleaseSubtitle').textContent=`v${r.version} · ${r.released||''}${auto?' · Updated since your last visit':''}`;d.querySelector('#mtReleaseContent').innerHTML='<div id="mtReleaseEarlyParts"></div>'+historyHtml();refreshEarlyParts();setSeen(r.build||r.version);
  if(typeof d.showModal==='function'){if(!d.open)d.showModal()}else d.setAttribute('open','');
 }
 function maybeAutoOpen(){const r=release(),key=r.build||r.version;if(!key||getSeen()===key)return;setTimeout(()=>openDialog(true),650)}
-function init(){ensureButton();ensureDialog();maybeAutoOpen();const sidebar=document.getElementById('sidebar');if(sidebar)new MutationObserver(()=>ensureButton()).observe(sidebar,{childList:true,subtree:true})}
+function init(){ensureButton();ensureDialog();maybeAutoOpen();window.MT_SUPPORTER?.onChange(refreshEarlyParts);const sidebar=document.getElementById('sidebar');if(sidebar)new MutationObserver(()=>ensureButton()).observe(sidebar,{childList:true,subtree:true})}
+window.addEventListener('mt-locale-change',refreshEarlyParts);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
