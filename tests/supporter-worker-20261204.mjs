@@ -56,6 +56,11 @@ await t('early-access content needs a valid pass until freeFrom',async()=>{
   r=await get('Bearer garbage.sig');assert.equal(r.status,403);
   r=await get('Bearer '+j.pass,NOW+8*864e5);assert.equal(r.status,403,'expired pass');
   r=await get('Bearer '+j.pass);assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/^text\/html/);assert.match(r.headers.get('cache-control'),/no-store/);assert.equal(r.headers.get('access-control-allow-origin'),ORIGIN);assert.match(await r.text(),/Challenges/);
+  {const kv2={store:{'challenges/en.html':'<html lang="en">EN</html>','challenges/nb.html':'<html lang="nb">NB</html>','challenges/index.html':'OLD'},async get(k){return this.store[k]??null}};const e2={...env,SUPPORTER_CONTENT:kv2};
+   const L=async q=>{const r=await supporterApi(req('/api/supporter/content/challenges'+q,{method:'GET',auth:'Bearer '+j.pass}),e2,{now:NOW});return [r.headers.get('content-language'),await r.text()]};
+   assert.deepEqual(await L('?lang=nb'),['nb','<html lang="nb">NB</html>']);assert.deepEqual(await L('?lang=en'),['en','<html lang="en">EN</html>']);
+   assert.deepEqual(await L(''),['en','<html lang="en">EN</html>'],'default English');assert.deepEqual(await L('?lang=xx'),['en','<html lang="en">EN</html>'],'unknown language falls back to English');
+   delete kv2.store['challenges/en.html'];assert.deepEqual(await L('?lang=en'),['en','OLD'],'falls back to index.html');}
   assert.equal((await get('Bearer '+j.pass,NOW,'other')).status,404);
   assert.equal((await get('Bearer '+j.pass,NOW,'challenges',{...env})).status,503,'no KV binding');
   EARLY_ACCESS.challenges.freeFrom='2026-12-05T00:00:00Z';
