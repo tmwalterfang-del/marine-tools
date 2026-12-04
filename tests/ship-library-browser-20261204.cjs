@@ -55,7 +55,7 @@ let browser,releaseRequest;
   if(await page.locator('#ships iframe').count())assert.ok(await page.evaluate(()=>{const d=document.querySelector('#ships iframe').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth+1}),'fake bundle fits its narrow frame');
  };
  await page.goto(base+'/');await ready();assert.equal(requests.length,0,'home never fetches private content');assert.equal(await page.locator('#ships > *').count(),0,'lazy mounting');
- assert.equal(await page.locator('#home a[href="?page=ships"]').textContent().then(t=>t.includes('Ship library (early access)')),true);
+ assert.equal(await page.locator('#home .home-reference-card[href="?page=ships"]').textContent().then(t=>t.includes('Ship library (early access)')),true);
  await page.goto(base+'/?page=profile');await ready();assert.equal(await page.locator('#saveProfile').isEnabled(),true,'free profile remains usable');assert.equal(await page.locator('#profile a[href="?page=ships"]').count(),1);
  await page.click('#profile a[href="?page=ships"]');await ready();await settled();
  assert.equal(await page.locator('#ships.active h1').textContent(),'Ship library');assert.equal(await page.locator('[data-ships-teaser]').isVisible(),true);assert.equal(await page.locator('#ships iframe').count(),0);
@@ -66,7 +66,7 @@ let browser,releaseRequest;
  assert.deepEqual(await page.evaluate(()=>window.contentFetches.at(-1)),{url:CONTENT+'?lang=en',credentials:'omit',cache:'no-store',redirect:'error'});
  assert.equal(await page.getAttribute('#ships iframe','src'),null);assert.equal(await page.getAttribute('#ships iframe','title'),'Ship library and vessel reports');
  assert.deepEqual(await page.evaluate(()=>JSON.parse(document.querySelector('#ships iframe').contentWindow.seenProfile)),PROFILE,'same-origin frame sees the current app profile');
- await page.frameLocator('#ships iframe').locator('#fake-save').click();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mt-ship-library-v1'))),{v:1,ships:[]});
+ await page.frameLocator('#ships iframe').locator('#fake-save').evaluate(b=>b.click());assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mt-ship-library-v1'))),{v:1,ships:[]});
  // Activation in the same-origin srcdoc must reach parent state and the Settings download.
  await page.evaluate(()=>{window.__marineToolsOpenPage('profile');window.__marineToolsOpenPage('ships')});
  await page.frameLocator('#ships iframe').locator('#fake-activate').click();

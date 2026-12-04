@@ -588,7 +588,7 @@ label{line-height:1.35}
 .home-pin-picker{display:grid;gap:4px;margin:12px 0 6px;font-size:13px}
 .home-pin-picker select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 .home-shortcuts :focus-visible{outline:2px solid var(--accent,#6cc4f0);outline-offset:2px}
-.home-shortcuts .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.home-shortcuts .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap}
 .search-formula-reference dd{margin:4px 0 12px;overflow-wrap:anywhere}
 @media(max-width:600px){.home-shortcuts{padding:12px}.home-shortcuts-grid{grid-template-columns:minmax(0,1fr)}.home-shortcut-controls{width:100%}.home-shortcuts .btn{min-height:44px}.tool-next-steps>a,.tool-next-link{border-radius:12px}}
 @media print{.home-shortcuts{display:none}}
