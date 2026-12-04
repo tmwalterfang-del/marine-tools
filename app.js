@@ -9,6 +9,8 @@ const CONTACT_EMAIL='contact@marinetools.app';
 const LINKEDIN_URL='https://www.linkedin.com/company/marinetools';
 const CUSTOM_TOOL_URL='mailto:contact@marinetools.app?subject=Custom%20Marine%20Tools%20request&body=Hi%2C%0A%0AI%20would%20like%20to%20discuss%20a%20custom%20Marine%20Tools%20tool.%0A%0ACompany%20/%20vessel%3A%0AYour%20role%3A%0AArea%3A%0AWhat%20do%20you%20need%20the%20tool%20to%20do%3A%0AHow%20do%20you%20handle%20this%20today%3A%0APreferred%20output%20/%20result%3A%0AShould%20this%20be%20private%20for%20one%20vessel/company%2C%20or%20could%20it%20become%20part%20of%20public%20Marine%20Tools%3F%3A%0AWould%20you%20like%20a%20price%20estimate%3F%3A%0A%0AYou%20can%20attach%20screenshots%2C%20spreadsheets%20or%20example%20calculations%20to%20this%20email.%0A%0ARegards%2C%0A';
 const K={profile:'mt.profile',route:'mt.route',theme:'mt.theme',lastAnalysis:'mt.lastAnalysis',settings:'mt.settings',favorites:'mt.favorites',history:'mt.history',recent:'mt.recent',consumption:'mt.consumption',bunkHistory:'mt.bunkHistory',weatherCache:'mt.weatherCache'};
+const SUPPORTER_THEME_KEY='mt-supporter-theme-v1';
+const SUPPORTER_THEMES=[{id:'teak-brass',title:'Teak & brass'},{id:'polar-night',title:'Polar night'},{id:'deep-sea',title:'Deep sea'}];
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const inputNumber=selector=>{const el=typeof selector==='string'?$(selector):selector;return el&&String(el.value).trim()!==''?(globalThis.MT_PARSE_NUMBER||Number)(el.value):NaN};
 const nf=(n,d=1)=>Number.isFinite((globalThis.MT_PARSE_NUMBER||Number)(n))?(globalThis.MT_PARSE_NUMBER||Number)(n).toFixed(d):'—';
@@ -81,10 +83,20 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTi
 function setTheme(v){
  state.theme=v==='bridge'?'bridge':'dark';
  store.set(K.theme,state.theme);
- document.documentElement.dataset.theme=state.theme==='bridge'?'bridge':'';
+ applyTheme();
+ const normal=$('#setTheme');if(normal)normal.value=state.theme;
+}
+function applyTheme(){
+ const active=window.MT_SUPPORTER?.isSupporter()===true,saved=store.get(SUPPORTER_THEME_KEY,''),choice=SUPPORTER_THEMES.some(t=>t.id===saved)?saved:'';
+ // Bridge Dark always wins; expiry never overwrites either saved preference.
+ document.documentElement.dataset.theme=state.theme==='bridge'?'bridge':active?choice:'';
+ const select=$('#setSupporterTheme');if(select){select.disabled=!active;select.value=choice}
+ const lock=$('#supporterThemeLock');if(lock)lock.hidden=active;
  const b=$('#themeToggle');
  if(b){b.textContent=state.theme==='bridge'?'BRG':'◐';b.title=state.theme==='bridge'?'Switch to Dark':'Switch to Bridge Dark'}
 }
+document.addEventListener('DOMContentLoaded',()=>{window.MT_SUPPORTER?.onChange(applyTheme);applyTheme()},{once:true});
+window.addEventListener('storage',event=>{if(event.key===SUPPORTER_THEME_KEY||event.key===null)applyTheme()});
 function nowUTC(){const d=new Date();return d.toISOString().slice(11,16)}
 
 function localDateISO(d=new Date()){const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
@@ -1470,7 +1482,9 @@ function renderSettings(){
  const s=appSettings(),st=localDataStats(),dnt=navigator.doNotTrack==='1',analyticsConsent=window.MT_USAGE?.consentStatus?.()||'unset';
  $('#settings').innerHTML=pageTitle('Settings','Local-first preferences, backup/restore and privacy controls.')+`
  <div class="grid-2">
-  <article class="panel"><div class="panel-body"><h3>Appearance</h3><label>Theme<select id="setTheme"><option value="dark">Dark maritime</option><option value="bridge">Bridge Dark</option></select></label><div class="actions"><button class="btn primary" id="saveSet">Save</button></div></div></article>
+  <article class="panel"><div class="panel-body"><h3>Appearance</h3><label>Theme<select id="setTheme"><option value="dark">Dark maritime</option><option value="bridge">Bridge Dark</option></select></label><div class="actions"><button class="btn primary" id="saveSet">Save</button></div>
+   <fieldset class="mt-supporter-themes"><legend>Supporter themes</legend><p id="supporterThemeLock"><span aria-hidden="true">🔒</span> <a href="?page=support">Supporter</a></p><label for="setSupporterTheme">Colour theme</label><select id="setSupporterTheme" aria-describedby="supporterThemeHint" disabled><option value="">Use normal theme</option>${SUPPORTER_THEMES.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join('')}</select><p class="helper" id="supporterThemeHint">Bridge Dark takes priority over colour themes.</p></fieldset>
+  </div></article>
   <article class="panel"><div class="panel-body"><h3>Usage analytics</h3><label class="toggle-row"><input id="excludeAnalytics" type="checkbox" ${localStorage.getItem('mt.analytics.exclude')==='1'?'checked':''}><span><b>Exclude this browser from analytics</b><small>Use for development and your own testing. Applies to this browser only.</small></span></label><label class="toggle-row"><input id="setAnalytics" type="checkbox" ${analyticsConsent==='granted'&&s.usageAnalytics!==false&&!dnt?'checked':''} ${dnt?'disabled':''}><span><b>Help improve Marine Tools</b><small>Optional analytics uses a random browser and visit identifier plus traffic source, referrer domain, campaign, country, device, OS, browser and platform. Calculation values, vessel profile, routes, weather positions and full referring URLs are never included.</small></span></label>${dnt?'<p class="helper">Your browser has Do Not Track enabled, so Marine Tools usage analytics stays disabled.</p>':''}<div class="actions">${button('Privacy & data','privacy','btn')}</div></div></article>
  </div>
  <article class="panel" style="margin-top:12px"><div class="panel-body">
@@ -1481,6 +1495,8 @@ function renderSettings(){
  </div></article>
  <details class="panel info-fold"><summary><span><b>Data principle</b><small>How Marine Tools handles operational data</small></span><strong>Show</strong></summary><div class="panel-body"><p class="helper">Marine Tools keeps entered operational data local where possible. Online requests send only the context needed for that request. Optional usage analytics starts only after consent. It can record page/tool identifiers, device and platform context, country, traffic source, referrer domain, campaign and random browser/visit identifiers. Browser counts estimate browsers, not people. No cross-device matching is used. Disable analytics or exclude this browser above.</p></div></details>`;
  $('#setTheme').value=state.theme;
+ applyTheme();
+ $('#setSupporterTheme').onchange=e=>{if(!window.MT_SUPPORTER?.isSupporter())return;const v=e.target.value;if(v!==''&&!SUPPORTER_THEMES.some(t=>t.id===v))return;try{store.set(SUPPORTER_THEME_KEY,v)}catch{toast('This browser could not save the theme.');return}applyTheme()};
  $('#excludeAnalytics').onchange=e=>window.MT_USAGE?.exclude(e.target.checked);
  $('#saveSet').onclick=()=>{setTheme($('#setTheme').value);const allow=$('#setAnalytics')?.checked===true;saveAppSettings({usageAnalytics:allow});window.MT_USAGE?.setConsent(allow?'granted':'denied');toast('Settings saved.')};
  if($('#setAnalytics'))$('#setAnalytics').onchange=e=>{saveAppSettings({usageAnalytics:e.target.checked});window.MT_USAGE?.setConsent(e.target.checked?'granted':'denied');if(e.target.checked){sendAnalyticsEvent('analytics_enabled',{page:'settings'});analyticsVisibleSince=performance.now()}else flushAnalyticsEngagement(true);toast(e.target.checked?'Usage analytics enabled.':'Usage analytics disabled.')};
@@ -1488,15 +1504,15 @@ function renderSettings(){
  $('#importData').onclick=()=>$('#importDataFile').click();
  $('#importDataFile').onchange=e=>{const f=e.target.files?.[0];if(f)importDataBackup(f);e.target.value=''};
  $('#clearHistorySet').onclick=()=>{clearHistory();renderSettings()};
- $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')||k==='mt-supporter-v1').forEach(k=>localStorage.removeItem(k));location.reload()}}
+ $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')||k==='mt-supporter-v1'||k===SUPPORTER_THEME_KEY).forEach(k=>localStorage.removeItem(k));location.reload()}}
 }
 
 function exportData(){
- const data={format:'Marine Tools local backup',version:APP_VERSION,profile:state.profile,route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last']].map(([n,k])=>[n,store.get(k,null)])),exported:new Date().toISOString()};
+ const data={format:'Marine Tools local backup',version:APP_VERSION,profile:state.profile,route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1']].map(([n,k])=>[n,store.get(k,null)])),exported:new Date().toISOString()};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`marine-tools-backup-${localDateISO()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Local backup downloaded.')
 }
 /* A workspace backup (schema marine-tools-backup) stores the same localStorage records as JSON strings; restore only the app's own records. */
-const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1'];
+const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1','mt-supporter-theme-v1'];
 function restoreWorkspaceBackup(data){const rows=Object.entries(data.entries).filter(([k,v])=>APP_BACKUP_KEYS.includes(k)&&typeof v==='string'&&v.length<4e6).filter(([,v])=>{try{JSON.parse(v);return true}catch{return false}});if(!rows.length)return toast('This workspace backup has no app records. Restore it in Workspace → Data & backup.');if(!confirm('Restore the app records from this workspace backup? Existing local values may be replaced. Projects and Education progress are restored in Workspace.'))return;for(const [k,v] of rows)localStorage.setItem(k,v);toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)}
 async function importDataBackup(file){
  try{
@@ -1505,7 +1521,7 @@ async function importDataBackup(file){
   if(!data||typeof data!=='object'||(!data.profile&&!data.consumption&&!data.bunkering&&!data.settings))return toast('This does not look like a Marine Tools backup.');
   if(!confirm('Restore this Marine Tools backup? Existing local values may be replaced.'))return;
   const mapping=[[K.profile,data.profile],[K.route,data.route],[K.lastAnalysis,data.lastAnalysis],[K.settings,data.settings],[K.theme,data.theme],[K.favorites,data.favorites],[K.recent,data.recent],[K.history,data.history],[K.consumption,data.consumption],[K.bunkHistory,data.bunkering],[K.weatherCache,data.weatherCache]];
-  for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
+  for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
   toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
  }catch{toast('Could not restore backup JSON.')}
 }

@@ -5,7 +5,7 @@
  const API=/(?:\.pages\.dev|\.chatgpt\.site)$/i.test(location.hostname)?'https://feature-qa-integrated-preview-20261015.api.marinetools.app':'https://api.marinetools.app';
  const RENEW_BEFORE=2*864e5,RETRY_AFTER=5*60e3;
  const listeners=new Set();
- let state=read(),message='',busy=false,invalid=false,requestId=0,controller=null;
+ let state=read(),message='',busy=false,invalid=false,requestId=0,controller=null,thankYou=false;
  let expiryTimer,renewTimer,lastAttempt=0,lastPublished='';
 
  function read(){
@@ -31,7 +31,11 @@
   return state.key?'Your supporter pass has expired. Connect to the internet to renew it.':'Enter your Polar licence key to activate supporter access on this device.';
  }
  function paint(){
+  const active=isSupporter(),chip=document.getElementById('mt-supporter-chip');if(chip)chip.hidden=!active;
+  if(!active)thankYou=false;
+  paintThanks();
   const card=document.getElementById('mt-supporter-card');if(!card)return;
+  card.classList.toggle('mt-supporter-active',active);
   card.querySelector('[data-supporter-status]').textContent=status();
   card.querySelector('input').disabled=busy;
   const activate=card.querySelector('[data-supporter-activate]');
@@ -39,6 +43,25 @@
   card.querySelector('[data-supporter-remove]').hidden=!state.key;
   card.setAttribute('aria-busy',String(busy));
   window.MT_I18N?.translate(card);
+ }
+ function paintThanks(){
+  let panel=document.getElementById('mt-supporter-thanks');
+  if(!thankYou){panel?.remove();return}
+  const card=document.getElementById('mt-supporter-card');if(!card||panel)return;
+  panel=document.createElement('section');panel.id='mt-supporter-thanks';panel.className='panel mt-supporter-thanks';
+  panel.setAttribute('aria-labelledby','mt-supporter-thanks-title');
+  panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');
+  panel.innerHTML='<h2 id="mt-supporter-thanks-title">Thank you for supporting Marine Tools</h2><h3>Unlocked now</h3><ul></ul><div class="actions"></div>';
+  for(const part of window.MT_EARLY_PARTS||[]){
+   if(Date.parse(part.freeFrom)<=Date.now())continue;
+   const item=document.createElement('li'),title=document.createElement('strong'),summary=document.createElement('p');
+   title.textContent=part.title;summary.textContent=part.summary;item.append(title,summary);panel.querySelector('ul').append(item);
+   const link=document.createElement('a');link.className='btn primary';link.href=part.page;link.textContent='Open '+part.title;panel.querySelector('.actions').append(link);
+  }
+  const themes=document.createElement('li');themes.textContent='Supporter themes';panel.querySelector('ul').append(themes);
+  const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='btn';dismiss.textContent='Dismiss';
+  dismiss.addEventListener('click',()=>{thankYou=false;panel.remove();document.querySelector('[data-supporter-activate]')?.focus()});
+  panel.querySelector('.actions').append(dismiss);card.after(panel);window.MT_I18N?.translate(panel);
  }
  function publish(){
   paint();
@@ -68,6 +91,7 @@
    const data=await response.json();if(mine!==requestId)return;
    if(response.ok&&data.supporter===true&&typeof data.pass==='string'&&data.pass&&typeof data.expires==='string'&&Date.parse(data.expires)>Date.now()&&passExpiry(data.pass)>Date.now()){
     state={key,pass:data.pass,expires:data.expires};invalid=false;message='';
+    if(!silent)thankYou=true;
     if(!save())message='This browser could not save the code. Activate it again after reloading.';
     const input=document.querySelector('#mt-supporter-card input');if(input)input.value='';
    }else if(response.status===403&&data.code==='invalid'){
@@ -94,6 +118,7 @@
   try{localStorage.removeItem(STORAGE)}catch{message='This browser could not remove the saved code. Try again.';paint();return}
   requestId++;controller?.abort();controller=null;busy=false;invalid=false;lastAttempt=0;
   state={key:'',pass:null,expires:null};message='Supporter code removed from this device.';
+  thankYou=false;
   const input=document.querySelector('#mt-supporter-card input');if(input)input.value='';publish();
  }
  function mount(){
@@ -118,6 +143,12 @@
  }
  window.MT_SUPPORTER={isSupporter,pass,buyUrl:SUPPORTER_BUY_URL,onChange(fn){if(typeof fn!=='function')return ()=>{};listeners.add(fn);return ()=>listeners.delete(fn)}};
  function init(){
+  const actions=document.querySelector('.top-actions');
+  if(actions&&!document.getElementById('mt-supporter-chip')){
+   const chip=document.createElement('a');chip.id='mt-supporter-chip';chip.className='mt-supporter-chip';chip.href='?page=support';chip.textContent='Supporter';chip.hidden=true;
+   const clock=document.getElementById('utcClock');if(clock)clock.before(chip);else actions.prepend(chip);
+   window.MT_I18N?.translate(actions);
+  }
   const support=document.getElementById('support');
   if(support)new MutationObserver(()=>{mount();maybeRenew()}).observe(support,{childList:true});
   mount();lastPublished=pass()||'';publish();maybeRenew();
