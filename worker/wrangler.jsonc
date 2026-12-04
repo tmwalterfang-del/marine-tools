@@ -12,5 +12,6 @@
   "observability": {"enabled": true, "head_sampling_rate": 1},
   "analytics_engine_datasets": [{"binding": "ANALYTICS","dataset": "marine_tools_usage"}],
   "analytics": {"binding": "ANALYTICS_SQL"},
+  "kv_namespaces": [{"binding": "SUPPORTER_CONTENT","id": "abafdf04d9ab4ce299381bb688e19695"}],
   "d1_databases": [{"binding": "ANALYTICS_DB","database_name": "marine-tools-analytics","database_id": "7e2a0e0d-3bb0-44a1-b77e-d48aa6337765"}]
 }

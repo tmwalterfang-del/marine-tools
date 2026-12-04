@@ -21,6 +21,10 @@ const PREVIEW_ORIGIN=/^https:\/\/[a-z0-9-]+\.marine-tools-frontend-preview\.page
 const LIMIT=6,WINDOW_MS=60e3,seen=new Map();
 export function throttled(ip,now=Date.now()){if(!ip)ip='unknown';const list=(seen.get(ip)||[]).filter(t=>now-t<WINDOW_MS);if(list.length>=LIMIT){seen.set(ip,list);return true}list.push(now);seen.set(ip,list);if(seen.size>5000)for(const k of seen.keys()){seen.delete(k);if(seen.size<=4000)break}return false}
 export function resetThrottle(){seen.clear()}
+// Early-access parts: served from the SUPPORTER_CONTENT KV namespace (key "<part>/index.html") only to valid
+// pass holders until freeFrom (launch + 8 weeks, ISO date). After that anyone may fetch it, and the part is
+// moved into the public repository. freeFrom null = launch date not set yet (supporters only).
+export const EARLY_ACCESS={challenges:{freeFrom:'2027-01-29T00:00:00Z'}}; // launched 2026-12-04 + 8 weeks
 const KEY_SHAPE=/^[A-Za-z0-9_-]{8,128}$/;
 
 const enc=new TextEncoder();
@@ -72,6 +76,16 @@ export async function supporterApi(request,env,{fetchImpl=fetch,now=Date.now()}=
   if(exp<=now)return reply({error:'The supporter code is not valid or no longer active.',code:'invalid'},403,origin);
   const pass=await signPass(env,{v:1,exp,fp:await fingerprint(licence)});
   return reply({supporter:true,pass,expires:new Date(exp).toISOString()},200,origin)}
+ if(path.startsWith('/api/supporter/content/')){
+  if(request.method!=='GET')return reply({error:'Use GET.'},405,origin);
+  const part=path.slice('/api/supporter/content/'.length);const info=EARLY_ACCESS[part];
+  if(!info)return reply({error:'Not found.'},404,origin);
+  const free=Boolean(info.freeFrom&&now>=Date.parse(info.freeFrom));
+  if(!free){const auth=request.headers.get('authorization')||'';const p=await verifyPass(env,auth.startsWith('Bearer ')?auth.slice(7):'',now);
+   if(!p)return reply({error:'Early access is for supporters until this part becomes free.',code:'supporter_only',freeFrom:info.freeFrom||null},403,origin)}
+  const body=env.SUPPORTER_CONTENT?await env.SUPPORTER_CONTENT.get(part+'/index.html'):null;
+  if(!body)return reply({error:'This part is not available yet.',code:'not_available'},503,origin);
+  return new Response(body,{status:200,headers:{'content-type':'text/html;charset=utf-8','cache-control':'private, no-store','access-control-allow-origin':origin,'vary':'Origin, Authorization','x-content-type-options':'nosniff'}})}
  if(path==='/api/supporter/status'){
   if(request.method!=='GET')return reply({error:'Use GET.'},405,origin);
   const auth=request.headers.get('authorization')||'';const p=await verifyPass(env,auth.startsWith('Bearer ')?auth.slice(7):'',now);

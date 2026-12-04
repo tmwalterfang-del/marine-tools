@@ -1,7 +1,7 @@
 /* Supporter code endpoints: Polar.sh is mocked. The pass signature is checked independently with node:crypto HMAC. */
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {supporterApi,verifyPass,resetThrottle} from '../worker/supporter.js';
+import {supporterApi,verifyPass,resetThrottle,EARLY_ACCESS} from '../worker/supporter.js';
 const worker=(await import('../worker/worker-v861-app-analytics.js')).default;
 
 const ORG='0b6f6b0e-0000-4000-8000-000000000001',BEN='0b6f6b0e-0000-4000-8000-0000000000b2';
@@ -45,5 +45,23 @@ await t('activation is throttled per client IP before calling Polar',async()=>{c
  for(let i=0;i<6;i++)assert.equal((await run(r('203.0.113.7'))).status,200);const blocked=await run(r('203.0.113.7'));assert.equal(blocked.status,429);assert.equal((await blocked.json()).code,'rate_limited');assert.equal(calls.length,6);
  assert.equal((await run(r('198.51.100.9'))).status,200);assert.equal(calls.length,7)});
 await t('preview API hosts never reach the supporter module',async()=>{const r=await worker.fetch(new Request('https://feature-qa-integrated-preview-20261015.api.marinetools.app/api/supporter/status',{headers:{origin:ORIGIN}}),{...env},{waitUntil(){}});const txt=await r.text();assert.ok(!/"supporter":/.test(txt),'preview must not answer supporter status: '+r.status)});
+await t('early-access content needs a valid pass until freeFrom',async()=>{
+ const kv={store:{'challenges/index.html':'<!doctype html><title>Challenges</title>'},async get(k){return this.store[k]??null}};const e={...env,SUPPORTER_CONTENT:kv};
+ const j=await (await run(req('/api/supporter/activate',{body:{key:KEY}}))).json();
+ const get=(auth,now=NOW,part='challenges',ee=e)=>supporterApi(req('/api/supporter/content/'+part,{method:'GET',auth}),ee,{now});
+ const saved=EARLY_ACCESS.challenges.freeFrom;
+ try{
+  EARLY_ACCESS.challenges.freeFrom=null;
+  let r=await get();assert.equal(r.status,403);assert.equal((await r.json()).code,'supporter_only');
+  r=await get('Bearer garbage.sig');assert.equal(r.status,403);
+  r=await get('Bearer '+j.pass,NOW+8*864e5);assert.equal(r.status,403,'expired pass');
+  r=await get('Bearer '+j.pass);assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/^text\/html/);assert.match(r.headers.get('cache-control'),/no-store/);assert.equal(r.headers.get('access-control-allow-origin'),ORIGIN);assert.match(await r.text(),/Challenges/);
+  assert.equal((await get('Bearer '+j.pass,NOW,'other')).status,404);
+  assert.equal((await get('Bearer '+j.pass,NOW,'challenges',{...env})).status,503,'no KV binding');
+  EARLY_ACCESS.challenges.freeFrom='2026-12-05T00:00:00Z';
+  assert.equal((await get()).status,403,'before freeFrom');
+  assert.equal((await get(undefined,Date.parse('2026-12-05T00:00:01Z'))).status,200,'free for everyone after freeFrom');
+  const foreign=await supporterApi(req('/api/supporter/content/challenges',{method:'GET',auth:'Bearer '+j.pass,origin:'https://evil.example'}),e,{now:NOW});assert.equal(foreign.status,403);
+ }finally{EARLY_ACCESS.challenges.freeFrom=saved}});
 await t('other paths are untouched',async()=>{assert.equal(await run(req('/api/health',{method:'GET'})),null)});
 console.log(`supporter worker: ${n} checks passed`);
