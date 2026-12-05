@@ -47,7 +47,8 @@ let browser;
   await input.press('Escape');assert(await box.isHidden());assert.equal(await input.getAttribute('aria-expanded'),'false');assert.equal(await input.getAttribute('aria-activedescendant'),null);
   await input.fill('battery runtime');await input.press('ArrowDown');await input.press('Enter');await page.locator('#electrical.active').waitFor();assert(await box.isHidden());await goHome();
  }
- await page.fill('#globalSearch','power factor');await page.locator('#searchResults [data-search-reference="power-factor-correction"]').click();
+ // The previous Enter opened a tool whose focus/scroll timer can blur the search box at automation speed; let it settle first.
+ await page.waitForTimeout(800);await page.fill('#globalSearch','power factor');await page.locator('#searchResults [data-search-reference="power-factor-correction"]').click();
  await page.locator('[data-tool-title="Power factor correction"] .search-formula-reference[open]').waitFor({state:'visible',timeout:5000}).catch(()=>{});
  assert(await page.locator('[data-tool-title="Power factor correction"] .search-formula-reference[open]').isVisible(),'reference opens without a calculation');
  // openTool focuses/scrolls the card on a short timer; let it settle so it cannot blur the next search box.
