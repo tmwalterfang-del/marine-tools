@@ -85,6 +85,8 @@ let browser;
   await page.evaluate(()=>window.__marineToolsOpenPage('fuel'));await page.click('#calcRob');const steps=page.locator('[data-tool-title="Fuel ROB & endurance"] .tool-next-steps');assert(await steps.isVisible());if(locale==='nb')assert.match(await steps.locator('.tool-next-learn').textContent(),/Lær/);await fits(locale+' next steps at 320 px');
  }
  await goHome();await page.fill('#homeToolSearch','pumpe');await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
- const violations=await page.evaluate(async()=>{const r=await axe.run({include:[['#homeShortcuts'],['.home-tool-search'],['.searchbox']]},{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});return r.violations.map(x=>x.id)});assert.deepEqual(violations,[],'shortcuts and search automated accessibility checks');
+ // Let hover/focus transitions finish so contrast is measured on settled colours; report nodes on failure.
+ await page.mouse.move(0,0);await page.waitForTimeout(400);
+ const violations=await page.evaluate(async()=>{const r=await axe.run({include:[['#homeShortcuts'],['.home-tool-search'],['.searchbox']]},{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});return r.violations.flatMap(x=>x.nodes.map(n=>x.id+' '+n.target.join(' ')+' '+(n.any[0]?.message||'')))});assert.deepEqual(violations,[],'shortcuts and search automated accessibility checks');
  assert.deepEqual(errors,[],'no browser errors');console.log(`PASS general polish (${engine}): next steps, grouped keyboard search, nb, persistent shortcuts, 320 px and automated accessibility`);
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.close()});
