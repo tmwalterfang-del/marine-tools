@@ -36,7 +36,8 @@ const CALCS = [
       await ctx.addInitScript((l) => localStorage.setItem("mt.locale.v1", JSON.stringify(l)), lang);
       const page = await ctx.newPage();
       const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
+      // The test aborts every external request; WebKit reports those aborted live-API fetches as page errors even though app.js handles them.
+      page.on("pageerror", (e) => { if (!/api.marinetools.app/api/(health|auth/status) due to access control checks/.test(e.message)) errors.push(e.message); });
       for (const [btn, res, pageId] of CALCS) {
         await page.goto(base + "/index.html?page=" + pageId, { waitUntil: "domcontentloaded" });
         await page.locator("#" + btn).waitFor({ state: "attached" });
@@ -90,7 +91,8 @@ const CALCS = [
       });
       const page = await ctx.newPage();
       const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
+      // The test aborts every external request; WebKit reports those aborted live-API fetches as page errors even though app.js handles them.
+      page.on("pageerror", (e) => { if (!/api.marinetools.app/api/(health|auth/status) due to access control checks/.test(e.message)) errors.push(e.message); });
       const run = async (pageId, btn, res, prepare) => {
         await page.goto(base + "/index.html?page=" + pageId, { waitUntil: "domcontentloaded" });
         await page.locator("#" + btn).waitFor({ state: "attached" });
@@ -146,7 +148,8 @@ const CALCS = [
       });
       const page = await ctx.newPage();
       const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
+      // The test aborts every external request; WebKit reports those aborted live-API fetches as page errors even though app.js handles them.
+      page.on("pageerror", (e) => { if (!/api.marinetools.app/api/(health|auth/status) due to access control checks/.test(e.message)) errors.push(e.message); });
       await page.goto(base + "/index.html?page=vessel-calcs", { waitUntil: "domcontentloaded" });
       await page.locator("#calcAnchor").waitFor({ state: "attached" });
       await page.evaluate(() => document.querySelector("#mtReleaseDialog[open]")?.close());
@@ -264,7 +267,8 @@ const CALCS = [
       await ctx.addInitScript(() => localStorage.setItem("mt.locale.v1", '"en"'));
       const page = await ctx.newPage();
       const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
+      // The test aborts every external request; WebKit reports those aborted live-API fetches as page errors even though app.js handles them.
+      page.on("pageerror", (e) => { if (!/api.marinetools.app/api/(health|auth/status) due to access control checks/.test(e.message)) errors.push(e.message); });
       const steps = (res) => page.$$eval(`.calc-work[data-for="${res}"] .calc-work-steps code`, (cs) => cs.map((c) => Number(c.textContent.split("=").pop().trim().split(" ")[0].replace(/,/g, ""))));
       const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: ${a} vs ${b}`);
       await page.goto(base + "/index.html?page=navigation", { waitUntil: "domcontentloaded" });
@@ -312,7 +316,8 @@ const CALCS = [
       });
       const page = await ctx.newPage();
       const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
+      // The test aborts every external request; WebKit reports those aborted live-API fetches as page errors even though app.js handles them.
+      page.on("pageerror", (e) => { if (!/api.marinetools.app/api/(health|auth/status) due to access control checks/.test(e.message)) errors.push(e.message); });
       const vals = (res) => page.$$eval(`.calc-work[data-for="${res}"] .calc-work-steps code`, (cs) => cs.map((c) => (c.textContent.includes("=") ? Number(c.textContent.split("=").pop().trim().split(" ")[0].replace(/,/g, "")) : null)));
       const near = (a, b, tol, m) => ok(typeof a === "number" && Math.abs(a - b) <= tol, `${m}: ${a} vs ${b}`);
       const setFields = (pairs) => page.evaluate((pairs) => { for (const [id, v] of pairs) { const x = document.getElementById(id); x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); x.dispatchEvent(new Event("change", { bubbles: true })); } }, pairs);
@@ -378,7 +383,8 @@ const CALCS = [
       }, lang);
       const page = await ctx.newPage();
       const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
+      // The test aborts every external request; WebKit reports those aborted live-API fetches as page errors even though app.js handles them.
+      page.on("pageerror", (e) => { if (!/api.marinetools.app/api/(health|auth/status) due to access control checks/.test(e.message)) errors.push(e.message); });
       let panels = 0;
       for (const pageId of ["navigation", "quick", "fuel", "vessel-calcs", "engineering", "electrical", "weather"]) {
         await page.goto(base + "/index.html?page=" + pageId, { waitUntil: "domcontentloaded" });
@@ -475,7 +481,8 @@ const CALCS = [
       });
       const page = await ctx.newPage();
       const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
+      // The test aborts every external request; WebKit reports those aborted live-API fetches as page errors even though app.js handles them.
+      page.on("pageerror", (e) => { if (!/api.marinetools.app/api/(health|auth/status) due to access control checks/.test(e.message)) errors.push(e.message); });
       await page.goto(base + "/index.html?page=fuel", { waitUntil: "domcontentloaded" });
       await page.locator("#calcRob").waitFor({ state: "attached" });
       // ROB 300 m³, 20 m³/day, reserve 10 %. Hand: usable 270 m³; endurance 13.5 days.
