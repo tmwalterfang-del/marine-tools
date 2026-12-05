@@ -151,7 +151,7 @@ function requestedInitialPage(){
  const id=(q||h||'').trim();
  return id&&document.getElementById(id)&&PAGE_RENDERERS[id]?id:'';
 }
-function openTool(pageId,title=''){page(pageId);if(title)setTimeout(()=>{const card=$$('.tool-card').find(x=>x.dataset.toolTitle===title);if(card){if(card.hidden&&card.dataset.toolGroup){const sel=pageId==='fuel'?$('#fuelView'):pageId==='engineering'?$('#engView'):null;if(sel){sel.value=card.dataset.toolGroup;sel.dispatchEvent(new Event('change'))}}card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('tool-focus');setTimeout(()=>card.classList.remove('tool-focus'),1600)}},80)}
+function openTool(pageId,title=''){page(pageId);if(title)setTimeout(()=>{const card=$$('.tool-card').find(x=>x.dataset.toolTitle===title);if(card){if(card.hidden&&card.dataset.toolGroup){const sel=pageId==='fuel'?$('#fuelView'):pageId==='engineering'?$('#engView'):pageId==='electrical'?$('#elView'):null;if(sel){sel.value=card.dataset.toolGroup;sel.dispatchEvent(new Event('change'))}}card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('tool-focus');setTimeout(()=>card.classList.remove('tool-focus'),1600)}},80)}
 /* Deep links: ?tool=<id> opens one calculator; &example=1 fills the example values used in the guide videos.
    IDs are slugs of the English tool title (stable across languages); short campaign aliases map to them. */
 function toolSlug(title){return String(title||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
@@ -186,65 +186,69 @@ function toolBySlug(raw){const id=toolSlug(TOOL_LINK_ALIASES[String(raw||'').toL
 function toolLink(title,example=false){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('tool',toolSlug(title));if(example)u.searchParams.set('example','1');return u.toString()}
 function fillToolExample(title){const ex=TOOL_EXAMPLES[toolSlug(title)];const card=$$('.tool-card').find(x=>x.dataset.toolTitle===title);if(!ex||!card)return false;let n=0;for(const [id,v] of Object.entries(ex)){const el=document.getElementById(id);if(el&&card.contains(el)){el.value=String(v);n++}}if(!n)return false;toolFillNote(card,'Example values from the Marine Tools guide are filled in. Press Calculate to see the result – nothing has been saved.');return true}
 function toolFillNote(card,text){let note=card.querySelector('.tool-example-note');if(!note){note=document.createElement('p');note.className='tool-example-note';note.setAttribute('role','status');const work=card.querySelector('.tool-card-work');(work||card).prepend(note)}note.textContent=text}
-/* "Next steps": after a valid result, 2–3 calculators that naturally come next (by English tool title, the stable identity).
-   Shown only while the result is valid; nothing is calculated or stored. */
+/* One next-step map: calculator slug -> Education module and related calculator slug.
+   Practice uses that module's chapter in the existing bank. No values or exports are touched. */
 const NEXT_STEPS={
- 'Fuel ROB & endurance':['Fuel consumption by speed','Bunkering overview','Endurance scenario compare'],
- 'Fuel consumption by speed':['Fuel ROB & endurance','Route fuel estimate','Passage scenario compare'],
- 'Bunkering overview':['Fuel temperature correction','Tank transfer','Fuel blending'],
- 'Fuel temperature correction':['Bunkering overview','Tank table interpolation','Fuel blending'],
- 'Fuel blending':['Fuel temperature correction','Bunkering overview'],
- 'Tank transfer':['Tank table interpolation','Flow / fill time','Fuel ROB & endurance'],
- 'Route fuel estimate':['Fuel ROB & endurance','Current-corrected ETA','Weather window finder'],
- 'Endurance scenario compare':['Fuel ROB & endurance','Fuel consumption by speed'],
- 'Fuel / Urea converter':['NOx reporting helper','Unit converter'],
- 'Daily consumption & reporting':['Fuel ROB & endurance','Fuel consumption by speed'],
- 'Port Distance & Sea Time':['Route fuel estimate','Current-corrected ETA','Weather window finder'],
- 'Speed · distance · time':['Current-corrected ETA','Set & drift','Port Distance & Sea Time'],
- 'Current-corrected ETA':['Set & drift','Speed · distance · time','Weather window finder'],
- 'Set & drift':['Current-corrected ETA','Wheel-over distance','Bearing, distance & destination'],
- 'Wheel-over distance':['Set & drift','Current-corrected ETA','Wind component'],
- 'Propeller slip':['Fuel consumption by speed','Speed · distance · time','Set & drift'],
- 'Air receiver filling time':['Pressure ↔ head','Flow / fill time'],
- 'Bearing, distance & destination':['Great circle vs rhumb line','Coordinate toolbox','Speed · distance · time'],
- 'Great circle vs rhumb line':['Bearing, distance & destination','Port Distance & Sea Time'],
- 'Coordinate toolbox':['Bearing, distance & destination','Compass / gyro correction'],
- 'Compass / gyro correction':['Bearing, distance & destination','True / apparent wind'],
- 'True / apparent wind':['Wind component','Beaufort converter'],
- 'Wind component':['True / apparent wind','Wave encounter period','Weather window finder'],
- 'Beaufort converter':['True / apparent wind','Wave encounter period','Weather window finder'],
- 'Wave encounter period':['Weather window finder','Wind component'],
- 'Weather window finder':['Wave encounter period','Current-corrected ETA'],
- 'Air draft / bridge clearance':['Under-keel clearance with squat','FWA / DWA','Anchor swing radius'],
- 'Under-keel clearance with squat':['Air draft / bridge clearance','Trim and drafts after loading','FWA / DWA'],
- 'List from transverse weight shift':['GM with free-surface correction','Trim and drafts after loading'],
- 'GM with free-surface correction':['List from transverse weight shift','Trim and drafts after loading'],
- 'Trim and drafts after loading':['Under-keel clearance with squat','GM with free-surface correction','FWA / DWA'],
- 'FWA / DWA':['Air draft / bridge clearance','Unit converter'],
- 'Anchor swing radius':['Weather window finder','Wind component'],
- 'Generator load margin':['Three-phase power','Motor current','Power factor correction'],
- 'Three-phase power':['Generator load margin','Power factor correction','Voltage drop'],
- 'Motor current':['Three-phase power','Voltage drop','Current imbalance'],
- 'Current imbalance':['Motor current','Three-phase power'],
- 'Power factor correction':['Three-phase power','Generator load margin'],
- 'Transformer calculator':['Three-phase power','Voltage drop'],
- 'Voltage drop':['Motor current','Three-phase power'],
- 'Battery runtime':['Generator load margin','Unit converter'],
- 'Pump speed change':['Pressure ↔ head','Pipe velocity','Flow / fill time'],
- 'Pressure ↔ head':['Pump speed change','Pipe velocity'],
- 'Pipe velocity':['Flow / fill time','Pump speed change'],
- 'Flow / fill time':['Tank transfer','Pipe velocity','Tank table interpolation'],
- 'Hydraulic power':['Pressure ↔ head','Pump speed change'],
- 'Tank table interpolation':['Tank transfer','Fuel temperature correction'],
- 'Chemical dosing':['Flow / fill time','Unit converter'],
- 'NOx reporting helper':['Fuel / Urea converter','Daily consumption & reporting'],
- 'Unit converter':['Speed · distance · time','Pressure ↔ head']
+ 'fuel-rob-and-endurance':['engine','fuel-consumption-by-speed'],
+ 'fuel-consumption-by-speed':['engine','fuel-rob-and-endurance'],
+ 'bunkering-overview':['tank','fuel-temperature-correction'],
+ 'bunkering-history-and-export':['tank','bunkering-overview'],
+ 'fuel-temperature-correction':['thermal-expansion','bunkering-overview'],
+ 'fuel-blending':['tank','fuel-temperature-correction'],
+ 'tank-transfer':['tank','flow-fill-time'],
+ 'route-fuel-estimate':['engine','current-corrected-eta'],
+ 'endurance-scenario-compare':['engine','fuel-rob-and-endurance'],
+ 'fuel-urea-converter':['units','nox-reporting-helper'],
+ 'daily-consumption-and-reporting':['engine','fuel-rob-and-endurance'],
+ 'port-distance-and-sea-time':['current','current-corrected-eta'],
+ 'speed-distance-time':['current','current-corrected-eta'],
+ 'current-corrected-eta':['current','set-and-drift'],
+ 'set-and-drift':['current','current-corrected-eta'],
+ 'wheel-over-distance':['relative-motion','set-and-drift'],
+ 'propeller-slip':['engine','fuel-consumption-by-speed'],
+ 'air-receiver-filling-time':['starting-air','pressure-head'],
+ 'bearing-distance-and-destination':['bearing-fix','great-circle-vs-rhumb-line'],
+ 'great-circle-vs-rhumb-line':['current','bearing-distance-and-destination'],
+ 'coordinate-toolbox':['bearing-fix','bearing-distance-and-destination'],
+ 'closest-point-on-active-route':['bearing-fix','coordinate-toolbox'],
+ 'compass-gyro-correction':['bearing-fix','bearing-distance-and-destination'],
+ 'passage-scenario-compare':['current','current-corrected-eta'],
+ 'wind-component':['force-diagram','true-apparent-wind'],
+ 'true-apparent-wind':['relative-motion','wind-component'],
+ 'beaufort-converter':['waves','wind-component'],
+ 'wave-encounter-period':['waves','weather-window-finder'],
+ 'weather-window-finder':['waves','wave-encounter-period'],
+ 'air-draft-bridge-clearance':['hydrostatics','under-keel-clearance-with-squat'],
+ 'under-keel-clearance-with-squat':['hydrostatics','trim-and-drafts-after-loading'],
+ 'list-from-transverse-weight-shift':['stability','gm-with-free-surface-correction'],
+ 'gm-with-free-surface-correction':['stability','list-from-transverse-weight-shift'],
+ 'trim-and-drafts-after-loading':['trim','fwa-dwa'],
+ 'fwa-dwa':['hydrostatics','air-draft-bridge-clearance'],
+ 'anchor-swing-radius':['mooring-forces','wind-component'],
+ 'generator-load-margin':['generator-sharing','three-phase-power'],
+ 'three-phase-power':['three-phase','power-factor-correction'],
+ 'motor-current':['induction-motor','voltage-drop'],
+ 'current-imbalance':['unbalanced-three-phase','motor-current'],
+ 'power-factor-correction':['three-phase','three-phase-power'],
+ 'transformer-calculator':['three-phase','voltage-drop'],
+ 'voltage-drop':['resistor-network','motor-current'],
+ 'battery-runtime':['transient','generator-load-margin'],
+ 'pump-speed-change':['pump','pressure-head'],
+ 'pressure-head':['pump-suction','pipe-velocity'],
+ 'pipe-velocity':['pipe-network','flow-fill-time'],
+ 'flow-fill-time':['tank','tank-transfer'],
+ 'hydraulic-power':['hydraulic-circuit','pressure-head'],
+ 'tank-table-interpolation':['tank','tank-transfer'],
+ 'chemical-dosing':['titration','flow-fill-time'],
+ 'lube-oil-trend':['separator','daily-consumption-and-reporting'],
+ 'nox-reporting-helper':['engine','fuel-urea-converter'],
+ 'unit-converter':['units','speed-distance-time']
 };
-function renderNextSteps(card,valid){const title=card?.dataset.toolTitle,next=NEXT_STEPS[title];if(!next)return;let box=card.querySelector(':scope .tool-next-steps');
+function renderNextSteps(card,valid){const title=card?.dataset.toolTitle,next=NEXT_STEPS[toolSlug(title)];if(!next)return;let box=card.querySelector('.tool-next-steps');const labelId='tool-next-'+toolPage(card)+'-'+toolSlug(title);
  if(!valid){if(box)box.hidden=true;return}
- const items=next.map(t=>STATIC_TOOL_INDEX.find(x=>x.title===t)).filter(Boolean);if(!items.length)return;
- if(!box){box=document.createElement('nav');box.className='tool-next-steps';box.setAttribute('aria-labelledby','tool-next-'+toolSlug(title));const work=card.querySelector('.tool-card-work');(work||card).append(box)}
- box.innerHTML=`<span class="tool-next-label" id="tool-next-${toolSlug(title)}">Next steps</span>${items.map(x=>`<button type="button" class="tool-next-link" data-go="${x.page}" data-tool-target="${esc(x.title)}">${esc(x.title)}<span aria-hidden="true"> →</span></button>`).join('')}`;box.hidden=false;window.MT_I18N?.translate?.(box)}
+ const model=(window.MT_INTERACTIVE_MODULES||[]).find(m=>m.id===next[0]),related=toolBySlug(next[1]);if(!model||!related)return;
+ if(!box){box=document.createElement('nav');box.className='tool-next-steps';box.setAttribute('aria-labelledby',labelId);(card.querySelector('.tool-card-work')||card).append(box)}
+ box.innerHTML='<span class="tool-next-label" id="'+labelId+'">Next steps</span><a class="tool-next-learn" href="students/interactive.html#'+model.id+'"><span>Learn</span>: <span>'+esc(model.title)+'</span></a><a class="tool-next-practice" href="students/#practice-chapter-'+model.chapter+'"><span>Practise</span>: <span>'+esc((window.MT_DISCOVERY_DATA?.chapters||[]).find(c=>c[0]===model.chapter)?.[1]||model.group)+'</span></a><button type="button" class="tool-next-link" data-go="'+related.page+'" data-tool-target="'+esc(related.title)+'"><span>Related</span>: <span>'+esc(related.title)+'</span><span aria-hidden="true"> →</span></button>';box.hidden=false;window.MT_I18N?.translate?.(box)}
 document.addEventListener('mt-calculation-result',e=>{const card=e.target?.closest?.('.tool-card');if(card)renderNextSteps(card,e.detail?.valid!==false)});
 /* Share a calculation: the card's current input values travel in the link itself (&inputs=id=value&…). Nothing is sent to a server;
    opening the link only fills the fields – no calculation, no storage. Values stay raw (as typed), so "8,5" stays "8,5". */
@@ -256,7 +260,7 @@ function fillToolInputs(title,raw){const card=toolCardByTitle(title);if(!card||!
  for(const [id,v] of p){if(!SHARE_INPUT_ID.test(id)||v.length>64)continue;const el=document.getElementById(id);if(!el||!card.contains(el)||el.closest('.mt-presets')||el.dataset.presetField||SHARE_SKIP_TYPES.includes(el.type))continue;
   if(el.type==='checkbox')el.checked=v==='1';else if(el.type==='radio'){if(el.value!==v)continue;el.checked=true}else if(el.tagName==='SELECT'){if(![...el.options].some(o=>o.value===v))continue;el.value=v}else el.value=v;n++}
  if(!n)return false;toolFillNote(card,'Values from a shared link are filled in. Check them and press Calculate – nothing has been saved.');return true}
-function openRequestedTool(){const q=new URLSearchParams(location.search),h=new URLSearchParams((location.hash||'').replace(/^#/,''));const raw=q.get('tool')||h.get('tool');if(!raw)return false;const t=toolBySlug(raw);if(!t)return false;openTool(t.page,t.title);const shared=q.get('inputs')||h.get('inputs');if(shared)setTimeout(()=>fillToolInputs(t.title,shared),450);else if((q.get('example')||h.get('example'))==='1')setTimeout(()=>fillToolExample(t.title),450);return true}
+function openRequestedTool(){const q=new URLSearchParams(location.search),h=new URLSearchParams((location.hash||'').replace(/^#/,''));const raw=q.get('tool')||h.get('tool');if(!raw)return false;const t=toolBySlug(raw);if(!t)return false;openTool(t.page,t.title);if(q.get('reference'))setTimeout(()=>showFormulaReference(q.get('reference')),100);const shared=q.get('inputs')||h.get('inputs');if(shared)setTimeout(()=>fillToolInputs(t.title,shared),450);else if((q.get('example')||h.get('example'))==='1')setTimeout(()=>fillToolExample(t.title),450);return true}
 function copyToolLink(title,withValues=false){const url=withValues?toolShareLink(title):toolLink(title);
  if(withValues&&navigator.share&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){navigator.share({title:title+' – Marine Tools',url}).catch(e=>{if(!e||e.name!=='AbortError')copyToolLinkText(url,withValues)});return}
  copyToolLinkText(url,withValues)}
@@ -539,30 +543,41 @@ const tools=[
  ['Vessel profile','profile','⚓'],['Settings','settings','☷'],['Help shape Marine Tools','survey','▥'],['Suggestions','suggestions','✧'],['Support Marine Tools','support','☕'],['Business & contact','contact','✉'],['About this project','about','ⓘ'],['Privacy & data','privacy','◈']
 ];
 const STATIC_TOOL_INDEX=[{"title":"Port Distance & Sea Time","page":"voyage-estimate","icon":"↗","tool":"Port Distance & Sea Time"},{"title":"Bearing, distance & destination","page":"navigation","icon":"→","tool":"Bearing, distance & destination"},{"title":"Closest point on active route","page":"navigation","icon":"→","tool":"Closest point on active route"},{"title":"Coordinate toolbox","page":"navigation","icon":"→","tool":"Coordinate toolbox"},{"title":"Current-corrected ETA","page":"navigation","icon":"→","tool":"Current-corrected ETA"},{"title":"Great circle vs rhumb line","page":"navigation","icon":"→","tool":"Great circle vs rhumb line"},{"title":"Passage scenario compare","page":"navigation","icon":"→","tool":"Passage scenario compare"},{"title":"Route fuel estimate","page":"navigation","icon":"→","tool":"Route fuel estimate"},{"title":"Set & drift","page":"navigation","icon":"→","tool":"Set & drift"},{"title":"Wheel-over distance","page":"navigation","icon":"→","tool":"Wheel-over distance"},{"title":"Propeller slip","page":"navigation","icon":"→","tool":"Propeller slip"},{"title":"True / apparent wind","page":"navigation","icon":"→","tool":"True / apparent wind"},{"title":"Wind component","page":"navigation","icon":"→","tool":"Wind component"},{"title":"Wave encounter period","page":"weather","icon":"→","tool":"Wave encounter period"},{"title":"Weather window finder","page":"weather","icon":"→","tool":"Weather window finder"},{"title":"Bunkering overview","page":"fuel","icon":"→","tool":"Bunkering overview"},{"title":"Endurance scenario compare","page":"fuel","icon":"→","tool":"Endurance scenario compare"},{"title":"Fuel / Urea converter","page":"fuel","icon":"→","tool":"Fuel / Urea converter"},{"title":"Fuel ROB & endurance","page":"fuel","icon":"→","tool":"Fuel ROB & endurance"},{"title":"Fuel blending","page":"fuel","icon":"→","tool":"Fuel blending"},{"title":"Fuel consumption by speed","page":"fuel","icon":"→","tool":"Fuel consumption by speed"},{"title":"Fuel temperature correction","page":"fuel","icon":"→","tool":"Fuel temperature correction"},{"title":"Route fuel estimate","page":"fuel","icon":"→","tool":"Route fuel estimate"},{"title":"Tank transfer","page":"fuel","icon":"→","tool":"Tank transfer"},{"title":"Air draft / bridge clearance","page":"vessel-calcs","icon":"→","tool":"Air draft / bridge clearance"},{"title":"Anchor swing radius","page":"vessel-calcs","icon":"→","tool":"Anchor swing radius"},{"title":"FWA / DWA","page":"vessel-calcs","icon":"→","tool":"FWA / DWA"},{"title":"Under-keel clearance with squat","page":"vessel-calcs","icon":"→","tool":"Under-keel clearance with squat"},{"title":"GM with free-surface correction","page":"vessel-calcs","icon":"→","tool":"GM with free-surface correction"},{"title":"List from transverse weight shift","page":"vessel-calcs","icon":"→","tool":"List from transverse weight shift"},{"title":"Trim and drafts after loading","page":"vessel-calcs","icon":"→","tool":"Trim and drafts after loading"},{"title":"Chemical dosing","page":"engineering","icon":"→","tool":"Chemical dosing"},{"title":"Flow / fill time","page":"engineering","icon":"→","tool":"Flow / fill time"},{"title":"Generator load margin","page":"engineering","icon":"→","tool":"Generator load margin"},{"title":"Hydraulic power","page":"engineering","icon":"→","tool":"Hydraulic power"},{"title":"Lube oil trend","page":"engineering","icon":"→","tool":"Lube oil trend"},{"title":"NOx reporting helper","page":"engineering","icon":"→","tool":"NOx reporting helper"},{"title":"Pipe velocity","page":"engineering","icon":"→","tool":"Pipe velocity"},{"title":"Pressure ↔ head","page":"engineering","icon":"→","tool":"Pressure ↔ head"},{"title":"Air receiver filling time","page":"engineering","icon":"→","tool":"Air receiver filling time"},{"title":"Pump speed change","page":"engineering","icon":"→","tool":"Pump speed change"},{"title":"Tank table interpolation","page":"engineering","icon":"→","tool":"Tank table interpolation"},{"title":"Battery runtime","page":"electrical","icon":"→","tool":"Battery runtime"},{"title":"Current imbalance","page":"electrical","icon":"→","tool":"Current imbalance"},{"title":"Motor current","page":"electrical","icon":"→","tool":"Motor current"},{"title":"Power factor correction","page":"electrical","icon":"→","tool":"Power factor correction"},{"title":"Three-phase power","page":"electrical","icon":"→","tool":"Three-phase power"},{"title":"Transformer calculator","page":"electrical","icon":"→","tool":"Transformer calculator"},{"title":"Voltage drop","page":"electrical","icon":"→","tool":"Voltage drop"},{"title":"Beaufort converter","page":"quick","icon":"→","tool":"Beaufort converter"},{"title":"Compass / gyro correction","page":"quick","icon":"→","tool":"Compass / gyro correction"},{"title":"Speed · distance · time","page":"quick","icon":"→","tool":"Speed · distance · time"},{"title":"Unit converter","page":"quick","icon":"→","tool":"Unit converter"},{"title":"Daily consumption & reporting","page":"fuel","icon":"→","tool":"Daily consumption & reporting"},{"title":"Bunkering history & export","page":"fuel","icon":"→","tool":"Bunkering history & export"}];
+let discoveryIndex=null,discoveryLocale='';
 function toolSearchIndex(){
- const education=(window.MT_INTERACTIVE_MODULES||[]).map(m=>({title:m.title,page:'education',icon:'▤',href:'students/interactive.html#'+encodeURIComponent(m.id),keywords:m.group}));
- const found=[...tools.map(x=>({title:x[0],page:x[1],icon:x[2],tool:''})),...STATIC_TOOL_INDEX,...education];
- return found.filter((x,i,a)=>a.findIndex(y=>y.title===x.title&&y.page===x.page)===i);
+ const locale=mainLocale();if(discoveryIndex&&discoveryLocale===locale)return discoveryIndex;
+ const data=window.MT_DISCOVERY_DATA||{},T=mainTranslate;
+ const education=(window.MT_INTERACTIVE_MODULES||[]).map(m=>({title:m.title,page:'education',icon:'▤',href:'students/interactive.html#'+encodeURIComponent(m.id),keywords:m.group,group:'Learn'}));
+ const topics=(data.chapters||[]).map(([id,title])=>({title,page:'education',icon:'▤',href:'students/#chapter-'+id,group:'Learn'}));
+ const references=Object.entries(data.references||{}).flatMap(([id,slug])=>{const tool=toolBySlug(slug),ref=window.MT_CALC_REFERENCES?.[id];return tool&&ref?[{...tool,reference:id,group:'Learn',subtitle:'Formula reference',keywords:ref.basis+' '+ref.range}]:[]});
+ const aliases=new Map((window.MT_GLOSSARY_HINTS?.hints||[]).map(([id,a,b])=>[id,[...a,...b].join(' ')]));
+ const glossary=(data.glossary||[]).map(([id,title])=>({title,page:'glossary',icon:'Aa',href:'glossary.html#'+encodeURIComponent(id),keywords:aliases.get(id)||'',group:'Glossary'}));
+ const found=[...tools.map(x=>({title:x[0],page:x[1],icon:x[2],tool:'',group:'Tools'})),...STATIC_TOOL_INDEX.map(x=>({...x,group:'Tools'})),...education,...topics,...references,...glossary];
+ const seen=new Set();discoveryIndex=found.filter(x=>{const key=[x.title,x.page,x.reference||'',x.href||''].join('|');if(seen.has(key))return false;seen.add(key);return true}).map(x=>{
+  const meta=TOOL_META[x.title]||{},words=[x.title,pageLabel(x.page),meta.how||'',meta.units||'',x.keywords||'',TASK_INTENTS[x.title]||''];
+  if(locale==='nb')words.push(...[x.title,pageLabel(x.page),meta.how||'',x.keywords||''].map(T));
+  const text=searchNormal(words.join(' '));return {...x,label:T(x.title),searchText:text,searchWords:text.split(/[^a-z0-9æøå]+/i).filter(Boolean)};
+ });discoveryLocale=locale;return discoveryIndex;
 }
 function pageLabel(id){return({'fuel':'Fuel & Bunkering','engineering':'Engineering','electrical':'Electrical','vessel-calcs':'Vessel Calculations','voyage-estimate':'Voyage Estimate','quick':'Quick Tools','weather':'Weather','navigation':'Navigation','live-experimental':'Live & Experimental','route-intelligence':'Experimental','profile':'Vessel Profile','settings':'Settings'}[id]||id.replaceAll('-',' '))}
 const TASK_INTENTS={"Fuel ROB & endurance":"how long can sail fuel last hvor lenge drivstoff rekkevidde endurance","Fuel / Urea converter":"convert litres tons liter tonn tetthet density fuel","Flow / fill time":"fill a tank fylle tank fylletid flow volume","Hydraulic power":"hydraulikk trykk volumstrøm pressure flow power","Current-corrected ETA":"arrival arrive ankomst tid eta current","Battery runtime":"how long battery last batteri varighet timer","Power factor correction":"reactive compensation kondensator effektfaktor kompensere","Port Distance & Sea Time":"how long passage plan voyage reise distanse tid fart"};
-function toolSearchText(x){const meta=TOOL_META[x.title]||{};return `${x.title} ${pageLabel(x.page)} ${meta.how||''} ${meta.units||''} ${TASK_INTENTS[x.title]||''} ${x.keywords||''}`.toLowerCase()}
+function toolSearchText(x){if(x.searchText)return x.searchText;const meta=TOOL_META[x.title]||{};return `${x.title} ${pageLabel(x.page)} ${meta.how||''} ${meta.units||''} ${TASK_INTENTS[x.title]||''} ${x.keywords||''}`.toLowerCase()}
 const SEARCH_ALIASES={'bunkring':'bunker','drivstoff':'fuel','pumpe':'pump','pumper':'pump','kjøling':'refrigeration','kjøleanlegg':'refrigeration','stabilitet':'stability','opplæring':'education','undervisning':'education','strøm':'electrical','rør':'pipe','generatorer':'generator'};
 function searchNormal(s){return s.toLowerCase().normalize('NFKC').trim()}
 function searchMatch(x,q){
  const query=searchNormal(q),text=searchNormal(toolSearchText(x));
  if(text.includes(query))return true;
- const terms=query.split(/\s+/).filter(Boolean),words=text.split(/[^a-z0-9æøå]+/i).filter(Boolean);
+ const terms=query.split(/\s+/).filter(Boolean),words=x.searchWords||text.split(/[^a-z0-9æøå]+/i).filter(Boolean);
  return terms.every(term=>{term=SEARCH_ALIASES[term]||term;if(text.includes(term))return true;
   if(term.length<5)return false;
   return words.some(word=>{if(Math.abs(word.length-term.length)>1)return false;let i=0,j=0,d=0;while(i<term.length&&j<word.length){if(term[i]===word[j]){i++;j++}else{if(++d>1)return false;if(term.length>=word.length)i++;if(word.length>=term.length)j++}}return d+(i<term.length||j<word.length?1:0)<=1});
  });
 }
-function searchTarget(x){return x.href?`data-search-href="${esc(x.href)}"`:`data-go="${x.page}"${x.tool?` data-tool-target="${esc(x.tool)}"`:''}`}
-function openSearchHit(x){if(x.href)location.href=x.href;else openTool(x.page,x.tool)}
+function searchTarget(x){if(x.reference)return 'data-search-reference="'+esc(x.reference)+'" data-go="'+x.page+'" data-tool-target="'+esc(x.title)+'"';return x.href?`data-search-href="${esc(x.href)}"`:`data-go="${x.page}"${x.tool?` data-tool-target="${esc(x.tool)}"`:''}`}
+function openSearchHit(x){if(x.reference){openTool(x.page,x.tool);showFormulaReference(x.reference);return}if(x.href)location.href=x.href;else openTool(x.page,x.tool)}
 
 function toolSearchScore(x,q){
- const title=x.title.toLowerCase(),text=toolSearchText(x);let score=0;
+ const title=searchNormal(x.label||x.title),text=toolSearchText(x);q=searchNormal(q);let score=0;
  if(title===q)score+=100;if(title.startsWith(q))score+=60;if(title.includes(q))score+=35;if(text.includes(q))score+=10;
  const reporting=/fuel|consumption|urea|oil|bunker|bunkering|report|history|export/.test(q);
  if(reporting&&x.title==='Daily consumption & reporting')score+=55;
@@ -572,6 +587,43 @@ function toolSearchScore(x,q){
 
 
 
+
+function bindDiscoverySearch(input,box){
+ if(!input||!box)return {open(){}};
+ let active=-1;const T=mainTranslate;
+ input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',box.id);input.setAttribute('aria-expanded','false');input.setAttribute('aria-label',T('Search Marine Tools'));
+ box.setAttribute('role','listbox');box.setAttribute('aria-label',T('Search results'));box.setAttribute('data-no-translate','');
+ const options=()=>[...box.querySelectorAll('[role="option"]')];
+ const close=()=>{box.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1};
+ const select=i=>{const rows=options();if(!rows.length)return;active=(i+rows.length)%rows.length;rows.forEach((n,j)=>n.setAttribute('aria-selected',String(j===active)));input.setAttribute('aria-activedescendant',rows[active].id);rows[active].scrollIntoView?.({block:'nearest'})};
+ const show=()=>{
+  const q=input.value.trim();if(!q){box.innerHTML='';close();return}
+  const matches=toolSearchIndex().filter(x=>searchMatch(x,q)).sort((a,b)=>toolSearchScore(b,q)-toolSearchScore(a,q));let n=0;
+  box.innerHTML=['Tools','Learn','Glossary'].map(group=>{
+   const hits=matches.filter(x=>x.group===group).slice(0,group==='Learn'?6:4);
+   let rows=hits.map(x=>'<button type="button" role="option" aria-selected="false" tabindex="-1" id="'+box.id+'-option-'+(n++)+'" '+searchTarget(x)+'><span aria-hidden="true">'+x.icon+'</span><span class="home-search-copy"><b>'+esc(x.label)+'</b><small>'+esc(T(x.subtitle||pageLabel(x.page)))+'</small></span></button>').join('');
+   if(group==='Glossary')rows='<a class="home-search-glossary" role="option" aria-selected="false" tabindex="-1" id="'+box.id+'-option-'+(n++)+'" data-search-href="'+esc(homeGlossaryHref(q))+'" href="'+esc(homeGlossaryHref(q))+'"><span aria-hidden="true">Aa</span><span class="home-search-copy"><b>'+esc(T('Search the maritime glossary'))+'</b><small data-user-content>'+esc(q)+'</small></span></a>'+rows;
+   return rows?'<div role="group" aria-labelledby="'+box.id+'-'+group+'"><div class="search-group-title" id="'+box.id+'-'+group+'">'+esc(T(group))+'</div>'+rows+'</div>':'';
+  }).join('');active=-1;input.removeAttribute('aria-activedescendant');box.hidden=false;input.setAttribute('aria-expanded','true');
+ };
+ const open=()=>{if(box.hidden)show();const row=options()[active<0?0:active];if(row){row.click();close()}else input.focus()};
+ input.addEventListener('input',show);
+ input.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.hidden)show();select(active<0?(e.key==='ArrowDown'?0:options().length-1):active+(e.key==='ArrowDown'?1:-1))}else if(e.key==='Enter'){e.preventDefault();open()}else if(e.key==='Tab')close()});
+ box.addEventListener('click',e=>{if(e.target.closest('[role="option"]'))close()});
+ document.addEventListener('click',e=>{if(e.target!==input&&!box.contains(e.target)&&e.target.id!=='homeSearchGo')close()});
+ input.addEventListener('blur',e=>{if(!box.contains(e.relatedTarget))close()});
+ // Keep a pointer click on a result from blurring the input before it can activate.
+ box.addEventListener('mousedown',e=>e.preventDefault());
+ window.addEventListener('mt-locale-change',()=>{input.setAttribute('aria-label',T('Search Marine Tools'));box.setAttribute('aria-label',T('Search results'));if(!box.hidden)show()});
+ return {open};
+}
+function showFormulaReference(id,focus=true){
+ const slug=window.MT_DISCOVERY_DATA?.references?.[id],tool=toolBySlug(slug),ref=window.MT_CALC_REFERENCES?.[id];if(!tool||!ref)return;
+ const card=$$('.tool-card').find(c=>c.dataset.toolTitle===tool.title);if(!card)return;
+ let box=card.querySelector('.search-formula-reference');if(!box){box=document.createElement('details');box.className='search-formula-reference tool-info';card.querySelector('.tool-card-work').append(box)}
+ box.dataset.reference=id;box.setAttribute('data-no-translate','');if(focus)box.open=true;box.innerHTML='<summary>'+esc(mainTranslate('Formula reference'))+'</summary><dl>'+[['Basis',ref.basis],['Supported range',ref.range],['How it is checked',ref.tolerance]].map(([k,v])=>'<dt>'+esc(mainTranslate(k))+'</dt><dd>'+esc(mainTranslate(v))+'</dd>').join('')+'</dl>';if(focus)box.querySelector('summary').focus();
+}
+window.addEventListener('mt-locale-change',()=>{for(const box of $$('.search-formula-reference'))showFormulaReference(box.dataset.reference,false)});
 
 function recentTools(){return store.get(K.recent,[])||[]}
 function calcHistory(){return store.get(K.history,[])||[]}
@@ -614,6 +666,7 @@ async function shareResult(btn){
  }catch(e){if(e?.name!=='AbortError')toast('Share unavailable.')}
 }
 function renderRecentHome(){
+ renderHomeShortcuts();
  const box=$('#recentToolsHome');if(!box)return;
  const r=recentTools();
  box.innerHTML=r.length?r.map(x=>`<button class="tool-link" data-go="${x.page}" data-tool-target="${esc(x.title)}"><span>↻</span>${esc(x.title)}<small>${timeAgo(x.time)}</small></button>`).join(''):'<p class="helper">Tools you calculate with will appear here.</p>';
@@ -663,12 +716,13 @@ function toggleFavorite(title,pageId){
  let f=favorites(),i=f.findIndex(x=>x.title===title);
  if(i>=0){f.splice(i,1);toast(`${title} removed from My Tools.`)}
  else{f.push({title,page:pageId});toast(`${title} added to My Tools.`)}
- store.set(K.favorites,f);syncFavoriteButtons();renderFavoriteHome();
+ store.set(K.favorites,f);syncFavoriteButtons();renderFavoriteHome();renderHomeShortcuts();
 }
 function syncFavoriteButtons(){
  $$('.fav-toggle').forEach(b=>{
    const on=isFavorite(b.dataset.favTitle);
-   b.textContent=on?'★':'☆';b.classList.toggle('on',on);
+   b.textContent=on?'★':'☆';b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+   b.setAttribute('aria-label',mainMessage(on?'Unpin {0}':'Pin {0}',[b.dataset.favTitle]));
    b.title=on?'Remove from My Tools':'Add to My Tools';
  });
 }
@@ -685,14 +739,47 @@ function renderFavoriteHome(){
  const sub=$('#favoriteSub');if(sub)sub.textContent=f.length?'Your starred tools':'Star any calculation card to build your own quick list';
 }
 
+const HOME_LAYOUT_KEY='mt-home-layout-v1';
+function renderHomeShortcuts(){
+ const home=$('#home');if(!home)return;let host=$('#homeShortcuts');
+ if(!host){host=document.createElement('section');host.id='homeShortcuts';host.className='home-shortcuts';host.setAttribute('data-no-translate','');host.innerHTML='<div id="homeShortcutsContent"></div><p id="homeShortcutsStatus" class="sr-only" role="status"></p>';home.prepend(host)}
+ const box=$('#homeShortcutsContent'),T=mainTranslate,prefs=store.get(HOME_LAYOUT_KEY,{})||{},f=favorites(),recent=recentTools().slice(0,4);host.setAttribute('aria-label',T('Your shortcuts'));
+ const control=(action,label,title,disabled=false)=>'<button type="button" class="btn mini" data-home-action="'+action+'" data-title="'+esc(title)+'" aria-label="'+esc(T(label)+': '+T(title))+'"'+(disabled?' disabled':'')+'>'+esc(T(label))+'</button>';
+ const link=x=>'<button type="button" class="tool-link" data-go="'+esc(x.page)+'" data-tool-target="'+esc(x.title)+'">'+esc(T(x.title))+'</button>';
+ if(prefs.hidden){box.innerHTML='<button type="button" class="btn mini" id="homeShortcutsShow" data-home-action="show">'+esc(T('Show your shortcuts'))+'</button>';return}
+ const profile=store.get(K.profile,{})||{},suggested=['Fuel consumption by speed','Coordinate toolbox','Generator load margin'].map(title=>STATIC_TOOL_INDEX.find(x=>x.title===title));
+ box.innerHTML='<div class="home-shortcuts-head"><h2 id="homeShortcutsTitle">'+esc(T('Your shortcuts'))+'</h2><button type="button" class="btn mini" data-home-action="hide">'+esc(T('Hide shortcuts'))+'</button></div>'+
+ '<p class="home-shortcuts-vessel"><span>'+esc(T('Active vessel'))+': </span><strong data-user-content>'+esc(profile.name||T('No vessel selected'))+'</strong> <a href="?page=profile" data-go="profile">'+esc(T('Vessel Profile'))+'</a> · <a href="?page=ships" data-go="ships">'+esc(T('Ship library'))+'</a></p>'+
+ '<div class="home-shortcuts-grid"><div><h3>'+esc(T('Favourites'))+'</h3>'+(f.length?'<ul class="home-shortcut-list">'+f.map((x,i)=>'<li data-shortcut-title="'+esc(x.title)+'">'+link(x)+'<div class="home-shortcut-controls">'+control('up','Move earlier',x.title,i===0)+control('down','Move later',x.title,i===f.length-1)+control('unpin','Unpin',x.title)+'</div></li>').join('')+'</ul>':'<p class="helper">'+esc(T('Pin a tool to keep it close. Try one of these to start.'))+'</p><ul class="home-shortcut-list">'+suggested.map(x=>'<li>'+link(x)+control('pin','Pin',x.title)+'</li>').join('')+'</ul>')+
+ '<label class="home-pin-picker">'+esc(T('Pin a tool'))+'<select id="homePinTool"><option value="">'+esc(T('Choose a calculator'))+'</option>'+STATIC_TOOL_INDEX.filter((x,i,all)=>!isFavorite(x.title)&&all.findIndex(y=>y.title===x.title)===i).map(x=>'<option value="'+esc(toolSlug(x.title))+'">'+esc(T(x.title))+'</option>').join('')+'</select></label><button type="button" class="btn mini" data-home-action="pin-selected">'+esc(T('Pin selected tool'))+'</button></div>'+
+ '<div><h3>'+esc(T('Recently used'))+'</h3>'+(recent.length?'<ul class="home-shortcut-list">'+recent.map(x=>'<li>'+link(x)+control(isFavorite(x.title)?'unpin':'pin',isFavorite(x.title)?'Unpin':'Pin',x.title)+'</li>').join('')+'</ul>':'<p class="helper">'+esc(T('Tools you calculate with will appear here.'))+'</p>')+'</div></div>';
+}
+function homeShortcutAction(button){
+ const action=button.dataset.homeAction,T=mainTranslate;let title=button.dataset.title||'',focusAction=action;
+ if(action==='hide'||action==='show'){store.set(HOME_LAYOUT_KEY,{...(store.get(HOME_LAYOUT_KEY,{})||{}),hidden:action==='hide'});renderHomeShortcuts();$('#homeShortcutsContent [data-home-action="'+(action==='hide'?'show':'hide')+'"]').focus();return}
+ if(action==='pin-selected'){const tool=toolBySlug($('#homePinTool').value);if(!tool){$('#homePinTool').focus();return}title=tool.title;focusAction='unpin'}
+ let f=favorites(),i=f.findIndex(x=>x.title===title);
+ if(action==='pin'||action==='pin-selected'){const tool=STATIC_TOOL_INDEX.find(x=>x.title===title)||recentTools().find(x=>x.title===title);if(i<0&&tool)f.push({title:tool.title,page:tool.page});focusAction='unpin'}
+ else if(action==='unpin'){if(i>=0)f.splice(i,1);focusAction='pin-selected'}
+ else if(action==='up'||action==='down'){const j=i+(action==='up'?-1:1);if(i<0||j<0||j>=f.length)return;[f[i],f[j]]=[f[j],f[i]];if(j===0&&action==='up')focusAction='down';if(j===f.length-1&&action==='down')focusAction='up'}
+ store.set(K.favorites,f);syncFavoriteButtons();renderFavoriteHome();renderHomeShortcuts();
+ const focus=$$('#homeShortcutsContent [data-home-action]').find(n=>n.dataset.homeAction===focusAction&&(!n.dataset.title||n.dataset.title===title));(focus||$('#homePinTool'))?.focus();
+ $('#homeShortcutsStatus').textContent=T('Shortcuts updated.');
+}
+window.addEventListener('mt-locale-change',()=>{syncFavoriteButtons();renderHomeShortcuts()});
+window.addEventListener('mt-profile-saved',renderHomeShortcuts);
+window.addEventListener('storage',e=>{if([K.favorites,K.recent,K.profile,HOME_LAYOUT_KEY].includes(e.key)){renderHomeShortcuts();renderFavoriteHome();renderRecentHome();renderContinueHome()}});
+
 function bindGlobal(){
  document.addEventListener('click',e=>{
+ const homeAction=e.target.closest('[data-home-action]');if(homeAction){homeShortcutAction(homeAction);return}
  const copy=e.target.closest('.copy-result');if(copy){copyResult(copy);return}
  const share=e.target.closest('.share-result');if(share){shareResult(share);return}
  const hc=e.target.closest('[data-history-copy]');if(hc){copyHistoryIndex(+hc.dataset.historyCopy);return}const hj=e.target.closest('[data-history-json],[data-history-csv]');if(hj){exportHistoryWork(+(hj.dataset.historyJson??hj.dataset.historyCsv),hj.hasAttribute('data-history-csv'));return}
  const calc=e.target.closest('.calc-action');if(calc){const c=calc.closest('.tool-card');setTimeout(()=>recordToolUse(c),0)}
  const fav=e.target.closest('.fav-toggle');
  if(fav){e.preventDefault();e.stopPropagation();const pg=fav.closest('.page')?.id||'home';toggleFavorite(fav.dataset.favTitle,pg);return}
+ const ref=e.target.closest('[data-search-reference]');if(ref){openSearchHit({reference:ref.dataset.searchReference,page:ref.dataset.go,tool:ref.dataset.toolTarget});return}
  const link=e.target.closest('[data-search-href]');if(link){location.href=link.dataset.searchHref;return}const g=e.target.closest('[data-go]');if(g){openTool(g.dataset.go,g.dataset.toolTarget||'');return}
  const n=e.target.closest('.nav-btn[data-page]');if(n)page(n.dataset.page)
 });
@@ -709,7 +796,7 @@ function bindGlobal(){
  $('#mobileMenu').onclick=()=>{const sb=$('#sidebar'),open=sb.classList.toggle('open');$('#mobileMenu').setAttribute('aria-expanded',String(open))};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const sb=$('#sidebar');if(sb.classList.contains('open')){sb.classList.remove('open');$('#mobileMenu').setAttribute('aria-expanded','false');$('#mobileMenu').focus()}}});
  $('#themeToggle').onclick=()=>setTheme(state.theme==='bridge'?'dark':'bridge');
- $('#globalSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase(),box=$('#searchResults');if(!q){box.hidden=true;return}const hits=toolSearchIndex().filter(x=>searchMatch(x,q)).sort((a,b)=>toolSearchScore(b,q)-toolSearchScore(a,q)).slice(0,12);box.innerHTML=hits.map(x=>`<button ${searchTarget(x)}><span>${x.icon}</span><span><b>${esc(x.title)}</b><small>${esc(pageLabel(x.page))}</small></span></button>`).join('')||'<button>No matching tool</button>';box.hidden=false});
+ bindDiscoverySearch($('#globalSearch'),$('#searchResults'));
  document.addEventListener('click',e=>{if(!e.target.closest('.searchbox'))$('#searchResults').hidden=true});
  document.addEventListener('input',e=>{if(e.target.matches('input[type="number"],input[data-mt-numeric]'))sanityCheckInput(e.target)});
  window.addEventListener('online',()=>{updateConnectivity();checkApi()});window.addEventListener('offline',updateConnectivity);
@@ -863,21 +950,17 @@ function renderHome(){
  const homeCustom=$('.home-custom-link a');if(homeCustom)homeCustom.href=CUSTOM_TOOL_URL;
 
  const homeSearch=$('#homeToolSearch'),results=$('#homeToolResults');
- const showHomeSearch=()=>{const q=homeSearch.value.trim().toLowerCase();if(!q){results.hidden=true;results.innerHTML='';return []}const hits=toolSearchIndex().filter(x=>searchMatch(x,q)).sort((a,b)=>toolSearchScore(b,q)-toolSearchScore(a,q)).slice(0,10);results.innerHTML=(hits.length?hits.map(x=>`<button type="button" ${searchTarget(x)}><span>${x.icon}</span><span class="home-search-copy"><b>${esc(x.title)}</b><small>${esc(pageLabel(x.page))}${TOOL_META[x.title]?.how?` · ${esc(TOOL_META[x.title].how)}`:''}</small></span><strong>→</strong></button>`).join(''):'<div class="home-search-empty">No matching tool found.</div>')+homeGlossaryRow(homeSearch.value.trim());results.hidden=false;return hits};
- homeSearch.addEventListener('input',showHomeSearch);
- const openGlossary=()=>{location.href=homeGlossaryHref(homeSearch.value.trim())};
- homeSearch.addEventListener('keydown',e=>{if(e.key==='Enter'){const hits=showHomeSearch();if(hits[0])openSearchHit(hits[0]);else if(homeSearch.value.trim())openGlossary()}});
- $('#homeSearchGo').onclick=()=>{const hits=showHomeSearch();if(hits[0])openSearchHit(hits[0]);else if(homeSearch.value.trim())openGlossary();else homeSearch.focus()};
+ const homeDiscovery=bindDiscoverySearch(homeSearch,results);
+ $('#homeSearchGo').onclick=()=>homeDiscovery.open();
  $('#homeBrowse').onclick=()=>$('#homePrimaryTools').scrollIntoView({behavior:'smooth',block:'start'});
  $('#clearHistoryHome').onclick=clearHistory;
  document.addEventListener('click',e=>{if(!e.target.closest('.home-tool-search')&&results)results.hidden=true});
  updateHome();renderFavoriteHome();renderRecentHome();renderHistoryHome();
 }
-function updateHome(){renderFavoriteHome();renderRecentHome();renderHistoryHome();renderContinueHome()}
+function updateHome(){renderHomeShortcuts();renderFavoriteHome();renderRecentHome();renderHistoryHome();renderContinueHome()}
 /* Home: example links (?tool=…&example=1 only fills the guide-video values), a glossary row in search, and a "continue" strip of recent tools (local only). */
 const HOME_EXAMPLES=['Fuel ROB & endurance','Compass / gyro correction','Generator load margin','Three-phase power','Beaufort converter','Speed · distance · time'];
 function homeGlossaryHref(q){return 'glossary.html'+(q?'?q='+encodeURIComponent(q.slice(0,60)):'')}
-function homeGlossaryRow(q){return q?`<a class="home-search-glossary" href="${esc(homeGlossaryHref(q))}"><span aria-hidden="true">Aa</span><span class="home-search-copy"><b>Search the maritime glossary</b><small data-no-translate>“${esc(q.slice(0,60))}”</small></span><strong aria-hidden="true">→</strong></a>`:''}
 function renderContinueHome(){const box=$('#homeContinue'),list=$('#homeContinueList');if(!box||!list)return;const r=recentTools().slice(0,4);box.hidden=!r.length;list.innerHTML=r.map(x=>`<button type="button" class="home-continue-item" data-go="${x.page}" data-tool-target="${esc(x.title)}"><span aria-hidden="true">↻</span>${esc(x.title)}</button>`).join('')}
 function cat(icon,title,desc,p,cls){return `<button class="category-card ${cls}" data-go="${p}"><span class="ico">${icon}</span><h3>${title}</h3><p>${desc}</p><b>→</b></button>`}
 function srow(label,value,cls=''){return `<div class="status-row ${cls}"><i></i><span>${label}</span><span class="value">${value}</span></div>`}
@@ -1781,6 +1864,6 @@ document.addEventListener('input',onCardEdit,true);document.addEventListener('ch
 let printCleanup=null;function printCalculation(card){if(!card)return;printCleanup?.();const meta=document.createElement('p');meta.className='print-meta';meta.textContent=mainMessage('Marine Tools {0} · {1} · printed {2}',[APP_VERSION,card.dataset.toolTitle||'',new Date().toISOString().replace('T',' ').slice(0,16)+' UTC']);card.prepend(meta);const opened=[...card.querySelectorAll('details:not([open])')];opened.forEach(d=>d.open=true);const hidden=[];for(let n=card;n&&n!==document.body;n=n.parentElement)for(const s of n.parentElement?.children||[])if(s!==n&&!s.classList.contains('print-hidden')){s.classList.add('print-hidden');hidden.push(s)}card.classList.add('print-target');document.body.classList.add('print-one-card');const evs=['afterprint','focus','pointermove','keydown'];const done=()=>{if(printCleanup!==done)return;printCleanup=null;meta.remove();opened.forEach(d=>d.open=false);hidden.forEach(s=>s.classList.remove('print-hidden'));card.classList.remove('print-target');document.body.classList.remove('print-one-card');evs.forEach(t=>window.removeEventListener(t,later,true))};const later=e=>{if(e.type==='afterprint'||!matchMedia('print').matches)done()};printCleanup=done;window.addEventListener('afterprint',later,true);window.print();setTimeout(()=>{if(printCleanup===done)evs.slice(1).forEach(t=>window.addEventListener(t,later,true))},0)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-function init(){renderHome();renderedPages.add('home');bindGlobal();initUsageAnalytics();syncFavoriteButtons();renderFavoriteHome();renderRecentHome();renderHistoryHome();updateHome();setTimeout(()=>{if(openRequestedTool())return;const requested=requestedInitialPage();if(requested&&requested!=='home')page(requested)},0)}
+function init(){window.MT_I18N?.ready?.then(toolSearchIndex);renderHome();renderedPages.add('home');bindGlobal();initUsageAnalytics();syncFavoriteButtons();renderFavoriteHome();renderRecentHome();renderHistoryHome();updateHome();setTimeout(()=>{if(openRequestedTool())return;const requested=requestedInitialPage();if(requested&&requested!=='home')page(requested)},0)}
 document.addEventListener('DOMContentLoaded',init);
 })();

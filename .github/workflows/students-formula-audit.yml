@@ -51,6 +51,9 @@ on:
       - 'voyage-planning-draft-v1.js'
       - 'weather-map-v854.js'
       - 'ui-v854.js'
+      - 'main-discovery-data-20261205.js'
+      - 'scripts/build-main-discovery-20261205.cjs'
+      - 'tests/general-polish-*.cjs'
       - 'tests/main-*.cjs'
       - 'tests/main-visual-results-browser-20261129.cjs'
       - 'tests/main-calculator-validation-20261117.cjs'
@@ -276,6 +279,12 @@ jobs:
           node tests/analytics-dashboard-20261021.mjs
           node tests/analytics-usage-20261021.mjs
           node tests/analytics-history-20261128.mjs
+      - name: Offline discovery index, next-step destinations and shortcuts
+        env:
+          NODE_PATH: /tmp/students-dom/node_modules
+        run: |
+          node scripts/build-main-discovery-20261205.cjs --check
+          node tests/general-polish-node-20261205.cjs
       - name: Existing whole-site regressions with simulated providers
         run: |
           node tests/navigation-smoke.mjs
@@ -383,6 +392,7 @@ jobs:
           node tests/glossary-hints-browser-20261127.cjs ${{ matrix.browser }}
           node tests/main-home-roles-browser-20261127.cjs ${{ matrix.browser }}
           node tests/main-home-upgrade-browser-20261128.cjs ${{ matrix.browser }}
+          node tests/general-polish-browser-20261205.cjs ${{ matrix.browser }}
           node tests/main-next-steps-browser-20261128.cjs ${{ matrix.browser }}
           node tests/main-visual-results-browser-20261129.cjs ${{ matrix.browser }}
           node tests/site-security-policy-browser-20261128.cjs ${{ matrix.browser }}
