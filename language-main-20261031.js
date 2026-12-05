@@ -2511,3 +2511,18 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
   "Tank sandbox is now free for everyone.": "Tanksandkassen er nå gratis for alle.",
   "Tank sandbox could not load. Check your connection and reload the page.": "Tanksandkassen kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
 });
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "Engineering Performance Lab":"Ytelseslab for maskin",
+ "Open Performance Lab":"Åpne ytelseslaben",
+ "Log engine readings and explore SFOC trends":"Logg motoravlesninger og utforsk SFOC-trender",
+ "Explore your engine performance.":"Utforsk motorytelsen din.",
+ "Log engine readings, compare corrected SFOC with shop-test curves and follow trends.":"Logg motoravlesninger, sammenlign korrigert SFOC med verkstedprøvekurver og følg utviklingen.",
+ "Keep engines and readings in this browser and in your local backups. Planning and training aid; ambient-condition corrections are not applied.":"Behold motorer og avlesninger i denne nettleseren og i lokale sikkerhetskopier. Planleggings- og opplæringshjelp; korreksjon for omgivelsesforhold brukes ikke.",
+ "Engine readings":"Motoravlesninger","SFOC trends":"SFOC-trender","Shop-test comparison":"Sammenligning med verkstedprøve",
+ "Loading Performance Lab…":"Laster ytelseslaben …",
+ "You are offline. Connect to the internet to load Performance Lab.":"Du er frakoblet. Koble til internett for å laste ytelseslaben.",
+ "Performance Lab is not available yet. Please try again later.":"Ytelseslaben er ikke tilgjengelig ennå. Prøv igjen senere.",
+ "Performance Lab could not be loaded. Check your connection and try again.":"Ytelseslaben kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+ "Performance Lab is now free for everyone.":"Ytelseslaben er nå gratis for alle.",
+ "Performance Lab could not load. Check your connection and reload the page.":"Ytelseslaben kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
+});

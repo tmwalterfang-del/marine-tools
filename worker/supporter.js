@@ -24,7 +24,7 @@ export function resetThrottle(){seen.clear()}
 // Early-access parts: served from the SUPPORTER_CONTENT KV namespace (key "<part>/index.html") only to valid
 // pass holders until freeFrom (launch + 8 weeks, ISO date). After that anyone may fetch it, and the part is
 // moved into the public repository. freeFrom null = launch date not set yet (supporters only).
-export const EARLY_ACCESS={tanks:{freeFrom:'2027-02-01T00:00:00Z'},exam:{freeFrom:'2027-02-01T00:00:00Z'},scenarios:{freeFrom:'2027-02-01T00:00:00Z'},challenges:{freeFrom:'2027-01-29T00:00:00Z'},ships:{freeFrom:'2027-02-01T00:00:00Z'},formulas:{freeFrom:'2027-02-01T00:00:00Z'}};
+export const EARLY_ACCESS={performance:{freeFrom:'2027-02-01T00:00:00Z'},tanks:{freeFrom:'2027-02-01T00:00:00Z'},exam:{freeFrom:'2027-02-01T00:00:00Z'},scenarios:{freeFrom:'2027-02-01T00:00:00Z'},challenges:{freeFrom:'2027-01-29T00:00:00Z'},ships:{freeFrom:'2027-02-01T00:00:00Z'},formulas:{freeFrom:'2027-02-01T00:00:00Z'}};
 const KEY_SHAPE=/^[A-Za-z0-9_-]{8,128}$/;
 
 const enc=new TextEncoder();
