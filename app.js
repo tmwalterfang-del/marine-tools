@@ -8,7 +8,7 @@ const SUPPORT_URL='https://buymeacoffee.com/marinetools';
 const CONTACT_EMAIL='contact@marinetools.app';
 const LINKEDIN_URL='https://www.linkedin.com/company/marinetools';
 const CUSTOM_TOOL_URL='mailto:contact@marinetools.app?subject=Custom%20Marine%20Tools%20request&body=Hi%2C%0A%0AI%20would%20like%20to%20discuss%20a%20custom%20Marine%20Tools%20tool.%0A%0ACompany%20/%20vessel%3A%0AYour%20role%3A%0AArea%3A%0AWhat%20do%20you%20need%20the%20tool%20to%20do%3A%0AHow%20do%20you%20handle%20this%20today%3A%0APreferred%20output%20/%20result%3A%0AShould%20this%20be%20private%20for%20one%20vessel/company%2C%20or%20could%20it%20become%20part%20of%20public%20Marine%20Tools%3F%3A%0AWould%20you%20like%20a%20price%20estimate%3F%3A%0A%0AYou%20can%20attach%20screenshots%2C%20spreadsheets%20or%20example%20calculations%20to%20this%20email.%0A%0ARegards%2C%0A';
-const K={profile:'mt.profile',shipLibrary:'mt-ship-library-v1',presets:'mt-presets-v1',route:'mt.route',theme:'mt.theme',lastAnalysis:'mt.lastAnalysis',settings:'mt.settings',favorites:'mt.favorites',history:'mt.history',recent:'mt.recent',consumption:'mt.consumption',bunkHistory:'mt.bunkHistory',weatherCache:'mt.weatherCache'};
+const K={profile:'mt.profile',shipLibrary:'mt-ship-library-v1',presets:'mt-presets-v1',examHistory:'mt-exam-history-v1',voyageScenarios:'mt-voyage-scenarios-v1',route:'mt.route',theme:'mt.theme',lastAnalysis:'mt.lastAnalysis',settings:'mt.settings',favorites:'mt.favorites',history:'mt.history',recent:'mt.recent',consumption:'mt.consumption',bunkHistory:'mt.bunkHistory',weatherCache:'mt.weatherCache'};
 const SUPPORTER_THEME_KEY='mt-supporter-theme-v1';
 const SUPPORTER_THEMES=[{id:'teak-brass',title:'Teak & brass'},{id:'polar-night',title:'Polar night'},{id:'deep-sea',title:'Deep sea'}];
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -141,7 +141,7 @@ function loadLeaflet(){
 }
 function loadSupportWidget(){if(bmcLoaded||document.querySelector('script[data-name="BMC-Widget"]'))return;bmcLoaded=true;const s=document.createElement('script');s.src='https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js';s.async=true;s.dataset.name='BMC-Widget';s.dataset.cfasync='false';s.dataset.id='marinetools';s.dataset.description='Support Marine Tools on Buy Me a Coffee';s.dataset.message='Enjoying Marine Tools? Support continued development and help keep the tools free.';s.dataset.color='#159fe4';s.dataset.position='Right';s.dataset.x_margin='18';s.dataset.y_margin='18';document.body.appendChild(s)}
 function scheduleIdle(fn,timeout=2500){if('requestIdleCallback'in window)requestIdleCallback(fn,{timeout});else setTimeout(fn,timeout)}
-const PAGE_RENDERERS={'home':renderHome,'challenges':renderChallenges,'ships':renderShips,'formulas':renderFormulas,'live-experimental':renderLiveExperimental,'route-intelligence':renderRouteIntelligence,'navigation':renderNavigation,'weather':renderWeather,'fuel':renderFuel,'vessel-calcs':renderVessel,'voyage-estimate':renderVoyageEstimate,'voyage-planning-lab':renderVoyagePlanningDraft,'engineering':renderEngineering,'electrical':renderElectrical,'quick':renderQuick,'profile':renderProfile,'settings':renderSettings,'survey':renderSurvey,'suggestions':renderSuggestions,'support':renderSupport,'contact':renderContact,'about':renderAbout,'privacy':renderPrivacy};
+const PAGE_RENDERERS={'home':renderHome,'challenges':renderChallenges,'ships':renderShips,'formulas':renderFormulas,'exam':renderExam,'scenarios':renderScenarios,'live-experimental':renderLiveExperimental,'route-intelligence':renderRouteIntelligence,'navigation':renderNavigation,'weather':renderWeather,'fuel':renderFuel,'vessel-calcs':renderVessel,'voyage-estimate':renderVoyageEstimate,'voyage-planning-lab':renderVoyagePlanningDraft,'engineering':renderEngineering,'electrical':renderElectrical,'quick':renderQuick,'profile':renderProfile,'settings':renderSettings,'survey':renderSurvey,'suggestions':renderSuggestions,'support':renderSupport,'contact':renderContact,'about':renderAbout,'privacy':renderPrivacy};
 function ensurePage(id){if(renderedPages.has(id))return;const fn=PAGE_RENDERERS[id];if(fn){fn();mountPresets(id);renderedPages.add(id);syncFavoriteButtons()}}
 function page(id){syncPersistedProfile();ensurePage(id);document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const project=$('.nav-project');if(project&&['survey','suggestions','support','contact','about','privacy'].includes(id))project.open=true;$('#sidebar').classList.remove('open');const mb=$('#mobileMenu');if(mb)mb.setAttribute('aria-expanded','false');if(id==='route-intelligence')loadLeaflet().then(()=>setTimeout(initRouteMap,40)).catch(()=>toast('Map library could not be loaded.'));if(id==='support')loadSupportWidget();if(id==='settings')renderSettings();analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'})}
 window.__marineToolsOpenPage=page;
@@ -809,6 +809,8 @@ function renderHome(){
      <a class="home-reference-card" href="?page=challenges"><span class="home-reference-icon" aria-hidden="true">⚓</span><span><b>Challenges</b><small>Maritime training, one short game at a time.</small><small class="mt-early-badge">Early access</small></span><strong aria-hidden="true">→</strong></a>
      <a class="home-reference-card" href="?page=ships"><span class="home-reference-icon" aria-hidden="true">⚓</span><span><b>Ship library (early access)</b><small>Saved ships and PDF vessel reports</small></span><strong aria-hidden="true">→</strong></a>
      <a class="home-reference-card" href="?page=formulas"><span class="home-reference-icon" aria-hidden="true">∑</span><span><b>Formula sheets</b><small>Choose and print formulas from Marine Tools calculators.</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=exam"><span class="home-reference-icon" aria-hidden="true">✎</span><span><b>Exam training</b><small>Timed practice exams from the practice bank</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=scenarios"><span class="home-reference-icon" aria-hidden="true">⇄</span><span><b>Voyage scenarios</b><small>Compare speeds and legs side by side</small></span><strong aria-hidden="true">→</strong></a>
    </div>
  </section>
 
@@ -1585,7 +1587,7 @@ function saveProfile(){
 }
 
 function localDataStats(){
- const bytes=Object.keys(localStorage).filter(k=>k.startsWith('mt.')||(k===K.shipLibrary||k===K.presets)).reduce((n,k)=>n+(localStorage.getItem(k)?.length||0),0);
+ const bytes=Object.keys(localStorage).filter(k=>k.startsWith('mt.')||(k===K.shipLibrary||k===K.presets||k===K.examHistory||k===K.voyageScenarios)).reduce((n,k)=>n+(localStorage.getItem(k)?.length||0),0);
  return{consumption:consumptionHistory().length,bunkering:bunkeringHistory().length,history:calcHistory().length,favorites:favorites().length,route:state.route.length,weather:Boolean(store.get(K.weatherCache,null)?.forecast?.length),kb:bytes/1024}
 }
 function renderSettings(){
@@ -1614,19 +1616,19 @@ function renderSettings(){
  $('#importData').onclick=()=>$('#importDataFile').click();
  $('#importDataFile').onchange=e=>{const f=e.target.files?.[0];if(f)importDataBackup(f);e.target.value=''};
  $('#clearHistorySet').onclick=()=>{clearHistory();renderSettings()};
- $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')||k==='mt-supporter-v1'||k===SUPPORTER_THEME_KEY||(k===K.shipLibrary||k===K.presets)).forEach(k=>localStorage.removeItem(k));location.reload()}}
+ $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')||k==='mt-supporter-v1'||k===SUPPORTER_THEME_KEY||[K.shipLibrary,K.presets,K.examHistory,K.voyageScenarios].includes(k)).forEach(k=>localStorage.removeItem(k));location.reload()}}
 }
 
 function exportData(){
- const data={format:'Marine Tools local backup',version:APP_VERSION,profile:store.get(K.profile,state.profile),route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1']].map(([n,k])=>[n,store.get(k,null)])),exported:new Date().toISOString()};
+ const data={format:'Marine Tools local backup',version:APP_VERSION,profile:store.get(K.profile,state.profile),route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1'],['examHistory','mt-exam-history-v1'],['voyageScenarios','mt-voyage-scenarios-v1']].map(([n,k])=>[n,store.get(k,null)])),exported:new Date().toISOString()};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`marine-tools-backup-${localDateISO()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Local backup downloaded.')
 }
 /* A workspace backup (schema marine-tools-backup) stores the same localStorage records as JSON strings; restore only the app's own records. */
-const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1','mt-supporter-theme-v1','mt-ship-library-v1','mt-presets-v1'];
+const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1','mt-supporter-theme-v1','mt-ship-library-v1','mt-presets-v1','mt-exam-history-v1','mt-voyage-scenarios-v1'];
 function restoreWorkspaceBackup(data){
  const rows=Object.entries(data.entries).filter(([key])=>APP_BACKUP_KEYS.includes(key));
  // Check every incoming app record, including the entire library, before writing any of them.
- for(const [key,raw] of rows){if(typeof raw!=='string'||raw.length>4e6)throw Error('Invalid backup record.');const value=JSON.parse(raw);if(key===K.shipLibrary)window.MT_WORKSPACE.validateShipLibrary(value);if(key===K.presets)window.MT_WORKSPACE.validatePresets(value);}
+ for(const [key,raw] of rows){if(typeof raw!=='string'||raw.length>4e6)throw Error('Invalid backup record.');const value=JSON.parse(raw);if(key===K.shipLibrary)window.MT_WORKSPACE.validateShipLibrary(value);if(key===K.presets)window.MT_WORKSPACE.validatePresets(value);if(key===K.examHistory)window.MT_WORKSPACE.validateExamHistory(value);if(key===K.voyageScenarios)window.MT_WORKSPACE.validateVoyageScenarios(value);}
  if(!rows.length)return toast('This workspace backup has no app records. Restore it in Workspace → Data & backup.');if(!confirm('Restore the app records from this workspace backup? Existing local values may be replaced. Projects and Education progress are restored in Workspace.'))return;for(const [k,v] of rows)localStorage.setItem(k,v);toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
 }
 async function importDataBackup(file){
@@ -1634,11 +1636,13 @@ async function importDataBackup(file){
   const data=JSON.parse(await file.text());
   if(data&&data.schema==='marine-tools-backup'&&data.entries&&typeof data.entries==='object'&&!Array.isArray(data.entries))return restoreWorkspaceBackup(data);
   if(!data||typeof data!=='object'||(!data.profile&&!data.consumption&&!data.bunkering&&!data.settings))return toast('This does not look like a Marine Tools backup.');
+  if(data.extraLocal?.examHistory!=null)window.MT_WORKSPACE.validateExamHistory(data.extraLocal.examHistory);
+  if(data.extraLocal?.voyageScenarios!=null)window.MT_WORKSPACE.validateVoyageScenarios(data.extraLocal.voyageScenarios);
   if(data.extraLocal?.presets!=null)window.MT_WORKSPACE.validatePresets(data.extraLocal.presets);
   if(data.extraLocal?.shipLibrary!=null)window.MT_WORKSPACE.validateShipLibrary(data.extraLocal.shipLibrary);
   if(!confirm('Restore this Marine Tools backup? Existing local values may be replaced.'))return;
   const mapping=[[K.profile,data.profile],[K.route,data.route],[K.lastAnalysis,data.lastAnalysis],[K.settings,data.settings],[K.theme,data.theme],[K.favorites,data.favorites],[K.recent,data.recent],[K.history,data.history],[K.consumption,data.consumption],[K.bunkHistory,data.bunkering],[K.weatherCache,data.weatherCache]];
-  for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
+  for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1'],['examHistory','mt-exam-history-v1'],['voyageScenarios','mt-voyage-scenarios-v1']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
   toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
  }catch{toast('Could not restore backup JSON.')}
 }
@@ -1659,6 +1663,16 @@ function renderShips(){
 function renderFormulas(){
  if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('formulas');
  $('#formulas').innerHTML=pageTitle('Formula sheets','Choose and print formulas from Marine Tools calculators.')+'<p class="notice">Formula sheets could not load. Check your connection and reload the page.</p>';
+}
+
+function renderExam(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('exam');
+ $('#exam').innerHTML=pageTitle('Exam training','Timed practice exams from the practice bank')+'<p class="notice">Exam training could not load. Check your connection and reload the page.</p>';
+}
+
+function renderScenarios(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('scenarios');
+ $('#scenarios').innerHTML=pageTitle('Voyage scenarios','Compare speeds and legs side by side')+'<p class="notice">Voyage scenarios could not load. Check your connection and reload the page.</p>';
 }
 
 function renderSupport(){
