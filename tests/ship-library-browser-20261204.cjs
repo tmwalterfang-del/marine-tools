@@ -55,7 +55,7 @@ let browser,releaseRequest;
   if(await page.locator('#ships iframe').count())assert.ok(await page.evaluate(()=>{const d=document.querySelector('#ships iframe').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth+1}),'fake bundle fits its narrow frame');
  };
  await page.goto(base+'/');await ready();assert.equal(requests.length,0,'home never fetches private content');assert.equal(await page.locator('#ships > *').count(),0,'lazy mounting');
- assert.equal(await page.locator('#home a[href="?page=ships"]').textContent().then(t=>t.includes('Ship library (early access)')),true);
+ assert.equal(await page.locator('#home .home-reference-card[href="?page=ships"]').textContent().then(t=>t.includes('Ship library (early access)')),true);
  await page.goto(base+'/?page=profile');await ready();assert.equal(await page.locator('#saveProfile').isEnabled(),true,'free profile remains usable');assert.equal(await page.locator('#profile a[href="?page=ships"]').count(),1);
  await page.click('#profile a[href="?page=ships"]');await ready();await settled();
  assert.equal(await page.locator('#ships.active h1').textContent(),'Ship library');assert.equal(await page.locator('[data-ships-teaser]').isVisible(),true);assert.equal(await page.locator('#ships iframe').count(),0);
