@@ -2,8 +2,10 @@
 (() => {
  'use strict';
  // Shared presentation metadata only. The worker remains the authority for content access.
- window.MT_EARLY_PARTS=[{id:'challenges',title:'Challenges',summary:'25 short maritime training games',page:'?page=challenges',freeFrom:'2027-01-29'},{id:'ships',title:'Ship library',summary:'Saved ships and PDF vessel reports',page:'?page=ships',freeFrom:'2027-02-01'},{id:'presets',title:'Saved setups',summary:'Save and reuse calculator inputs',page:'?page=fuel',freeFrom:'2027-02-01'},{id:'formulas',title:'Formula sheets',summary:'Choose and print formulas from Marine Tools calculators.',page:'?page=formulas',freeFrom:'2027-02-01'}];
+ window.MT_EARLY_PARTS=[{id:'challenges',title:'Challenges',summary:'25 short maritime training games',page:'?page=challenges',freeFrom:'2027-01-29'},{id:'ships',title:'Ship library',summary:'Saved ships and PDF vessel reports',page:'?page=ships',freeFrom:'2027-02-01'},{id:'presets',title:'Saved setups',summary:'Save and reuse calculator inputs',page:'?page=fuel',freeFrom:'2027-02-01'},{id:'formulas',title:'Formula sheets',summary:'Choose and print formulas from Marine Tools calculators.',page:'?page=formulas',freeFrom:'2027-02-01'},{"id":"exam","title":"Exam training","summary":"Timed practice exams from the practice bank","page":"?page=exam","freeFrom":"2027-02-01T00:00:00Z"},{"id":"scenarios","title":"Voyage scenarios","summary":"Compare speeds and legs side by side","page":"?page=scenarios","freeFrom":"2027-02-01T00:00:00Z"}];
  const COPY={
+"exam":{"intro":"Timed practice exams from the practice bank","heading":"Practise for your next exam.","description":"Choose topics, train against the clock or rehearse an oral exam.","detail":"Review explanations, find weak areas and keep your exam history in this browser.","features":["Timed and untimed exams","Oral exam practice","Results and weak areas"],"loading":"Loading Exam training…","offline":"You are offline. Connect to the internet to load Exam training.","unavailable":"Exam training is not available yet. Please try again later.","failed":"Exam training could not be loaded. Check your connection and try again.","frameTitle":"Exam training","supporter":"Early access for supporters.","free":"Exam training is now free for everyone."},
+"scenarios":{"intro":"Compare speeds and legs side by side","heading":"Compare your voyage options.","description":"Compare two to four scenarios with multiple legs, fuel use, arrival times and costs.","detail":"Use fixed consumption or your saved measured curve, then save or print the comparison.","features":["Multiple voyage legs","Saved consumption curve","Side-by-side comparison"],"loading":"Loading Voyage scenarios…","offline":"You are offline. Connect to the internet to load Voyage scenarios.","unavailable":"Voyage scenarios is not available yet. Please try again later.","failed":"Voyage scenarios could not be loaded. Check your connection and try again.","frameTitle":"Voyage scenarios","supporter":"Early access for supporters.","free":"Voyage scenarios is now free for everyone."},
   challenges:{intro:'Maritime training, one short game at a time.',heading:'25 short, realistic maritime training games.',description:'Practise cargo stability, port approach with tide and squat, COLREG traffic, engine-room watch, mooring, boiler, SAR, radar and more.',detail:'Build skills at your own pace with levels, stars and a campaign.',features:['Levels','Stars','Campaign'],loading:'Loading Challenges…',offline:'You are offline. Connect to the internet to load Challenges.',unavailable:'Challenges is not available yet. Please try again later.',failed:'Challenges could not be loaded. Check your connection and try again.',frameTitle:'Challenges maritime training games',supporter:'Early access for supporters. The games currently use Norwegian.',free:'Challenges is now free for everyone. The games currently use Norwegian.'},
   ships:{intro:'Saved ships and PDF vessel reports',heading:'Keep your ships together.',description:'Save vessel profiles, switch the active ship and print a vessel report as PDF.',detail:'Your library stays in this browser. Export a JSON copy to keep a backup.',features:['Saved ships','Active vessel profile','PDF vessel reports'],loading:'Loading Ship library…',offline:'You are offline. Connect to the internet to load Ship library.',unavailable:'Ship library is not available yet. Please try again later.',failed:'Ship library could not be loaded. Check your connection and try again.',frameTitle:'Ship library and vessel reports',supporter:'Early access for supporters.',free:'Ship library is now free for everyone.'},
   formulas:{intro:'Choose and print formulas from Marine Tools calculators.',heading:'Your formulas, on one sheet.',description:'Pick navigation, stability, fuel and voyage, engineering or electrical formulas and print a compact reference sheet.',detail:'Each formula includes symbols, units, limitations and a source reference.',features:['Choose formulas','Named sources','Print / save as PDF'],loading:'Loading Formula sheets…',offline:'You are offline. Connect to the internet to load Formula sheets.',unavailable:'Formula sheets is not available yet. Please try again later.',failed:'Formula sheets could not be loaded. Check your connection and try again.',frameTitle:'Formula sheets',supporter:'Early access for supporters.',free:'Formula sheets is now free for everyone.'}
@@ -16,16 +18,16 @@
   .mt-early-badge{display:inline-block!important;width:fit-content;padding:4px 8px;border:1px solid #35708a;border-radius:999px;color:#b2e4ef!important;font-size:11px!important;line-height:1.4;letter-spacing:.02em}
   .mt-challenges-nav{white-space:normal}.mt-challenges-nav .nav-exp-copy{min-width:0;overflow-wrap:anywhere}
   .mt-challenges-nav .nav-exp-copy>span{width:auto;text-align:left;font:inherit}
-  :is(#challenges,#ships,#formulas){min-width:0;overflow-wrap:anywhere}
-  :is(#challenges,#ships,#formulas) .mt-challenges-teaser{padding:clamp(16px,4vw,36px);background:linear-gradient(135deg,#10344a,#091e2c);border-color:#29546b;max-width:900px;box-sizing:border-box}
-  :is(#challenges,#ships,#formulas) h2{font-size:clamp(20px,4vw,30px);line-height:1.25;margin:16px 0}
-  :is(#challenges,#ships,#formulas) p{line-height:1.65;max-width:70ch}
-  :is(#challenges,#ships,#formulas) .mt-challenges-features{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:24px 0}
-  :is(#challenges,#ships,#formulas) .mt-challenges-features li{border:1px solid #356079;border-radius:8px;padding:8px 14px;color:#c5e6f0}
-  :is(#challenges,#ships,#formulas) .mt-challenges-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:20px}
-  :is(#challenges,#ships,#formulas) .btn{max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:center}
-  :is(#challenges,#ships,#formulas) iframe{display:block;width:100%;max-width:100%;height:85vh;min-height:640px;box-sizing:border-box;border:1px solid #29546b;border-radius:12px;background:#091e2c}
-  :is(#challenges,#ships,#formulas) [hidden]{display:none!important}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios){min-width:0;overflow-wrap:anywhere}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios) .mt-challenges-teaser{padding:clamp(16px,4vw,36px);background:linear-gradient(135deg,#10344a,#091e2c);border-color:#29546b;max-width:900px;box-sizing:border-box}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios) h2{font-size:clamp(20px,4vw,30px);line-height:1.25;margin:16px 0}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios) p{line-height:1.65;max-width:70ch}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios) .mt-challenges-features{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:24px 0}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios) .mt-challenges-features li{border:1px solid #356079;border-radius:8px;padding:8px 14px;color:#c5e6f0}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios) .mt-challenges-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:20px}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios) .btn{max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:center}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios) iframe{display:block;width:100%;max-width:100%;height:85vh;min-height:640px;box-sizing:border-box;border:1px solid #29546b;border-radius:12px;background:#091e2c}
+  :is(#challenges,#ships,#formulas,#exam,#scenarios) [hidden]{display:none!important}
  `;
  document.head.append(style);
 
@@ -64,7 +66,7 @@
    // Also check without a pass: the server supplies freeFrom and opens access after eight weeks.
    // No URL tokens, cookies, Cache Storage, localStorage or offline copy of the HTML response.
    // The language module may not be ready on first load, so fall back to its stored choice (mt.locale.v1).
-   let stored='en';try{stored=JSON.parse(localStorage.getItem('mt.locale.v1')||'"en"')}catch{}
+   let stored='en';try{const raw=localStorage.getItem('mt.locale.v1');try{stored=JSON.parse(raw||'"en"')}catch{stored=raw}}catch{}
    // MT_I18N.locale reads 'en' until the module has initialised, so either source saying 'nb' wins.
    const lang=(window.MT_I18N?.locale==='nb'||stored==='nb')?'nb':'en';
    const response=await fetch(CONTENT_URL+'?lang='+lang,{

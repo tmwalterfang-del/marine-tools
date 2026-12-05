@@ -34,7 +34,54 @@ const tasks={
 };
 function calculateTask(task,inputs){const definition=tasks[task];if(!definition)throw Error('Choose a supported calculation.');const values={},provenance=[];for(const[key,label,unit]of definition.fields){const input=inputs[key];if(!input||!Number.isFinite(input.value)||input.value<0)throw Error('Enter a nonnegative '+label.toLowerCase()+'.');values[key]=convert(input.value,input.unit,unit);provenance.push({key,label,value:values[key],unit,source:input.source?clean(input.source):null,enteredValue:input.value,enteredUnit:input.unit});}const value=definition.compute(values);if(!Number.isFinite(value))throw Error('This calculation has no finite result.');return {task,title:definition.name,formula:definition.formula,value,unit:definition.unit,inputs:provenance};}
 // Validate the saved library without reshaping it; backup round trips preserve every field.
-const SHIP_LIBRARY_KEY='mt-ship-library-v1',PRESETS_KEY='mt-presets-v1';
+const SHIP_LIBRARY_KEY='mt-ship-library-v1',PRESETS_KEY='mt-presets-v1',EXAM_KEY='mt-exam-history-v1',SCENARIOS_KEY='mt-voyage-scenarios-v1',CURVE_KEY='mt.voyageConsumptionCurve.v1';
+function validateExamHistory(value){
+ const invalid=()=>{throw Error('Invalid exam history backup. No records were changed.');};
+ const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),date=v=>typeof v==='string'&&Number.isFinite(Date.parse(v)),safe=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(v);
+ clean(value);
+ if(!object(value)||value.v!==1||!Array.isArray(value.exams)||value.exams.length>50||JSON.stringify(value).length>MAX_BYTES)invalid();
+ const ids=new Set();
+ for(const e of value.exams){
+  if(!object(e)||!safe(e.id)||ids.has(e.id)||!date(e.started)||!date(e.finished)||Date.parse(e.finished)<Date.parse(e.started)||!['written','oral'].includes(e.mode)||typeof e.timed!=='boolean'||!Number.isFinite(e.limitSeconds)||e.limitSeconds<0||!Number.isFinite(e.durationSeconds)||e.durationSeconds<0||!Array.isArray(e.items)||![10,20,40].includes(e.items.length)||!Number.isFinite(e.score))invalid();
+  if((e.timed&&(e.limitSeconds<=0||e.limitSeconds>86400||e.durationSeconds>e.limitSeconds))||(!e.timed&&e.limitSeconds!==0))invalid();
+  ids.add(e.id);const questions=new Set();let score=0;
+  for(const q of e.items){
+   if(!object(q)||!safe(q.questionId)||questions.has(q.questionId)||!Number.isInteger(q.chapter)||q.chapter<1||q.chapter>16||typeof q.topic!=='string'||q.topic.length>200||typeof q.raw!=='string'||q.raw.length>100||typeof q.correct!=='boolean'||![0,.5,1].includes(q.points))invalid();
+   if(e.mode==='written'?(q.rating!==null||q.points!==(q.correct?1:0)):(!['knew','partly','did-not',null].includes(q.rating)||q.points!==({knew:1,partly:.5,'did-not':0}[q.rating]??0)||q.correct!==(q.rating==='knew')))invalid();
+   questions.add(q.questionId);score+=q.points;
+  }
+  if(e.score!==score)invalid();
+ }
+ return value;
+}
+function validateVoyageScenarios(value){
+ const invalid=()=>{throw Error('Invalid voyage scenarios backup. No records were changed.');};
+ const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),string=(v,n=100)=>typeof v==='string'&&v.length<=n;
+ clean(value);
+ if(!object(value)||value.v!==1||!Array.isArray(value.sets)||value.sets.length>50||JSON.stringify(value).length>MAX_BYTES)invalid();
+ const ids=new Set();
+ for(const set of value.sets){
+  if(!object(set)||!string(set.id)||!/^[a-zA-Z0-9_-]{1,100}$/.test(set.id)||ids.has(set.id)||!string(set.name,200)||!set.name.trim()||!string(set.updated)||!Number.isFinite(Date.parse(set.updated))||!string(set.departure)||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(set.departure)||!Number.isFinite(Date.parse(set.departure+'Z'))||!Array.isArray(set.scenarios)||set.scenarios.length<2||set.scenarios.length>4)invalid();
+  if(new Date(set.departure+'Z').toISOString().slice(0,16)!==set.departure)invalid();
+  ids.add(set.id);
+  for(const s of set.scenarios){
+   if(!object(s)||!string(s.name,200)||!s.name.trim()||!['fixed','curve'].includes(s.basis)||!['m3','t'].includes(s.unit)||(s.basis==='curve'&&s.unit!=='m3')||!string(s.price)||!string(s.rob)||!Array.isArray(s.legs)||s.legs.length<1||s.legs.length>50)invalid();
+   for(const leg of s.legs)if(!object(leg)||!['distance','speed','port','rate'].every(k=>string(leg[k])))invalid();
+  }
+ }
+ return value;
+}
+// voyage-planning-draft-v1.js saveCurve writes sorted numeric measurements.
+function validateConsumptionCurve(value){
+ const invalid=()=>{throw Error('Invalid consumption curve backup. No records were changed.');};
+ clean(value);
+ if(!Array.isArray(value)||value.length<2||JSON.stringify(value).length>MAX_BYTES)invalid();
+ for(let i=0;i<value.length;i++){
+  const p=value[i];
+  if(!p||typeof p!=='object'||Array.isArray(p)||!Number.isFinite(p.speed)||p.speed<=0||p.speed>40||!Number.isFinite(p.fuelDay)||p.fuelDay<0||(i>0&&p.speed-value[i-1].speed<=.0001))invalid();
+ }
+ return value;
+}
 function validatePresets(value){
  const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),safe=k=>/^[a-zA-Z0-9_-]{1,200}$/.test(k)&&!['__proto__','constructor','prototype'].includes(k);
  const invalid=()=>{throw Error('Invalid saved setups backup. No records were changed.');};
@@ -63,11 +110,11 @@ function validateShipLibrary(value){
  }
  return value;
 }
-const groups={workspace:{title:'Projects, workbook and vessel library',test:k=>k===KEY||k===SHIP_LIBRARY_KEY||k===PRESETS_KEY},profile:{title:'Active vessel profile',test:k=>['mt.profile','mt.profile.v2'].includes(k)},learning:{title:'Education progress, tests and model drafts',test:k=>/^mt-student-|^mt\.study\.(?:draft|analysis)\.v1:|^mt\.learning\.next\.v1$/.test(k)},history:{title:'Routes and calculation histories',test:k=>['mt.history','mt.route','mt.bunkHistory','mt.energyLog.v1','mt.consumption'].includes(k)},preferences:{title:'Display settings and favourites',test:k=>['mt.theme','mt.settings','mt.favorites','mt.recent','mt.locale.v1'].includes(k)}};
+const groups={workspace:{title:'Projects, workbook and vessel library',test:k=>k===KEY||k===SHIP_LIBRARY_KEY||k===PRESETS_KEY||k===SCENARIOS_KEY||k===CURVE_KEY},profile:{title:'Active vessel profile',test:k=>['mt.profile','mt.profile.v2'].includes(k)},learning:{title:'Education progress, tests and model drafts',test:k=>/^mt-student-|^mt\.study\.(?:draft|analysis)\.v1:|^mt\.learning\.next\.v1$/.test(k)},history:{title:'Routes and calculation histories',test:k=>[EXAM_KEY,'mt.history','mt.route','mt.bunkHistory','mt.energyLog.v1','mt.consumption'].includes(k)},preferences:{title:'Display settings and favourites',test:k=>['mt.theme','mt.settings','mt.favorites','mt.recent','mt.locale.v1'].includes(k)}};
 function allowed(key){return Object.values(groups).some(g=>g.test(key));}
 function backup(storage,selected=Object.keys(groups)){const entries={};for(let i=0;i<storage.length;i++){const key=storage.key(i);if(selected.some(g=>groups[g]?.test(key))){const value=storage.getItem(key);if(value!==null)entries[key]=value;}}return {schema:'marine-tools-backup',version:1,createdAt:new Date().toISOString(),groups:[...selected],entries};}
-function validateBackup(value){const b=clean(value);if(b.schema!=='marine-tools-backup'||b.version!==1||!b.entries||Array.isArray(b.entries)||Object.keys(b.entries).length>1000||JSON.stringify(b).length>10e6)throw Error('Choose a valid version 1 backup under 10 MB.');for(const[key,value]of Object.entries(b.entries)){if(!allowed(key)||typeof value!=='string'||value.length>4e6)throw Error('Unsupported backup record: '+key);let parsed;try{parsed=JSON.parse(value);}catch{throw Error('Backup record is not valid JSON: '+key);}clean(parsed);if(key===KEY)validateState(parsed);if(key===SHIP_LIBRARY_KEY)validateShipLibrary(parsed);if(key===PRESETS_KEY)validatePresets(parsed);}return b;}
+function validateBackup(value){const b=clean(value);if(b.schema!=='marine-tools-backup'||b.version!==1||!b.entries||Array.isArray(b.entries)||Object.keys(b.entries).length>1000||JSON.stringify(b).length>10e6)throw Error('Choose a valid version 1 backup under 10 MB.');for(const[key,value]of Object.entries(b.entries)){if(!allowed(key)||typeof value!=='string'||value.length>4e6)throw Error('Unsupported backup record: '+key);let parsed;try{parsed=JSON.parse(value);}catch{throw Error('Backup record is not valid JSON: '+key);}clean(parsed);if(key===KEY)validateState(parsed);if(key===SHIP_LIBRARY_KEY)validateShipLibrary(parsed);if(key===PRESETS_KEY)validatePresets(parsed);if(key===EXAM_KEY)validateExamHistory(parsed);if(key===SCENARIOS_KEY)validateVoyageScenarios(parsed);if(key===CURVE_KEY)validateConsumptionCurve(parsed);}return b;}
 function restore(storage,value,selected=Object.keys(groups)){const b=validateBackup(value),entries=Object.entries(b.entries).filter(([k])=>selected.some(g=>groups[g]?.test(k))),before=entries.map(([k])=>[k,storage.getItem(k)]);let written=[];try{for(const[k,v]of entries){storage.setItem(k,v);written.push(k);}}catch(error){for(const key of written)try{storage.removeItem(key);}catch{}for(const[k,v]of before)try{if(v===null)storage.removeItem(k);else storage.setItem(k,v);}catch{throw Error('Restore failed and recovery needs the previous backup file.');}throw Error('Restore failed; previous records were restored.');}return entries.length;}
-function fromAppBackup(value){if(!value||typeof value!=='object'||value.schema||value.format!=='Marine Tools local backup')return value;const x=value.extraLocal&&typeof value.extraLocal==='object'?value.extraLocal:{},entries={};for(const[k,v]of [['mt.profile',value.profile],['mt.profile.v2',x.profileV2],[SHIP_LIBRARY_KEY,x.shipLibrary],[PRESETS_KEY,x.presets],['mt.route',value.route],['mt.history',value.history],['mt.consumption',value.consumption],['mt.bunkHistory',value.bunkering],['mt.energyLog.v1',x.energyLog],['mt.settings',value.settings],['mt.theme',value.theme],['mt.favorites',value.favorites],['mt.recent',value.recent]])if(v!==undefined&&v!==null&&allowed(k))entries[k]=JSON.stringify(v);return {schema:'marine-tools-backup',version:1,created:typeof value.exported==='string'?value.exported:new Date().toISOString(),entries};}
-root.MT_WORKSPACE={key:KEY,create,clean,validateState,validateShipLibrary,validatePresets,units,convert,parseNumber,parseCSV,tasks,calculateTask,groups,allowed,backup,validateBackup,restore,fromAppBackup};
+function fromAppBackup(value){if(!value||typeof value!=='object'||value.schema||value.format!=='Marine Tools local backup')return value;const x=value.extraLocal&&typeof value.extraLocal==='object'?value.extraLocal:{},entries={};for(const[k,v]of [['mt.profile',value.profile],['mt.profile.v2',x.profileV2],[SHIP_LIBRARY_KEY,x.shipLibrary],[PRESETS_KEY,x.presets],[EXAM_KEY,x.examHistory],[SCENARIOS_KEY,x.voyageScenarios],[CURVE_KEY,x.consumptionCurve],['mt.route',value.route],['mt.history',value.history],['mt.consumption',value.consumption],['mt.bunkHistory',value.bunkering],['mt.energyLog.v1',x.energyLog],['mt.settings',value.settings],['mt.theme',value.theme],['mt.favorites',value.favorites],['mt.recent',value.recent]])if(v!==undefined&&v!==null&&allowed(k))entries[k]=JSON.stringify(v);return {schema:'marine-tools-backup',version:1,created:typeof value.exported==='string'?value.exported:new Date().toISOString(),entries};}
+root.MT_WORKSPACE={key:KEY,create,clean,validateState,validateShipLibrary,validatePresets,validateExamHistory,validateVoyageScenarios,validateConsumptionCurve,units,convert,parseNumber,parseCSV,tasks,calculateTask,groups,allowed,backup,validateBackup,restore,fromAppBackup};
 })(typeof window==='undefined'?globalThis:window);

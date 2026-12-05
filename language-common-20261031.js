@@ -8,3 +8,7 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{"Usage analytics":"Bru
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid ship library backup. No records were changed.':'Ugyldig sikkerhetskopi av skipsbiblioteket. Ingen oppføringer ble endret.'});
 
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid saved setups backup. No records were changed.':'Ugyldig sikkerhetskopi av lagrede oppsett. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid exam history backup. No records were changed.':'Ugyldig sikkerhetskopi av eksamenshistorikken. Ingen oppføringer ble endret.','Invalid voyage scenarios backup. No records were changed.':'Ugyldig sikkerhetskopi av reisescenarioene. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid consumption curve backup. No records were changed.':'Ugyldig sikkerhetskopi av forbrukskurven. Ingen oppføringer ble endret.'});
