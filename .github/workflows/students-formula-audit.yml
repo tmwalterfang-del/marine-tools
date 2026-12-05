@@ -42,6 +42,7 @@ on:
       - 'tests/tanks-browser-20261205.cjs'
       - 'tests/performance-browser-20261205.cjs'
       - 'tests/faults-browser-20261205.cjs'
+      - 'tests/systems-browser-20261205.cjs'
       - 'scripts/build-supporter-bundle.mjs'
       - 'tests/supporter-browser-20261204.cjs'
       - 'tests/supporter-premium-browser-20261204.cjs'
@@ -259,6 +260,7 @@ jobs:
           node tests/main-tanks-backup-20261205.cjs
           node tests/main-performance-backup-20261205.cjs
           node tests/main-faults-backup-20261205.cjs
+          node tests/main-systems-backup-20261205.cjs
           node tests/main-calculator-reference-20261117.cjs
           node tests/main-stability-reference-20261128.cjs
           node tests/main-new-calculators-reference-20261129.cjs
@@ -387,6 +389,7 @@ jobs:
           node tests/tanks-browser-20261205.cjs ${{ matrix.browser }}
           node tests/performance-browser-20261205.cjs ${{ matrix.browser }}
           node tests/faults-browser-20261205.cjs ${{ matrix.browser }}
+          node tests/systems-browser-20261205.cjs ${{ matrix.browser }}
           node tests/main-numeric-input-browser-20261031.cjs ${{ matrix.browser }}
           node tests/main-calculator-validation-browser-20261117.cjs ${{ matrix.browser }}
           node tests/main-calculator-working-browser-20261117.cjs ${{ matrix.browser }}
