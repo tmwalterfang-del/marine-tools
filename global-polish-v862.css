@@ -553,3 +553,42 @@ label{line-height:1.35}
 .calc-visual .v-hullblock{fill:rgba(143,179,200,.5);stroke:#dbe9f2;stroke-width:1.5}.calc-visual .v-squat{fill:rgba(224,86,75,.45)}
 .calc-visual .v-ukc{stroke-width:3}.calc-visual .v-ukc.v-ok{stroke:#5fd38d}.calc-visual .v-ukc.v-alert{stroke:#ff8a80}
 @media print{.calc-visual{border-color:#999;background:none;color:#000}.calc-visual figcaption{color:#000}}
+
+/* Shared discovery and local home shortcuts; content wraps in both languages at 320 px. */
+.searchbox{min-width:0}.searchbox input{min-width:0}
+.home-tool-results,.search-results{max-height:min(65vh,520px);overflow-y:auto;overscroll-behavior:contain}
+.home-tool-results{color:#173244}
+.search-group-title{padding:8px 10px 4px;font-size:12px;font-weight:700;color:inherit}
+.home-tool-results [role="option"],.search-results [role="option"]{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:center;width:100%;box-sizing:border-box;text-align:left;padding:10px;border-radius:7px;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.home-tool-results [role="option"]{color:#173244}
+.home-tool-results [role="option"] .home-search-copy{color:#173244;font-size:13px}
+.home-tool-results [role="option"] small{color:#425866}
+.search-results [role="option"]{color:#d9eaf4}
+.home-tool-results [role="option"] b,.search-results [role="option"] b{font-size:13px}
+.home-tool-results [role="option"][aria-selected="true"]{background:#dfeef6;outline:2px solid #168fcf;outline-offset:-2px}
+.search-results [role="option"][aria-selected="true"]{background:#103650;outline:2px solid #4fc3f7;outline-offset:-2px}
+[data-theme="bridge"] [role="listbox"] [role="option"]{color:#f1dcc0}
+[data-theme="bridge"] .home-tool-results,[data-theme="bridge"] .home-tool-results [role="option"] .home-search-copy{color:#f1dcc0}
+[data-theme="bridge"] .home-tool-results [role="option"] small{color:#c4b39a}
+[data-theme="bridge"] [role="listbox"] [role="option"][aria-selected="true"]{background:#302311;outline-color:#d9a54a}
+.tool-next-steps>a{min-height:36px;padding:6px 12px;box-sizing:border-box;display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;color:#d9ecf6;background:#0b2638;border:1px solid #2f6a8a;border-radius:16px;text-decoration:none}
+.tool-next-steps>a:hover,.tool-next-steps>a:focus-visible{border-color:#4fc3f7;background:#103650}
+.tool-next-steps>a,.tool-next-link{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+[data-theme="bridge"] .tool-next-steps>a{background:#161008;border-color:#77542e;color:#f1dcc0}
+.home-shortcuts{margin-bottom:16px;padding:16px;border:1px solid var(--line,#23506a);border-radius:12px;background:var(--panel,#092536);min-width:0;overflow-wrap:anywhere}
+.home-shortcuts-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.home-shortcuts h2{margin:0;font-size:20px}.home-shortcuts h3{font-size:15px;margin:10px 0}
+.home-shortcuts-vessel{font-size:13px}.home-shortcuts a{color:var(--accent,#6cc4f0)}
+.home-shortcuts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.home-shortcut-list{padding:0;margin:0;list-style:none;display:grid;gap:8px}
+.home-shortcut-list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.home-shortcut-list .tool-link{flex:1 1 180px;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.home-shortcut-controls{display:flex;flex-wrap:wrap;gap:4px}
+.home-shortcuts .btn{min-height:36px;white-space:normal;overflow-wrap:anywhere}
+.home-pin-picker{display:grid;gap:4px;margin:12px 0 6px;font-size:13px}
+.home-pin-picker select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.home-shortcuts :focus-visible{outline:2px solid var(--accent,#6cc4f0);outline-offset:2px}
+.home-shortcuts .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap}
+.search-formula-reference dd{margin:4px 0 12px;overflow-wrap:anywhere}
+@media(max-width:600px){.home-shortcuts{padding:12px}.home-shortcuts-grid{grid-template-columns:minmax(0,1fr)}.home-shortcut-controls{width:100%}.home-shortcuts .btn{min-height:44px}.tool-next-steps>a,.tool-next-link{border-radius:12px}}
+@media print{.home-shortcuts{display:none}}

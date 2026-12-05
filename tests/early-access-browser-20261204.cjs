@@ -91,7 +91,8 @@ let browser,releaseRequest;
  assert.equal(requests.length,0,'home does not download supporter content');
  assert.equal(await page.locator('#challenges > *').count(),0,'Challenges mounts lazily');
  assert.equal(await page.locator('#home a[href="?page=challenges"] .mt-early-badge').textContent(),'Early access');
- await page.click('#home a[href="?page=challenges"]');await ready();await settled();
+ // WebKit can miss a pointer click on this card far down the longer home page; scroll it into view first.
+ await page.locator('#home a[href="?page=challenges"]').scrollIntoViewIfNeeded();await page.waitForTimeout(200);await page.click('#home a[href="?page=challenges"]');await ready();await settled();
  assert.equal(await page.locator('#challenges.active h1').textContent(),'Challenges');
  assert.equal(await page.locator('[data-challenges-teaser]').isVisible(),true);
  assert.equal(await page.locator('#challenges iframe').count(),0);
