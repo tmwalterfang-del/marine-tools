@@ -50,10 +50,10 @@ function validatePerformanceLab(value){
  }
  for(const r of value.readings){
   if(!object(r)||!safe(r.id)||ids.has(r.id)||!engines.has(r.engineId)||!string(r.date)||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date||!['percent','kw'].includes(r.loadMode)||!['t','m3'].includes(r.unit)||!['load','hours','fuel','density','generatorCapacity','generatorKw','powerFactor','voltage','current'].every(k=>string(r[k])))invalid();
-  ids.add(r.id);const e=engines.get(r.engineId),mcr=number(e.mcr),load=number(r.load),hours=number(r.hours),fuel=number(r.fuel),kw=r.loadMode==='percent'?mcr*load/100:load,loadPercent=r.loadMode==='percent'?load:kw/mcr*100;
-  if(load<=0||loadPercent>100||hours<=0||fuel<0||kw<=0)invalid();
+  ids.add(r.id);const e=engines.get(r.engineId),mcr=number(Object.hasOwn(r,'mcr')?r.mcr:e.mcr),lcv=number(Object.hasOwn(r,'lcv')?r.lcv:e.lcv),load=number(r.load),hours=number(r.hours),fuel=number(r.fuel),kw=r.loadMode==='percent'?mcr*load/100:load,loadPercent=r.loadMode==='percent'?load:kw/mcr*100;
+  if(mcr<=0||lcv<=0||load<=0||loadPercent>100||hours<=0||fuel<0||kw<=0)invalid();
   if((r.density.trim()&&number(r.density)<=0)||(r.unit==='m3'&&!r.density.trim()))invalid();
-  const mass=r.unit==='t'?fuel*1e6:fuel*number(r.density)*1000,energy=kw*hours,sfoc=mass/energy,corrected=sfoc*number(e.lcv)/42.7;
+  const mass=r.unit==='t'?fuel*1e6:fuel*number(r.density)*1000,energy=kw*hours,sfoc=mass/energy,corrected=sfoc*lcv/42.7;
   if(![mass,energy,sfoc,corrected].every(Number.isFinite)||energy<=0)invalid();
   if(e.curve.length&&loadPercent>=number(e.curve[0].load)&&loadPercent<=number(e.curve.at(-1).load)){
    let i=1;while(i<e.curve.length-1&&loadPercent>number(e.curve[i].load))i++;
