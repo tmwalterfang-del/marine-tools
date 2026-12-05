@@ -2446,6 +2446,8 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
   "Enter a setup name.": "Skriv et navn på oppsettet.",
   "Formula sheets": "Formelark",
   "Open Formula sheets": "Åpne formelark",
+  "Open Exam training": "Åpne eksamenstrening",
+  "Open Voyage scenarios": "Åpne reisescenarioer",
   "Choose and print formulas from Marine Tools calculators.": "Velg og skriv ut formler fra kalkulatorene i Marine Tools.",
   "Your formulas, on one sheet.": "Dine formler, på ett ark.",
   "Pick navigation, stability, fuel and voyage, engineering or electrical formulas and print a compact reference sheet.": "Velg formler for navigasjon, stabilitet, drivstoff og reise, maskinteknikk eller elektro, og skriv ut et kompakt formelark.",

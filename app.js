@@ -1624,11 +1624,11 @@ function exportData(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`marine-tools-backup-${localDateISO()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Local backup downloaded.')
 }
 /* A workspace backup (schema marine-tools-backup) stores the same localStorage records as JSON strings; restore only the app's own records. */
-const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1','mt-supporter-theme-v1','mt-ship-library-v1','mt-presets-v1','mt-exam-history-v1','mt-voyage-scenarios-v1'];
+const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1','mt-supporter-theme-v1','mt-ship-library-v1','mt-presets-v1','mt-exam-history-v1','mt-voyage-scenarios-v1','mt.voyageConsumptionCurve.v1'];
 function restoreWorkspaceBackup(data){
  const rows=Object.entries(data.entries).filter(([key])=>APP_BACKUP_KEYS.includes(key));
  // Check every incoming app record, including the entire library, before writing any of them.
- for(const [key,raw] of rows){if(typeof raw!=='string'||raw.length>4e6)throw Error('Invalid backup record.');const value=JSON.parse(raw);if(key===K.shipLibrary)window.MT_WORKSPACE.validateShipLibrary(value);if(key===K.presets)window.MT_WORKSPACE.validatePresets(value);if(key===K.examHistory)window.MT_WORKSPACE.validateExamHistory(value);if(key===K.voyageScenarios)window.MT_WORKSPACE.validateVoyageScenarios(value);}
+ for(const [key,raw] of rows){if(typeof raw!=='string'||raw.length>4e6)throw Error('Invalid backup record.');const value=JSON.parse(raw);if(key===K.shipLibrary)window.MT_WORKSPACE.validateShipLibrary(value);if(key===K.presets)window.MT_WORKSPACE.validatePresets(value);if(key===K.examHistory)window.MT_WORKSPACE.validateExamHistory(value);if(key===K.voyageScenarios)window.MT_WORKSPACE.validateVoyageScenarios(value);if(key==='mt.voyageConsumptionCurve.v1')window.MT_WORKSPACE.validateConsumptionCurve(value);}
  if(!rows.length)return toast('This workspace backup has no app records. Restore it in Workspace → Data & backup.');if(!confirm('Restore the app records from this workspace backup? Existing local values may be replaced. Projects and Education progress are restored in Workspace.'))return;for(const [k,v] of rows)localStorage.setItem(k,v);toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
 }
 async function importDataBackup(file){
@@ -1638,6 +1638,7 @@ async function importDataBackup(file){
   if(!data||typeof data!=='object'||(!data.profile&&!data.consumption&&!data.bunkering&&!data.settings))return toast('This does not look like a Marine Tools backup.');
   if(data.extraLocal?.examHistory!=null)window.MT_WORKSPACE.validateExamHistory(data.extraLocal.examHistory);
   if(data.extraLocal?.voyageScenarios!=null)window.MT_WORKSPACE.validateVoyageScenarios(data.extraLocal.voyageScenarios);
+  if(data.extraLocal?.consumptionCurve!=null)window.MT_WORKSPACE.validateConsumptionCurve(data.extraLocal.consumptionCurve);
   if(data.extraLocal?.presets!=null)window.MT_WORKSPACE.validatePresets(data.extraLocal.presets);
   if(data.extraLocal?.shipLibrary!=null)window.MT_WORKSPACE.validateShipLibrary(data.extraLocal.shipLibrary);
   if(!confirm('Restore this Marine Tools backup? Existing local values may be replaced.'))return;
