@@ -2493,3 +2493,21 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
   "Saved consumption curve": "Lagret forbrukskurve",
   "Side-by-side comparison": "Sammenligning side om side"
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+  "Tank and loading sandbox": "Tank- og lastesandkasse",
+  "Open Tank sandbox": "Åpne tanksandkassen",
+  "Plan tank contents and transfers": "Planlegg tankinnhold og overføringer",
+  "Explore your tank plan.": "Utforsk tankplanen din.",
+  "Define tanks, interpolate soundings and preview transfers with fill and product warnings.": "Definer tanker, interpoler peilinger og forhåndsvis overføringer med varsler om fylling og produkter.",
+  "Save sandbox sets in this browser and include them in your local backups. Planning aid, not an approved loading computer; not for stability.": "Lagre sandkassesett i denne nettleseren og ta dem med i lokale sikkerhetskopier. Planleggingshjelp, ikke en godkjent lastecomputer; ikke for stabilitetsberegninger.",
+  "Tank contents and ROB": "Tankinnhold og restbeholdning",
+  "Transfer previews": "Forhåndsvisning av overføringer",
+  "Saved sandbox sets": "Lagrede sandkassesett",
+  "Loading Tank sandbox…": "Laster tanksandkassen …",
+  "You are offline. Connect to the internet to load Tank sandbox.": "Du er frakoblet. Koble til internett for å laste tanksandkassen.",
+  "Tank sandbox is not available yet. Please try again later.": "Tanksandkassen er ikke tilgjengelig ennå. Prøv igjen senere.",
+  "Tank sandbox could not be loaded. Check your connection and try again.": "Tanksandkassen kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+  "Tank sandbox is now free for everyone.": "Tanksandkassen er nå gratis for alle.",
+  "Tank sandbox could not load. Check your connection and reload the page.": "Tanksandkassen kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
+});

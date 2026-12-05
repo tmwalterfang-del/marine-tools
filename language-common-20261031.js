@@ -12,3 +12,5 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid saved setups 
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid exam history backup. No records were changed.':'Ugyldig sikkerhetskopi av eksamenshistorikken. Ingen oppføringer ble endret.','Invalid voyage scenarios backup. No records were changed.':'Ugyldig sikkerhetskopi av reisescenarioene. Ingen oppføringer ble endret.'});
 
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid consumption curve backup. No records were changed.':'Ugyldig sikkerhetskopi av forbrukskurven. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid tank sandbox backup. No records were changed.':'Ugyldig sikkerhetskopi av tanksandkassen. Ingen oppføringer ble endret.'});
