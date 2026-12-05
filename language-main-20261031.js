@@ -1,6 +1,10 @@
 /* Reviewed Norwegian main catalogue; canonical keys preserve calculation identities. */
 window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CATALOGUES.main={
  "strings": {
+  "Better discovery & supporter early access": "Enklere å finne frem og tidlig tilgang for støttespillere",
+  "Free for everyone: Learn → Practise → Related next steps after calculations, better search with grouped results, glossary and formula references, and Your shortcuts on the home page.": "Gratis for alle: Lær → Øv → Relatert som neste steg etter beregninger, bedre søk med grupperte resultater, ordliste og formelreferanser, og Dine snarveier på startsiden.",
+  "Supporter early access (free for everyone from 1 February 2027): Saved setups, Formula sheets as PDF, Exam training, Voyage scenarios, Tank and loading sandbox, Engineering Performance Lab, Electrical troubleshooting trainer and System Explorer.": "Tidlig tilgang for støttespillere (gratis for alle fra 1. februar 2027): Lagrede oppsett, formelark som PDF, eksamenstrening, reisescenarioer, tank- og lastesandkasse, ytelseslab for maskin, elektrisk feilsøkingstrener og Systemutforskeren.",
+  "Fixes: games follow your chosen language and supporter theme.": "Rettelser: Spillene følger valgt språk og støttespillertema.",
   "Learn": "Lær",
   "Practise": "Øv",
   "Related": "Relatert",

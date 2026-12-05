@@ -64,7 +64,7 @@ let server, browser;
       localStorage.setItem('mt.analytics.exclude', '1');
       localStorage.setItem('mt.settings', JSON.stringify({usageAnalytics: false, privacySentinel: 'keep'}));
       localStorage.setItem('mt.profile', JSON.stringify({name: 'Retained vessel'}));
-      localStorage.setItem('mt.lastSeenReleaseBuild', '20261204-v8-16-0');
+      localStorage.setItem('mt.lastSeenReleaseBuild', '20261205-v8-17-0');
     }
   });
   const page = await context.newPage();
