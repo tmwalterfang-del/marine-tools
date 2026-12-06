@@ -72,7 +72,7 @@ let browser;
  assert.equal(await page.locator('#supporterThemeLock').isVisible(),true);
  assert.equal(await page.getAttribute('#supporterThemeLock a','href'),'?page=support');
  await openNews();
- assert.equal(await page.textContent('#mtEarlyPartsTitle'),'Coming for everyone');assert.equal(await page.locator('.mt-release-parts-list').getAttribute('open'),null,'tool list starts collapsed for visitors');assert.match(await page.textContent('.mt-release-parts-count'),/^d+ tools with supporter early access/);
+ assert.equal(await page.textContent('#mtEarlyPartsTitle'),'Coming for everyone');assert.equal(await page.locator('.mt-release-parts-list').getAttribute('open'),null,'tool list starts collapsed for visitors');assert.match(await page.textContent('.mt-release-parts-count'),/^\d+ tools with supporter early access/);
  assert.match(await page.textContent('#mtReleaseEarlyParts'),/25 short maritime training games/);
  assert.match(await page.textContent('#mtReleaseEarlyParts'),/Free for everyone from 29 January 2027/);
  assert.equal(await page.getAttribute('.mt-early-support-link','href'),'?page=support');
