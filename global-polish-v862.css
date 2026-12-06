@@ -599,3 +599,29 @@ label{line-height:1.35}
 /* Advisory input checks: preserve calculator behaviour and fit long nb labels. */
 .tool-card input.sanity-bad{border-color:var(--warn,#e9b55f);box-shadow:inset 0 0 0 1px var(--warn,#e9b55f)}
 .sanity-note{margin:12px 0;padding:10px 12px;border-left:3px solid var(--warn,#e9b55f);font-size:13px;line-height:1.5;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+/* Public safety learning: inherit each palette and allow long Norwegian text to wrap. */
+#safety{color:var(--text);overflow-wrap:anywhere}
+#safety [hidden]{display:none!important}
+.safety-layout{display:grid;gap:16px;max-width:960px}
+#safety .panel{min-width:0;background:var(--panel);border-color:var(--line)}
+#safety .panel-body{padding:clamp(12px,3vw,24px)}
+#safety h2{font-size:1.35rem;margin-top:0}
+#safety p{line-height:1.65}
+#safety .page-title p{color:var(--soft)}
+#safety fieldset{border:1px solid var(--line);padding:12px;min-width:0;margin:16px 0}
+#safety legend{max-width:100%;padding:0 4px;font-weight:700;line-height:1.5}
+.safety-choices,.safety-fields{display:grid;gap:12px}
+.safety-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#safety label{display:grid;gap:6px;min-width:0;color:var(--text);font-size:14px}
+#safety input,#safety select{width:100%;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line2);min-height:44px}
+#safety .btn{white-space:normal;height:auto;min-height:44px;max-width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line2);line-height:1.5}
+.safety-choices .btn{text-align:left}
+#safety a{color:var(--cyan);text-decoration:underline}
+#safety :focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+#safety [aria-invalid="true"]{border:2px solid var(--red)}
+#safetyChoiceFeedback:not(:empty),#safetyReflectionFeedback:not(:empty),.safety-reference{margin-top:16px;padding:12px;border:1px solid var(--line2);border-left:3px solid var(--cyan);background:var(--bg2)}
+#safetyChoiceFeedback p:last-child,#safetyReflectionFeedback p:last-child{margin-bottom:0}
+.safety-source{font-size:.9em}
+[data-theme="contrast"] #safety{--bg:#000;--bg2:#000;--panel:#000;--panel2:#111;--text:#fff;--line:#fff;--line2:#fff;--cyan:#ffed00;--red:#ffbdbd}
+@media(prefers-contrast:more){#safety{--text:#fff;--line:#fff;--line2:#fff;--cyan:#ffed00;--red:#ffbdbd}}
+@media(max-width:600px){.safety-fields{grid-template-columns:minmax(0,1fr)}}
