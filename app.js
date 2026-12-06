@@ -701,22 +701,33 @@ function copyHistoryIndex(i){
  navigator.clipboard?.writeText(text).then(()=>toast('Calculation copied.'));
 }
 function clearHistory(){store.set(K.history,[]);store.set(K.recent,[]);renderHistoryHome();renderRecentHome();toast('Local calculation history cleared.')}
+function sanityRangeHit(input){
+ const range=window.MT_INPUT_RANGES?.[input.id],v=inputNumber(input);
+ return range&&Number.isFinite(v)&&(v<range.min||v>range.max)?range:null;
+}
+function sanityFieldLabel(input){return (input.closest('label')?.textContent||input.id).trim()}
 function sanityCheckInput(input){
  if((window.MT_INPUT_KIND?window.MT_INPUT_KIND(input):input.type)!=='number')return;
- const raw=input.value;if(raw===''){input.classList.remove('sanity-bad');return}
- const v=(globalThis.MT_PARSE_NUMBER||Number)(raw),label=(input.closest('label')?.textContent||'').toLowerCase();
- let bad=!Number.isFinite(v),why='';
+ const blank=input.value.trim()==='',v=inputNumber(input),labelElement=input.closest('label');
+ // The fallback rules must keep working when the visible label is Norwegian.
+ const label=((typeof window.MT_I18N?.sourceText==="function"&&labelElement?window.MT_I18N.sourceText(labelElement):"")||sanityFieldLabel(input)).toLowerCase(),range=sanityRangeHit(input);
+ let bad=!blank&&!Number.isFinite(v),why='';
+ if(range){bad=true;why=mainMessage(range.unit?'Typical range: {0}–{1} {2}. Check the value and unit.':'Typical range: {0}–{1}. Check the value and unit.',[range.min,range.max,range.unit])}
  if(!bad && /(speed|distance|volume|density|capacity|flow|pressure|head|draft|depth|length|load|current a|voltage|power|rpm|kwh|tpc|displacement|chain|diameter|rate)/.test(label) && v<0){bad=true;why='Negative value is unusual for this input.'}
  if(!bad && /%/.test(label) && (v<0||v>100)){bad=true;why='Percentage is normally between 0 and 100.'}
  if(!bad && /power factor/.test(label) && (v<=0||v>1)){bad=true;why='Power factor should normally be above 0 and at most 1.'}
  if(!bad && /(course|direction|wind from|set)/.test(label) && (v<0||v>360)){bad=true;why='Direction is normally entered from 0° to 360°.'}
- input.classList.toggle('sanity-bad',bad);input.title=bad?why:'';
+ input.classList.toggle('sanity-bad',bad);input.title=bad?mainTranslate(why):'';
  const card=input.closest('.tool-card');if(card){
-   let note=card.querySelector('.sanity-note');
-   if(bad&&!note){note=document.createElement('div');note.className='sanity-note';note.textContent='Check highlighted input — the value is outside a typical range.';card.insertBefore(note,card.querySelector('.tool-info')?.parentElement===card?card.querySelector('.tool-info'):null)}
-   if(note&&!card.querySelector('.sanity-bad'))note.remove()
+   let note=card.querySelector('.sanity-note');const highlighted=[...card.querySelectorAll('.sanity-bad')];
+   if(!highlighted.length){note?.remove();return}
+   if(!note){note=document.createElement('div');note.className='sanity-note';note.setAttribute('role','status');note.setAttribute('aria-live','polite');note.setAttribute('data-no-translate','');card.insertBefore(note,card.querySelector('.tool-info')?.parentElement===card?card.querySelector('.tool-info'):null)}
+   const specific=highlighted.find(el=>sanityRangeHit(el)),hit=specific&&sanityRangeHit(specific);
+   const message=hit?mainMessage(hit.unit?'Check “{0}”: typical range {1}–{2} {3}.':'Check “{0}”: typical range {1}–{2}.',[sanityFieldLabel(specific),hit.min,hit.max,hit.unit]):mainTranslate('Check highlighted input — the value is outside a typical range.');
+   if(note.textContent!==message)note.textContent=message;
  }
 }
+window.addEventListener('mt-locale-change',()=>{$$('.sanity-bad').forEach(sanityCheckInput)});
 
 function copyResult(el){
  const r=el.closest('.tool-card')?.querySelector('.result');if(!r)return;if(isStale(el.closest('.tool-card'))){toast(mainTranslate('Calculate again before copying. The inputs have changed.'));return}

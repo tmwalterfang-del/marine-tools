@@ -592,3 +592,6 @@ label{line-height:1.35}
 .search-formula-reference dd{margin:4px 0 12px;overflow-wrap:anywhere}
 @media(max-width:600px){.home-shortcuts{padding:12px}.home-shortcuts-grid{grid-template-columns:minmax(0,1fr)}.home-shortcut-controls{width:100%}.home-shortcuts .btn{min-height:44px}.tool-next-steps>a,.tool-next-link{border-radius:12px}}
 @media print{.home-shortcuts{display:none}}
+/* Advisory input checks: preserve calculator behaviour and fit long nb labels. */
+.tool-card input.sanity-bad{border-color:var(--warn,#e9b55f);box-shadow:inset 0 0 0 1px var(--warn,#e9b55f)}
+.sanity-note{margin:12px 0;padding:10px 12px;border-left:3px solid var(--warn,#e9b55f);font-size:13px;line-height:1.5;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
