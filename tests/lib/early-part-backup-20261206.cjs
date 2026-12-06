@@ -1,7 +1,7 @@
 /* Exercise the actual app and Workspace handlers with public synthetic state only. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{JSDOM,VirtualConsole}=require('jsdom');
 const root=path.resolve(__dirname,'../..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),copy=v=>JSON.parse(JSON.stringify(v));
-module.exports=async function checkBackup({key,name,validator,value,valid=[],invalid=[],invalidRaw=[],validRaw=[],canonicalRaw=false,sanitized=[],dropCorruptExport=false,corruptExportRaw=[]}){
+module.exports=async function checkBackup({key,name,validator,value,valid=[],invalid=[],invalidRaw=[],validRaw=[],canonicalRaw=false,rawLimit=4e6,sanitized=[],dropCorruptExport=false,corruptExportRaw=[]}){
  let dom,checks=0;
  try{
   dom=new JSDOM(read('index.html'),{url:'https://backup.invalid/',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
@@ -33,7 +33,7 @@ module.exports=async function checkBackup({key,name,validator,value,valid=[],inv
    if(bad!==null){await imported(appBad);assert.deepEqual(snapshot(),before);assert.equal(confirmations,confirmed);assert.throws(()=>W.restore(s,W.fromAppBackup(appBad)));checks+=3}
    await imported(workspace);assert.deepEqual(snapshot(),before);assert.equal(confirmations,confirmed);assert.throws(()=>W.restore(s,workspace));assert.deepEqual(snapshot(),before);assert.throws(()=>W[validator](bad));checks+=5;
   }
-  for(const raw of ['bad JSON','null',42,saved+' '.repeat(4e6),...invalidRaw]){
+  for(const raw of ['bad JSON','null',42,saved+' '.repeat(rawLimit),...invalidRaw]){
    const before=snapshot(),confirmed=confirmations,workspace={schema:'marine-tools-backup',version:1,entries:{'mt.settings':'{"usageAnalytics":true}',[key]:raw}};
    await imported(workspace);assert.deepEqual(snapshot(),before);assert.equal(confirmations,confirmed);assert.throws(()=>W.restore(s,workspace));assert.deepEqual(snapshot(),before);checks+=4;
   }

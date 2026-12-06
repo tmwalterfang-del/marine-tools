@@ -367,5 +367,28 @@ await t('decisions uses its own release boundary and language KV keys',async()=>
  const preflight=await get(NOW,undefined,'nb',e,'OPTIONS');assert.equal(preflight.status,204);
  assert.ok(reads.every(key=>key.startsWith('decisions/')),'decisions never reads Challenges content');
 });
+await t('sketch uses its own release boundary and language KV keys',async()=>{
+ assert.equal(EARLY_ACCESS.sketch.freeFrom,'2027-02-01T00:00:00Z');
+ const boundary=Date.parse('2027-02-01T00:00:00Z'),reads=[];
+ const kv={store:{'sketch/en.html':'<title>Sketch Workshop</title>','sketch/nb.html':'<title>Skisseverksted</title>'},async get(key){reads.push(key);return this.store[key]??null}},e={...env,SUPPORTER_CONTENT:kv};
+ const j=await (await run(req('/api/supporter/activate',{body:{key:KEY}}))).json();
+ const get=(now=NOW,auth,lang='en',ee=e,method='GET',origin=ORIGIN)=>supporterApi(req('/api/supporter/content/sketch?lang='+lang,{method,auth,origin}),ee,{now});
+ for(const auth of [undefined,'Bearer garbage.sig','Bearer '+j.pass]){
+  const r=await get(boundary-1,auth);assert.equal(r.status,403);assert.equal((await r.json()).freeFrom,EARLY_ACCESS.sketch.freeFrom);
+ }
+ assert.deepEqual(reads,[],'anonymous, invalid and expired passes cannot read KV before release');
+ for(const [lang,title] of [['en','Sketch Workshop'],['nb','Skisseverksted'],['invalid','Sketch Workshop']]){
+  const r=await get(NOW,'Bearer '+j.pass,lang);assert.equal(r.status,200);assert.equal(r.headers.get('content-language'),lang==='nb'?'nb':'en');assert.match(await r.text(),new RegExp(title));
+  assert.equal(r.headers.get('cache-control'),'private, no-store');assert.equal(r.headers.get('vary'),'Origin, Authorization');assert.equal(r.headers.get('access-control-allow-origin'),ORIGIN);
+ }
+ for(const now of [boundary,boundary+1])assert.equal((await get(now)).status,200,'anonymous access opens at the exact UTC boundary');
+ assert.equal((await get(Date.parse('2027-01-30T00:00:00Z'))).status,403,'Challenges becoming free does not unlock sketch');
+ delete kv.store['sketch/nb.html'];kv.store['sketch/index.html']='FALLBACK';assert.equal(await (await get(NOW,'Bearer '+j.pass,'nb')).text(),'FALLBACK');
+ assert.equal((await get(NOW,'Bearer '+j.pass,'en',{...env})).status,503,'missing KV');
+ assert.equal((await get(NOW,'Bearer '+j.pass,'en',e,'POST')).status,405);
+ assert.equal((await get(NOW,'Bearer '+j.pass,'en',e,'GET','https://evil.example')).status,403);
+ const preflight=await get(NOW,undefined,'nb',e,'OPTIONS');assert.equal(preflight.status,204);
+ assert.ok(reads.every(key=>key.startsWith('sketch/')),'sketch never reads Challenges content');
+});
 await t('other paths are untouched',async()=>{assert.equal(await run(req('/api/health',{method:'GET'})),null)});
 console.log(`supporter worker: ${n} checks passed`);

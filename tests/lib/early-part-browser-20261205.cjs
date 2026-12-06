@@ -13,6 +13,7 @@ module.exports=async function checkPart(engine,{id,title,nb,summary,nbSummary,nb
   assert.equal(await page.evaluate(id=>window.MT_EARLY_PARTS.filter(p=>p.id===id).length,id),1,'part is registered exactly once');
   assert.ok(await page.evaluate(({id,title,summary})=>window.MT_EARLY_PARTS.some(p=>p.id===id&&p.title===title&&p.summary===summary&&p.page==='?page='+id&&p.freeFrom==='2027-02-01T00:00:00Z'),{id,title,summary}));
   await visit(id);await settled();assert.equal(await page.locator('#'+id+' iframe').count(),0);assert.match(await page.textContent(`[data-${id}-availability]`),/1 February 2027/);assert.equal(test.requests.at(-1).headers.authorization,undefined);
+  assert.ok(await page.evaluate(key=>window.MT_WORKSPACE.allowed(key),key),'part storage is registered for Workspace backups');
   assert.equal(await page.textContent('#'+id+' h1'),title);assert.equal(await page.textContent('#'+id+' .page-title p'),summary);
   await locale('nb');assert.equal(await page.textContent('#'+id+' h1'),nb);assert.match(await page.textContent(`[data-${id}-availability]`),/1\. februar 2027/);assert.ok((await page.textContent(`[data-${id}-teaser]`)).includes(nbTeaser));await fitsFrame();
   if(nbSummary)assert.equal(await page.textContent('#'+id+' .page-title p'),nbSummary);

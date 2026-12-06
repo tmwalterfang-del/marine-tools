@@ -2715,3 +2715,20 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  "Decision Trainer is now free for everyone.": "Beslutningstreneren er nå gratis for alle.",
  "Decision Trainer could not load. Check your connection and reload the page.": "Beslutningstreneren kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "Sketch Workshop": "Skisseverksted",
+ "Open Sketch Workshop": "Åpne skisseverkstedet",
+ "Draw simple system sketches with marine symbols and export them": "Tegn enkle systemskisser med maritime symboler og eksporter dem",
+ "Draw your system, step by step.": "Tegn systemet ditt, steg for steg.",
+ "Keep your sketches in this browser and in your local backups. Generic sketches only; not approved engineering drawings.": "Behold skissene dine i denne nettleseren og i lokale sikkerhetskopier. Kun generiske skisser; ikke godkjente konstruksjonstegninger.",
+ "Marine symbols": "Maritime symboler",
+ "System sketches": "Systemskisser",
+ "Export sketches": "Eksporter skisser",
+ "Loading Sketch Workshop…": "Laster skisseverkstedet …",
+ "You are offline. Connect to the internet to load Sketch Workshop.": "Du er frakoblet. Koble til internett for å laste skisseverkstedet.",
+ "Sketch Workshop is not available yet. Please try again later.": "Skisseverkstedet er ikke tilgjengelig ennå. Prøv igjen senere.",
+ "Sketch Workshop could not be loaded. Check your connection and try again.": "Skisseverkstedet kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+ "Sketch Workshop is now free for everyone.": "Skisseverkstedet er nå gratis for alle.",
+ "Sketch Workshop could not load. Check your connection and reload the page.": "Skisseverkstedet kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
+});

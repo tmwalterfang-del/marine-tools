@@ -33,3 +33,7 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
  "Invalid decision trainer backup. Existing progress was kept.": "Ugyldig sikkerhetskopi av beslutningstreneren. Eksisterende fremdrift ble beholdt."
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
+ "Invalid Sketch Workshop backup. Existing sketches were kept.": "Ugyldig sikkerhetskopi av skisseverkstedet. Eksisterende skisser ble beholdt."
+});
