@@ -11,7 +11,9 @@ on:
       - 'voyage-estimate-v861.js'
       - 'voyage-planning-draft-v1.js'
       - 'index.html'
-      - 'tests/analytics-*'      - '.github/workflows/analytics-dashboard.yml'
+      - 'tests/analytics-*'
+      - 'tests/lib/trace-on-failure-20261206.cjs'
+      - '.github/workflows/analytics-dashboard.yml'
   push:
     branches: [main]
     paths:
@@ -73,6 +75,8 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -83,7 +87,7 @@ jobs:
       - name: Install browser test runner
         run: npm install --prefix /tmp/analytics-browser --no-audit --no-fund playwright@1.65.1
       - name: Install rendering engine
-        run: node /tmp/analytics-browser/node_modules/playwright/cli.js install --with-deps ${{ matrix.browser }}
+        run: node /tmp/analytics-browser/node_modules/playwright/cli.js install --with-deps "$BROWSER"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: analytics-worker-build
@@ -91,11 +95,22 @@ jobs:
       - name: Dashboard browser acceptance with synthetic SQL
         env:
           NODE_PATH: /tmp/analytics-browser/node_modules
+          PW_TRACE_DIR: qa-playwright-traces
+          NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
           MT_ANALYTICS_WORKER_MODULE: /tmp/analytics-worker/worker-v861-app-analytics.js
-        run: node tests/analytics-dashboard-browser-20261021.cjs ${{ matrix.browser }}
+        run: node tests/analytics-dashboard-browser-20261021.cjs "$BROWSER"
       - name: Save fixture screenshots and results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: analytics-dashboard-${{ matrix.browser }}
           path: qa-education-${{ matrix.browser }}/analytics/
+
+      - name: Save Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-traces-analytics-${{ matrix.browser }}
+          path: qa-playwright-traces/
+          retention-days: 7
+          if-no-files-found: ignore
