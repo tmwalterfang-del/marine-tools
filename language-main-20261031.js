@@ -93,6 +93,8 @@ window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CAT
   "25 short maritime training games": "25 korte maritime treningsspill",
   "Free for everyone from {0}": "Gratis for alle fra {0}",
   "Get early access": "Få tidlig tilgang",
+  "Show the tools and dates": "Vis verktøyene og datoene",
+  "{0} tools with supporter early access. Each becomes free for everyone after about eight weeks.": "{0} verktøy med tidlig tilgang for støttespillere. Hvert av dem blir gratis for alle etter omtrent åtte uker.",
   "Supporter": "Støttespiller",
   "Thank you for supporting Marine Tools": "Takk for at du støtter Marine Tools",
   "Unlocked now": "Tilgjengelig for deg nå",
