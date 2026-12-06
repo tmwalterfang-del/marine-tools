@@ -52,7 +52,7 @@
   panel.setAttribute('aria-labelledby','mt-supporter-thanks-title');
   panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');
   panel.innerHTML='<h2 id="mt-supporter-thanks-title">Thank you for supporting Marine Tools</h2><h3>Unlocked now</h3><ul></ul><div class="actions"></div>';
-  // Every part in the shared registry, including Study Notebook, supplies its thank-you link.
+  // Every part in the shared registry, including Decision Trainer, supplies its thank-you link.
   for(const part of window.MT_EARLY_PARTS||[]){
    if(Date.parse(part.freeFrom)<=Date.now())continue;
    const item=document.createElement('li'),title=document.createElement('strong'),summary=document.createElement('p');

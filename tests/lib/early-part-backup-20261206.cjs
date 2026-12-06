@@ -1,7 +1,7 @@
 /* Exercise the actual app and Workspace handlers with public synthetic state only. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{JSDOM,VirtualConsole}=require('jsdom');
 const root=path.resolve(__dirname,'../..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),copy=v=>JSON.parse(JSON.stringify(v));
-module.exports=async function checkBackup({key,name,validator,value,valid=[],invalid=[],invalidRaw=[],validRaw=[],sanitized=[],dropCorruptExport=false}){
+module.exports=async function checkBackup({key,name,validator,value,valid=[],invalid=[],invalidRaw=[],validRaw=[],canonicalRaw=false,sanitized=[],dropCorruptExport=false,corruptExportRaw=[]}){
  let dom,checks=0;
  try{
   dom=new JSDOM(read('index.html'),{url:'https://backup.invalid/',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
@@ -39,7 +39,8 @@ module.exports=async function checkBackup({key,name,validator,value,valid=[],inv
   }
   for(const raw of validRaw){
    const workspace={schema:'marine-tools-backup',version:1,entries:{[key]:raw}};
-   s.removeItem(key);await imported(workspace);assert.equal(s.getItem(key),raw);s.removeItem(key);W.restore(s,workspace);assert.equal(s.getItem(key),raw);checks+=2;
+   const expected=canonicalRaw?JSON.stringify(W[validator](JSON.parse(raw),raw)):raw;
+   s.removeItem(key);await imported(workspace);assert.equal(s.getItem(key),expected);s.removeItem(key);W.restore(s,workspace);assert.equal(s.getItem(key),expected);checks+=2;
   }
   for(const v of valid){
    assert.deepEqual(copy(W[validator](copy(v))),v);await imported({...app,extraLocal:{[name]:v}});assert.equal(s.getItem(key),JSON.stringify(v));
@@ -53,7 +54,7 @@ module.exports=async function checkBackup({key,name,validator,value,valid=[],inv
    }
    s.setItem(key,JSON.stringify(raw));assert.deepEqual((await exported()).extraLocal[name],value);assert.equal(W.backup(s).entries[key],saved);checks+=3;
   }
-  if(dropCorruptExport)for(const raw of ['bad JSON','null','{"v":2,"notes":[]}',JSON.stringify(invalid[0])]){
+  if(dropCorruptExport)for(const raw of ['bad JSON','null','{"v":2,"notes":[]}',JSON.stringify(invalid[0]),...corruptExportRaw]){
    s.setItem(key,raw);assert.equal((await exported()).extraLocal[name],null);assert.equal(W.backup(s).entries[key],undefined);assert.equal(s.getItem(key),raw);checks+=3;
   }
   for(const [k,v] of Object.entries(preserved)){assert.equal(s.getItem(k),v);checks++}
