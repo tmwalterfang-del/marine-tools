@@ -56,7 +56,7 @@
    if(Date.parse(part.freeFrom)<=Date.now())continue;
    const item=document.createElement('li'),title=document.createElement('strong'),summary=document.createElement('p');
    title.textContent=part.title;summary.textContent=part.summary;item.append(title,summary);panel.querySelector('ul').append(item);
-   const link=document.createElement('a');link.className='btn primary';link.href=part.page;link.textContent='Open '+part.title;panel.querySelector('.actions').append(link);
+   const link=document.createElement('a');link.className='btn primary';link.href=part.page;link.textContent='Open '+(part.linkTitle||part.title);panel.querySelector('.actions').append(link);
   }
   const themes=document.createElement('li');themes.textContent='Supporter themes';panel.querySelector('ul').append(themes);
   const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='btn';dismiss.textContent='Dismiss';
