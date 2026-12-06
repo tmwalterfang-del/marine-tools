@@ -2578,3 +2578,21 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  "Performance Lab is now free for everyone.":"Ytelseslaben er nå gratis for alle.",
  "Performance Lab could not load. Check your connection and reload the page.":"Ytelseslaben kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "Electrical troubleshooting trainer": "Feilsøkingstrener for elektriske anlegg",
+ "Open Fault trainer": "Åpne feilsøkingstreneren",
+ "Practise safe fault-finding on shipboard circuits": "Øv på sikker feilsøking i elektriske anlegg om bord",
+ "Find the fault safely.": "Finn feilen på en sikker måte.",
+ "Choose measurement points, interpret meter readings and diagnose simple shipboard circuit faults.": "Velg målepunkter, tolk måleravlesninger og finn feil i enkle elektriske anlegg om bord.",
+ "Practise isolation and prove-test-prove. Keep scenario progress in this browser and in your local backups. Training aid only; real installations differ.": "Øv på frakobling og kontroll av spenningsprøver før og etter spenningskontroll. Behold scenariofremdrift i denne nettleseren og i lokale sikkerhetskopier. Kun opplæringshjelp; virkelige anlegg er annerledes.",
+ "Circuit measurements": "Kretsmålinger",
+ "Safe isolation practice": "Øvelse i sikker frakobling",
+ "Diagnosis and explanations": "Diagnose og forklaringer",
+ "Loading Fault trainer…": "Laster feilsøkingstreneren …",
+ "You are offline. Connect to the internet to load Fault trainer.": "Du er frakoblet. Koble til internett for å laste feilsøkingstreneren.",
+ "Fault trainer is not available yet. Please try again later.": "Feilsøkingstreneren er ikke tilgjengelig ennå. Prøv igjen senere.",
+ "Fault trainer could not be loaded. Check your connection and try again.": "Feilsøkingstreneren kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+ "Fault trainer is now free for everyone.": "Feilsøkingstreneren er nå gratis for alle.",
+ "Fault trainer could not load. Check your connection and reload the page.": "Feilsøkingstreneren kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
+});
