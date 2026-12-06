@@ -25,3 +25,7 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
  'Invalid Formula Workbench backup. No records were changed.':'Ugyldig sikkerhetskopi av formelverkstedet. Ingen oppføringer ble endret.',
  'Invalid Switchboard Trainer backup. No records were changed.':'Ugyldig sikkerhetskopi av tavletreneren. Ingen oppføringer ble endret.'
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
+ 'Invalid Study Notebook backup. No records were changed.':'Ugyldig sikkerhetskopi av studienotatboken. Ingen oppføringer ble endret.'
+});

@@ -22,7 +22,7 @@ let browser;
 
  // Reference links point at existing pages.
  const refs=await page.$$eval('.home-reference-card',as=>as.map(a=>a.getAttribute('href')));
- assert.deepEqual(refs,['glossary.html','regulatory.html','students/','?page=challenges','?page=ships','?page=formulas','?page=exam','?page=scenarios','?page=tanks','?page=performance','?page=faults','?page=systems','?page=stability','?page=workbench','?page=switchboard'],'glossary, regulations, education and early-access part links');
+ assert.deepEqual(refs,['glossary.html','regulatory.html','students/','?page=challenges','?page=ships','?page=formulas','?page=exam','?page=scenarios','?page=tanks','?page=performance','?page=faults','?page=systems','?page=stability','?page=workbench','?page=switchboard','?page=notebook'],'glossary, regulations, education and early-access part links');
  for(const r of refs){const pathname=new URL(r,base+'/').pathname;const f=path.join(root,pathname.endsWith('/')?pathname+'index.html':pathname);assert.ok(fs.existsSync(f),'reference target exists: '+r)}
 
  // Continue strip is hidden for a first-time visitor.

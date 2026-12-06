@@ -1,7 +1,7 @@
 /* Exercise the actual app and Workspace handlers with public synthetic state only. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{JSDOM,VirtualConsole}=require('jsdom');
 const root=path.resolve(__dirname,'../..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),copy=v=>JSON.parse(JSON.stringify(v));
-module.exports=async function checkBackup({key,name,validator,value,valid=[],invalid=[],invalidRaw=[],validRaw=[]}){
+module.exports=async function checkBackup({key,name,validator,value,valid=[],invalid=[],invalidRaw=[],validRaw=[],sanitized=[],dropCorruptExport=false}){
  let dom,checks=0;
  try{
   dom=new JSDOM(read('index.html'),{url:'https://backup.invalid/',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
@@ -16,11 +16,11 @@ module.exports=async function checkBackup({key,name,validator,value,valid=[],inv
   const W=w.MT_WORKSPACE,open=w.__marineToolsOpenPage,snapshot=()=>Object.fromEntries(Object.keys(s).sort().map(k=>[k,s.getItem(k)]));
   const exported=async()=>{open('settings');d.getElementById('exportData').click();return JSON.parse(await download.text())};
   const imported=async data=>{open('settings');const input=d.getElementById('importDataFile');Object.defineProperty(input,'files',{configurable:true,value:[{text:async()=>JSON.stringify(data)}]});input.dispatchEvent(new w.Event('change'));await new Promise(r=>setImmediate(r))};
-  const preserved={'mt-student-practice-v1':'["existing-progress"]','mt-tank-sandbox-v1':'{"v":1,"sets":[]}','mt-system-explorer-v1':'{"v":1,"systems":[]}','other-app':'leave me'};
+  const preserved={'mt-student-practice-v1':'["existing-progress"]','mt-tank-sandbox-v1':'{"v":1,"sets":[]}','mt-system-explorer-v1':'{"v":1,"systems":[]}','mt.history':'[{"title":"Existing calculation","result":"8,5","ts":1796558400000}]','mt.favorites':'["pump-power","eta"]','other-app':'leave me'};
   for(const [k,v] of Object.entries(preserved))s.setItem(k,v);
   s.setItem(key,JSON.stringify(value));const saved=s.getItem(key),app=await exported();
   assert.deepEqual(app.extraLocal[name],value);assert.equal(W.fromAppBackup(app).entries[key],saved);assert.equal(W.backup(s).entries[key],saved);
-  assert.equal(W.backup(s,['workspace']).entries[key],saved);assert.equal(W.backup(s,['profile']).entries[key],undefined);assert.deepEqual(W[validator](copy(value)),value);checks+=6;
+  assert.equal(W.backup(s,['workspace']).entries[key],saved);assert.equal(W.backup(s,['profile']).entries[key],undefined);assert.deepEqual(copy(W[validator](copy(value))),value);checks+=6;
   for(const b of [app,W.backup(s)]){
    s.removeItem(key);await imported(b);assert.equal(s.getItem(key),saved);s.removeItem(key);W.restore(s,W.fromAppBackup(b));assert.equal(s.getItem(key),saved);checks+=2;
   }
@@ -42,9 +42,19 @@ module.exports=async function checkBackup({key,name,validator,value,valid=[],inv
    s.removeItem(key);await imported(workspace);assert.equal(s.getItem(key),raw);s.removeItem(key);W.restore(s,workspace);assert.equal(s.getItem(key),raw);checks+=2;
   }
   for(const v of valid){
-   assert.deepEqual(W[validator](copy(v)),v);await imported({...app,extraLocal:{[name]:v}});assert.equal(s.getItem(key),JSON.stringify(v));
+   assert.deepEqual(copy(W[validator](copy(v))),v);await imported({...app,extraLocal:{[name]:v}});assert.equal(s.getItem(key),JSON.stringify(v));
    const dest=new Map(),storage={getItem:k=>dest.get(k)??null,setItem:(k,v)=>dest.set(k,v),removeItem:k=>dest.delete(k)};
    W.restore(storage,W.fromAppBackup({...app,extraLocal:{[name]:v}}));assert.equal(dest.get(key),JSON.stringify(v));checks+=3;
+  }
+  for(const raw of sanitized){
+   assert.deepEqual(copy(W[validator](copy(raw))),value);
+   for(const b of [{format:'Marine Tools local backup',settings:{usageAnalytics:false},extraLocal:{[name]:raw}},{schema:'marine-tools-backup',version:1,entries:{[key]:JSON.stringify(raw)}}]){
+    await imported(b);assert.equal(s.getItem(key),saved);W.restore(s,W.fromAppBackup(b));assert.equal(s.getItem(key),saved);checks+=2;
+   }
+   s.setItem(key,JSON.stringify(raw));assert.deepEqual((await exported()).extraLocal[name],value);assert.equal(W.backup(s).entries[key],saved);checks+=3;
+  }
+  if(dropCorruptExport)for(const raw of ['bad JSON','null','{"v":2,"notes":[]}',JSON.stringify(invalid[0])]){
+   s.setItem(key,raw);assert.equal((await exported()).extraLocal[name],null);assert.equal(W.backup(s).entries[key],undefined);assert.equal(s.getItem(key),raw);checks+=3;
   }
   for(const [k,v] of Object.entries(preserved)){assert.equal(s.getItem(k),v);checks++}
   // The settings clear action must also include these non-mt-dot keys.

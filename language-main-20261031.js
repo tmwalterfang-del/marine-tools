@@ -2681,3 +2681,20 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  "Switchboard Trainer is now free for everyone.": "Tavletreneren er nå gratis for alle.",
  "Switchboard Trainer could not load. Check your connection and reload the page.": "Tavletreneren kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "Study Notebook": "Studienotatbok",
+ "Open Study Notebook": "Åpne studienotatboken",
+ "Your own notes linked to tools, calculations and formulas": "Egne notater koblet til verktøy, utregninger og formler",
+ "Keep your study notes together.": "Samle studienotatene dine.",
+ "Keep your notes in this browser and in your local backups.": "Behold notatene dine i denne nettleseren og i lokale sikkerhetskopier.",
+ "Notes linked to tools": "Notater koblet til verktøy",
+ "Calculation snapshots": "Lagrede utregninger",
+ "Formula references": "Formelreferanser",
+ "Loading Study Notebook…": "Laster studienotatboken …",
+ "You are offline. Connect to the internet to load Study Notebook.": "Du er frakoblet. Koble til internett for å laste studienotatboken.",
+ "Study Notebook is not available yet. Please try again later.": "Studienotatboken er ikke tilgjengelig ennå. Prøv igjen senere.",
+ "Study Notebook could not be loaded. Check your connection and try again.": "Studienotatboken kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+ "Study Notebook is now free for everyone.": "Studienotatboken er nå gratis for alle.",
+ "Study Notebook could not load. Check your connection and reload the page.": "Studienotatboken kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
+});
