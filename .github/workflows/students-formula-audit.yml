@@ -49,6 +49,7 @@ on:
       - 'tests/notebook-browser-20261206.cjs'
       - 'tests/decisions-browser-20261206.cjs'
       - 'tests/sketch-browser-20261206.cjs'
+      - 'tests/safety-learning-browser-20261206.cjs'
       - 'scripts/build-supporter-bundle.mjs'
       - 'tests/supporter-browser-20261204.cjs'
       - 'tests/supporter-premium-browser-20261204.cjs'
@@ -427,6 +428,7 @@ jobs:
           node tests/notebook-browser-20261206.cjs ${{ matrix.browser }}
           node tests/decisions-browser-20261206.cjs ${{ matrix.browser }}
           node tests/sketch-browser-20261206.cjs ${{ matrix.browser }}
+          node tests/safety-learning-browser-20261206.cjs ${{ matrix.browser }}
           node tests/main-numeric-input-browser-20261031.cjs ${{ matrix.browser }}
           node tests/main-calculator-validation-browser-20261117.cjs ${{ matrix.browser }}
           node tests/main-calculator-working-browser-20261117.cjs ${{ matrix.browser }}
