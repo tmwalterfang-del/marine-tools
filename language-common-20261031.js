@@ -29,3 +29,7 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
  'Invalid Study Notebook backup. No records were changed.':'Ugyldig sikkerhetskopi av studienotatboken. Ingen oppføringer ble endret.'
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
+ "Invalid decision trainer backup. Existing progress was kept.": "Ugyldig sikkerhetskopi av beslutningstreneren. Eksisterende fremdrift ble beholdt."
+});

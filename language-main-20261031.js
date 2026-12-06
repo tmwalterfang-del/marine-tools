@@ -2698,3 +2698,20 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  "Study Notebook is now free for everyone.": "Studienotatboken er nå gratis for alle.",
  "Study Notebook could not load. Check your connection and reload the page.": "Studienotatboken kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "Decision Trainer": "Beslutningstrener",
+ "Open Decision Trainer": "Åpne beslutningstreneren",
+ "What do you do now? Branching cases for engine room, electrical and bridge": "Hva gjør du nå? Situasjoner med valg for maskin, elektro og bro",
+ "Practise your next decision, step by step.": "Øv på neste beslutning, steg for steg.",
+ "Keep your case progress and notes in this browser and in your local backups. Training cases; always follow vessel procedures in real situations.": "Behold fremdriften og notatene dine i denne nettleseren og i lokale sikkerhetskopier. Øvingssituasjoner; følg alltid fartøyets prosedyrer i virkelige situasjoner.",
+ "Engine room cases": "Situasjoner i maskinrommet",
+ "Electrical cases": "Situasjoner innen elektro",
+ "Bridge cases": "Situasjoner på broen",
+ "Loading Decision Trainer…": "Laster beslutningstreneren …",
+ "You are offline. Connect to the internet to load Decision Trainer.": "Du er frakoblet. Koble til internett for å laste beslutningstreneren.",
+ "Decision Trainer is not available yet. Please try again later.": "Beslutningstreneren er ikke tilgjengelig ennå. Prøv igjen senere.",
+ "Decision Trainer could not be loaded. Check your connection and try again.": "Beslutningstreneren kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+ "Decision Trainer is now free for everyone.": "Beslutningstreneren er nå gratis for alle.",
+ "Decision Trainer could not load. Check your connection and reload the page.": "Beslutningstreneren kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
+});
