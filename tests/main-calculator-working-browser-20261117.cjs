@@ -487,7 +487,8 @@ const CALCS = [
       await page.locator("#calcRob").waitFor({ state: "attached" });
       // ROB 300 m³, 20 m³/day, reserve 10 %. Hand: usable 270 m³; endurance 13.5 days.
       await page.evaluate(() => { for (const [id, v] of [["rob", "300"], ["robDay", "20"], ["robRes", "10"]]) { const x = document.getElementById(id); x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); } document.getElementById("calcRob").click(); });
-      await page.waitForTimeout(150);
+      // Slow CI runners can save history after a short fixed wait; wait for the entry instead (assertions below unchanged).
+      await page.waitForFunction(() => (JSON.parse(localStorage.getItem("mt.history") || "[]")).some((x) => x.work?.tool === "fuel-endurance"), null, { timeout: 5000 }).catch(() => {});
       const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("mt.history")));
       const old = stored.find((x) => x.title === "Old entry"), robEntry = stored.find((x) => x.work?.tool === "fuel-endurance");
       ok(old && old.result === "90 m³ usable" && !old.work, "old history entry kept unchanged");
