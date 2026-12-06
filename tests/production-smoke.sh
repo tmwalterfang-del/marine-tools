@@ -69,7 +69,8 @@ grep -q 'veViaSuez' voyage-estimate-v861.js || { echo '::error::Voyage Estimate 
 grep -q 'CANAL_MAX_DRAFT_M' voyage-estimate-v861.js || { echo '::error::Voyage Estimate draft-gating integration is missing.'; exit 1; }
 grep -q 'veDraftGateStatus' voyage-estimate-v861.js || { echo '::error::Voyage Estimate draft availability feedback is missing.'; exit 1; }
 grep -q 'data-page="voyage-estimate"' index.html || { echo '::error::Voyage Estimate is not wired into production navigation.'; exit 1; }
-grep -Fq "function page(id){ensurePage(id);document.querySelectorAll('.page')" app.js || { echo '::error::Page navigation selector regression detected.'; exit 1; }
+# Allow one leading sync call (the Ship library added syncPersistedProfile()) but still require native '.page' selection.
+grep -Eq "function page\(id\)\{([A-Za-z]+\(\);)?ensurePage\(id\);document\.querySelectorAll\('\.page'\)" app.js || { echo '::error::Page navigation selector regression detected.'; exit 1; }
 grep -q 'overflow-y:auto!important' sidebar-v858.css || { echo '::error::Sidebar scrolling fix is missing.'; exit 1; }
 grep -q 'position:static' sidebar-v858.css || { echo '::error::Expanded Project menu must remain inside the scroll flow.'; exit 1; }
 grep -q 'worker/worker-v861-app-analytics.js' wrangler.jsonc || { echo '::error::Production Wrangler is not pointing at the current app-analytics wrapper.'; exit 1; }
