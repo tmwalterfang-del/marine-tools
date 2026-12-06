@@ -11,6 +11,8 @@ let browser;
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  browser=await pw[engine].launch();const ctx=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
+ // The What's new dialog auto-opens 650 ms after load and steals focus on slow CI runners; report the current release as already seen.
+ await ctx.addInitScript(()=>{const get=Storage.prototype.getItem;Storage.prototype.getItem=function(k){if(k==='mt.lastSeenReleaseBuild'){const r=window.__MARINE_TOOLS_RELEASE;if(r)return r.build||r.version}return get.call(this,k)}});
  await ctx.route('https://api.marinetools.app/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':r.request().headers().origin||'*','access-control-allow-credentials':'true','access-control-allow-headers':'content-type','access-control-allow-methods':'GET,POST,OPTIONS'},body:'{}'}));
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const visit=async(query='')=>{await page.goto(base+'/'+query);await page.waitForFunction(()=>!!window.MT_I18N&&document.querySelector('#homeShortcuts'));await page.evaluate(async()=>{await window.MT_I18N.ready;document.getElementById('mtReleaseDialog')?.close?.()})};
