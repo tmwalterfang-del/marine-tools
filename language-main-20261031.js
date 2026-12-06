@@ -1,6 +1,15 @@
 /* Reviewed Norwegian main catalogue; canonical keys preserve calculation identities. */
 window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CATALOGUES.main={
  "strings": {
+  "Check highlighted input — the value is outside a typical range.": "Kontroller det markerte feltet – verdien er utenfor et typisk område.",
+  "Typical range: {0}–{1} {2}. Check the value and unit.": "Typisk område: {0}–{1} {2}. Kontroller verdien og enheten.",
+  "Typical range: {0}–{1}. Check the value and unit.": "Typisk område: {0}–{1}. Kontroller verdien og enheten.",
+  "Check “{0}”: typical range {1}–{2} {3}.": "Kontroller «{0}»: typisk område {1}–{2} {3}.",
+  "Check “{0}”: typical range {1}–{2}.": "Kontroller «{0}»: typisk område {1}–{2}.",
+  "Negative value is unusual for this input.": "En negativ verdi er uvanlig i dette feltet.",
+  "Percentage is normally between 0 and 100.": "Prosentverdien er normalt mellom 0 og 100.",
+  "Power factor should normally be above 0 and at most 1.": "Effektfaktoren skal normalt være over 0 og høyst 1.",
+  "Direction is normally entered from 0° to 360°.": "Retning angis normalt fra 0° til 360°.",
   "Learn": "Lær",
   "Practise": "Øv",
   "Related": "Relatert",
