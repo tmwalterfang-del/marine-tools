@@ -130,8 +130,10 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Internal document boundary
@@ -326,7 +328,7 @@ jobs:
           node tests/qa-six-fixes-20261016.mjs
       - name: Upload whole-site audit
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: site-wide-source-audit
           path: |
@@ -352,7 +354,7 @@ jobs:
         run: node tests/students-formula-completeness-20261020.mjs students-formula-completeness.csv
       - name: Upload editorial report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: student-formula-completeness
           path: students-formula-completeness.csv
@@ -373,8 +375,10 @@ jobs:
         browser: [chromium, firefox, webkit]
         shard: [education, site]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Install pinned browser test runner
@@ -453,7 +457,7 @@ jobs:
           if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/navigation-coordinate-layout.cjs; fi
       - name: Save screenshots, browser results and report exports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: education-browser-${{ matrix.browser }}-${{ matrix.shard }}
           path: qa-education-${{ matrix.browser }}/
