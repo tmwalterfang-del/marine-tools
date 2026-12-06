@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const SEEN_KEY='mt.lastSeenReleaseBuild';
-const release=()=>window.__MARINE_TOOLS_RELEASE||{version:'8.17.0',released:'2026-12-05',build:'20261205-v8-17-0',history:[]};
+const release=()=>window.__MARINE_TOOLS_RELEASE||{version:'8.17.1',released:'2026-12-06',build:'20261206-v8-17-1',history:[]};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function getSeen(){try{return localStorage.getItem(SEEN_KEY)||''}catch{return''}}
 function setSeen(v){try{localStorage.setItem(SEEN_KEY,String(v||''))}catch{}}
@@ -20,9 +20,10 @@ function ensureButton(){
 }
 function historyHtml(){
  const r=release(),items=Array.isArray(r.history)?r.history:[],current=items[0]||{version:r.version,date:r.released,title:'Latest update',items:[]},older=items.slice(1);
+ const supporterLink=entry=>entry.supporter===true?`<a class="btn primary mt-release-support-link" href="?page=support">${esc(window.MT_I18N?.t('Become a supporter')||'Become a supporter')}</a>`:'';
  const list=(current.items||[]).map(x=>`<li>${esc(x)}</li>`).join('');
- const olderHtml=older.map(x=>`<div class="mt-release-item"><b>v${esc(x.version)} · ${esc(x.title||'Update')}</b><small>${esc(x.date||'')}</small>${Array.isArray(x.items)&&x.items.length?`<ul>${x.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}</div>`).join('');
- return `<div class="mt-release-current"><div class="mt-release-current-top"><div><div class="eyebrow">LATEST RELEASE</div><h3>${esc(current.title||'Marine Tools update')}</h3></div><span class="mt-release-version">v${esc(current.version||r.version)}</span></div><ul class="mt-release-list">${list}</ul></div>${older.length?`<details class="mt-release-history"><summary>Previous releases</summary><div class="mt-release-history-inner">${olderHtml}</div></details>`:''}`;
+ const olderHtml=older.map(x=>`<div class="mt-release-item"><b>v${esc(x.version)} · ${esc(x.title||'Update')}</b><small>${esc(x.date||'')}</small>${Array.isArray(x.items)&&x.items.length?`<ul>${x.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}${supporterLink(x)}</div>`).join('');
+ return `<div class="mt-release-current"><div class="mt-release-current-top"><div><div class="eyebrow">LATEST RELEASE</div><h3>${esc(current.title||'Marine Tools update')}</h3></div><span class="mt-release-version">v${esc(current.version||r.version)}</span></div><ul class="mt-release-list">${list}</ul>${supporterLink(current)}</div>${older.length?`<details class="mt-release-history"><summary>Previous releases</summary><div class="mt-release-history-inner">${olderHtml}</div></details>`:''}`;
 }
 function earlyPartsHtml(){
  const parts=window.MT_EARLY_PARTS||[],active=window.MT_SUPPORTER?.isSupporter(),upcoming=parts.filter(p=>Date.parse(p.freeFrom)>Date.now()),available=parts.filter(p=>Date.parse(p.freeFrom)<=Date.now());
@@ -31,7 +32,7 @@ function earlyPartsHtml(){
   const when=(window.MT_I18N?.t('Free for everyone from {0}')||'Free for everyone from {0}').replace('{0}',date);
   return `<li data-early-part="${esc(p.id)}"><strong>${esc(p.title)}</strong><p>${esc(p.summary)}</p>${early?`<p data-no-translate>${esc(when)}</p>`:''}${!early||active?`<a href="${esc(p.page)}">Open</a>`:''}</li>`;
  }).join('');
- return `${upcoming.length?`<section class="mt-release-parts" aria-labelledby="mtEarlyPartsTitle"><h3 id="mtEarlyPartsTitle">${active?'Your head start':'Coming for everyone'}</h3><ul>${rows(upcoming,true)}</ul>${!active?'<a class="mt-early-support-link" href="?page=support">Get early access</a>':''}</section>`:''}${available.length?`<section class="mt-release-parts" aria-labelledby="mtAvailablePartsTitle"><h3 id="mtAvailablePartsTitle">Available now</h3><ul>${rows(available,false)}</ul></section>`:''}`;
+ return `${upcoming.length?`<section class="mt-release-parts" aria-labelledby="mtEarlyPartsTitle"><h3 id="mtEarlyPartsTitle">${active?'Your head start':'Coming for everyone'}</h3><p class="mt-release-parts-count" data-no-translate>${esc((window.MT_I18N?.t('{0} tools with supporter early access. Each becomes free for everyone after about eight weeks.')||'{0} tools with supporter early access. Each becomes free for everyone after about eight weeks.').replace('{0}',String(upcoming.length)))}</p><details class="mt-release-parts-list"${active?' open':''}><summary>Show the tools and dates</summary><ul>${rows(upcoming,true)}</ul></details>${!active?'<a class="btn primary mt-early-support-link" href="?page=support">Get early access</a>':''}</section>`:''}${available.length?`<section class="mt-release-parts" aria-labelledby="mtAvailablePartsTitle"><h3 id="mtAvailablePartsTitle">Available now</h3><ul>${rows(available,false)}</ul></section>`:''}`;
 }
 function refreshEarlyParts(){
  const target=document.getElementById('mtReleaseEarlyParts');if(!target)return;
@@ -42,7 +43,7 @@ function ensureDialog(){
  d=document.createElement('dialog');d.id='mtReleaseDialog';d.className='mt-release-dialog';d.setAttribute('aria-labelledby','mtReleaseTitle');
  d.innerHTML='<div class="mt-release-shell"><div class="mt-release-head"><div><div class="eyebrow">MARINE TOOLS</div><h2 id="mtReleaseTitle">What\'s new</h2><p id="mtReleaseSubtitle"></p></div><button type="button" class="mt-release-close" aria-label="Close">×</button></div><div class="mt-release-body"><div id="mtReleaseContent"></div><div class="mt-release-actions"><button type="button" class="btn primary" id="mtReleaseDone">Got it</button></div></div></div>';
  document.body.appendChild(d);
- const close=()=>{if(d.open)d.close();else d.removeAttribute('open')};d.querySelector('.mt-release-close').addEventListener('click',close);d.querySelector('#mtReleaseDone').addEventListener('click',close);d.addEventListener('click',e=>{if(e.target===d)close()});
+ const close=()=>{if(d.open)d.close();else d.removeAttribute('open')};d.querySelector('.mt-release-close').addEventListener('click',close);d.querySelector('#mtReleaseDone').addEventListener('click',close);d.addEventListener('click',e=>{if(e.target===d||e.target.closest('a[href="?page=support"]'))close()});
  return d;
 }
 function openDialog(auto){

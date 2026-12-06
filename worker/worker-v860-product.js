@@ -1,8 +1,8 @@
 import previousWorker from "./worker-v858-dashboard.js";
 
-const VERSION="8.17.0";
-const BUILD="20261205-v8-17-0";
-const RELEASED="2026-12-05";
+const VERSION="8.17.1";
+const BUILD="20261206-v8-17-1";
+const RELEASED="2026-12-06";
 const DATASET="events.analyticsEngine.marine_tools_usage";
 const EVENTS=new Set(["calculation_completed","result_saved","result_exported","profile_value_used","offline_tool_used","visitor_type"]);
 const ORIGINS=new Set(["https://marinetools.app","https://www.marinetools.app"]);

@@ -40,7 +40,7 @@ let browser;
   return route.fulfill({status:200,headers,contentType:'application/json',body:'{}'});
  });
  await page.addInitScript(()=>{
-  localStorage.setItem('mt.lastSeenReleaseBuild','20261205-v8-17-0');
+  localStorage.setItem('mt.lastSeenReleaseBuild','20261206-v8-17-1');
   localStorage.setItem('mt.settings',JSON.stringify({usageAnalytics:false}));
  });
  const ready=async()=>{
@@ -72,7 +72,7 @@ let browser;
  assert.equal(await page.locator('#supporterThemeLock').isVisible(),true);
  assert.equal(await page.getAttribute('#supporterThemeLock a','href'),'?page=support');
  await openNews();
- assert.equal(await page.textContent('#mtEarlyPartsTitle'),'Coming for everyone');
+ assert.equal(await page.textContent('#mtEarlyPartsTitle'),'Coming for everyone');assert.equal(await page.locator('.mt-release-parts-list').getAttribute('open'),null,'tool list starts collapsed for visitors');assert.match(await page.textContent('.mt-release-parts-count'),/^\d+ tools with supporter early access/);
  assert.match(await page.textContent('#mtReleaseEarlyParts'),/25 short maritime training games/);
  assert.match(await page.textContent('#mtReleaseEarlyParts'),/Free for everyone from 29 January 2027/);
  assert.equal(await page.getAttribute('.mt-early-support-link','href'),'?page=support');
@@ -91,7 +91,7 @@ let browser;
  assert.equal(await page.getAttribute('#mt-supporter-chip','href'),'?page=support');
  assert.equal(await page.locator('#supporterThemeLock').isVisible(),false);
  assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('mt-supporter-chip')).borderTopColor),'rgb(212, 175, 55)','gold chip');
- await openNews();assert.equal(await page.textContent('#mtEarlyPartsTitle'),'Your head start');
+ await openNews();assert.equal(await page.textContent('#mtEarlyPartsTitle'),'Your head start');assert.notEqual(await page.locator('.mt-release-parts-list').getAttribute('open'),null,'tool list open for supporters');
  assert.equal(await page.getAttribute('[data-early-part="challenges"] a','href'),'?page=challenges');
  assert.equal(await page.textContent('[data-early-part="challenges"] a'),'Open');
  assert.match(await page.textContent('#mtReleaseEarlyParts'),/29 January 2027/);await closeNews();

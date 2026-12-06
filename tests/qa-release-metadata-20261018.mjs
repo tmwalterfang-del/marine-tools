@@ -13,16 +13,42 @@ check('Release readable',response.status===200);
 check('Version matches actual Worker chain',release.version===api.version);
 check('Build matches actual Worker chain',release.build===api.build);
 check('Date matches actual Worker chain',release.released===api.released);
-check('Public release version',release.version==='8.17.0');
+check('Public release version',release.version==='8.17.1');
+check('Public release build and date',release.build==='20261206-v8-17-1'&&release.released==='2026-12-06');
 check('App export version matches',read('app.js').includes("const APP_VERSION='"+release.version+"'"));
 check('HTML meta version matches',read('index.html').includes('name="application-version" content="'+release.version+'"'));
 check('Dialog fallback matches',read('whats-new-v861.js').includes("version:'"+release.version+"',released:'"+release.released+"',build:'"+release.build+"'"));
 check('Latest history is current',release.history[0].version===release.version&&release.history[0].date===release.released);
-check('Public release title',release.history[0].title==='Better discovery & supporter early access'&&release.history[1].title==='Challenges & supporter code');
-check('Previous public release retained',release.history[1].version==='8.16.0'&&release.history[2].version==='8.15.0'&&release.history[2].date==='2026-11-29');
+check('Public release title',release.history[0].title==='Input checks & supporter link'&&release.history[1].title==='Better discovery & supporter early access');
+check('Previous public releases retained',release.history[1].version==='8.17.0'&&release.history[1].date==='2026-12-05'&&release.history[2].version==='8.16.0'&&release.history[2].date==='2026-12-04'&&release.history[3].version==='8.15.0'&&release.history[3].date==='2026-11-29');
+assert.deepEqual(Array.from(release.history.filter(entry=>entry.supporter===true),entry=>entry.version),['8.17.1','8.17.0','8.16.0']);
+check('Three supporter releases are marked',release.history.filter(entry=>entry.supporter===true).length===3);
 check('No full AIS acceptance claimed',!release.history[0].items.some(x=>/fully tested|certified|live CPA verified/i.test(x)));
-for(const file of ['release-v860.js','app.js','whats-new-v861.js'])check('Asset rotated '+file,read('index.html').includes(file+'?v='+release.build));
-check('Cache rotated',read('sw.js').includes('marine-tools-education-20261205-v1'));
+for(const file of ['release-v860.js','app.js','whats-new-v861.js','input-ranges-20261206.js'])check('Asset rotated '+file,read('index.html').includes(file+'?v='+release.build));
+check('Cache rotated',read('sw.js').includes('marine-tools-education-20261206-v1'));
+// Exercise the active dialog renderer without a browser or DOM dependency.
+// Keep initialization deferred, and expose its real historyHtml closure only in this VM.
+const catalogueContext={window:{}};
+vm.runInNewContext(read('language-main-20261031.js'),catalogueContext);
+const nb=catalogueContext.window.MT_LOCALE_CATALOGUES.main.strings;
+for(const text of [release.history[0].title,...release.history[0].items])check('New release copy translated: '+text,typeof nb[text]==='string'&&nb[text].length>0);
+check('Norwegian supporter label',nb['Become a supporter']==='Bli støttespiller');
+const uiContext={window:{__MARINE_TOOLS_RELEASE:release,addEventListener(){}},document:{readyState:'loading',addEventListener(){}}};
+vm.runInNewContext(read('whats-new-v861.js').replace(/\}\)\(\);\s*$/,'globalThis.renderReleaseHistory=historyHtml;\n})();'),uiContext);
+for(const locale of ['en','nb']){
+ uiContext.window.MT_I18N={t:text=>locale==='nb'?nb[text]||text:text};
+ const markup=uiContext.renderReleaseHistory(),entries=markup.split(/<div class="mt-release-(?:current|item)">/).slice(1);
+ check('All release entries rendered '+locale,entries.length===release.history.length);
+ check('8.17.1 is rendered first '+locale,entries[0].includes('v8.17.1')&&entries[0].includes('Input checks &amp; supporter link'));
+ check('Exactly three supporter links '+locale,(markup.match(/class="btn primary mt-release-support-link"/g)||[]).length===3);
+ for(const [index,entry] of release.history.entries()){
+  const links=Array.from(entries[index].matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g));
+  check('Supporter link matches flag '+entry.version+' '+locale,links.length===(entry.supporter===true?1:0));
+  for(const link of links)check('Local supporter route and label '+entry.version+' '+locale,link[1]==='?page=support'&&link[2]===(locale==='nb'?'Bli støttespiller':'Become a supporter'));
+ }
+}
+uiContext.window.MT_I18N.t=()=>'<img src=x onerror="bad()">';
+check('Supporter label is escaped',!uiContext.renderReleaseHistory().includes('<img')&&uiContext.renderReleaseHistory().includes('&lt;img'));
 const shell=vm.runInNewContext(read('sw.js')+'\nSHELL',{
  self:{location:{hostname:'marinetools.app'},addEventListener(){}}
 });
