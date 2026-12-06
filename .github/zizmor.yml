@@ -1,0 +1,4 @@
+rules:
+  # Test tools use exact pinned versions (playwright@1.65.1 etc.) and no lockfile by design.
+  adhoc-packages:
+    disable: true
