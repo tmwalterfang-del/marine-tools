@@ -17,3 +17,5 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid tank sandbox 
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid Performance Lab backup. No records were changed.':'Ugyldig sikkerhetskopi av ytelseslaben. Ingen oppføringer ble endret.'});
 
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid Fault trainer backup. No records were changed.':'Ugyldig sikkerhetskopi av feilsøkingstreneren. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid System Explorer backup. No records were changed.':'Ugyldig sikkerhetskopi av systemutforskeren. Ingen oppføringer ble endret.'});

@@ -2596,3 +2596,21 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  "Fault trainer is now free for everyone.": "Feilsøkingstreneren er nå gratis for alle.",
  "Fault trainer could not load. Check your connection and reload the page.": "Feilsøkingstreneren kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "System Explorer": "Systemutforskeren",
+ "Open System Explorer": "Åpne systemutforskeren",
+ "Explore ship engine-room systems and follow the flow": "Utforsk systemer i maskinrommet og følg strømmen",
+ "Follow the flow through the engine room.": "Følg strømmen gjennom maskinrommet.",
+ "Explore six simplified systems, select components and predict the effects of failures.": "Utforsk seks forenklede systemer, velg komponenter og forutsi følgene av feil.",
+ "Follow the flow, practise what-if questions and keep progress in this browser and in your local backups. Generic educational schematics; real ships differ. Always use the ship’s own drawings and manuals.": "Følg strømmen, øv med hva-hvis-spørsmål og behold fremdriften i denne nettleseren og i lokale sikkerhetskopier. Generelle opplæringsskjemaer; virkelige skip er annerledes. Bruk alltid skipets egne tegninger og håndbøker.",
+ "Interactive system schematics": "Interaktive systemskjemaer",
+ "Follow the flow": "Følg strømmen",
+ "What if?": "Hva hvis?",
+ "Loading System Explorer…": "Laster systemutforskeren …",
+ "You are offline. Connect to the internet to load System Explorer.": "Du er frakoblet. Koble til internett for å laste systemutforskeren.",
+ "System Explorer is not available yet. Please try again later.": "Systemutforskeren er ikke tilgjengelig ennå. Prøv igjen senere.",
+ "System Explorer could not be loaded. Check your connection and try again.": "Systemutforskeren kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+ "System Explorer is now free for everyone.": "Systemutforskeren er nå gratis for alle.",
+ "System Explorer could not load. Check your connection and reload the page.": "Systemutforskeren kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
+});

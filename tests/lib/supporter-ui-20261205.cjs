@@ -17,7 +17,8 @@ async function start(engine,{bundle}={}){
  try{browser=await pw[engine].launch()}catch(e){server.close();throw e}
  const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'}),page=await context.newPage(),base='http://127.0.0.1:'+server.address().port;
  const requests=[],errors=[],leaks=[];let mode='auto';
- page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes(KEY)||r.url().includes('.test-signature'))leaks.push(r.url())});
+ // WebKit reports the app's deliberately aborted live-API probes (health/auth status) as page errors; those are not app failures.
+ page.on('pageerror',e=>{if(/api\.marinetools\.app\/api\/(health|auth\/status) due to access control checks/.test(e.message))return;errors.push(e.message)});page.on('request',r=>{if(r.url().includes(KEY)||r.url().includes('.test-signature'))leaks.push(r.url())});
  await page.clock.install({time:new Date(NOW)});
  await page.addInitScript(()=>{
   if(window!==window.top)return;
