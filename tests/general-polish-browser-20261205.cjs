@@ -45,7 +45,7 @@ let browser;
   await input.press('ArrowDown');const first=await input.getAttribute('aria-activedescendant');assert(first);assert.equal(await page.locator('#'+first).getAttribute('aria-selected'),'true');
   await input.press('ArrowDown');assert.notEqual(await input.getAttribute('aria-activedescendant'),first);await input.press('ArrowUp');assert.equal(await input.getAttribute('aria-activedescendant'),first);
   await input.press('Escape');assert(await box.isHidden());assert.equal(await input.getAttribute('aria-expanded'),'false');assert.equal(await input.getAttribute('aria-activedescendant'),null);
-  await input.fill('battery runtime');await box.getByRole('option').filter({hasText:/battery/i}).first().waitFor();await input.press('ArrowDown');await input.press('Enter');await page.locator('#electrical.active').waitFor();assert(await box.isHidden());await goHome();
+  await input.fill('battery runtime');await box.getByRole('option').filter({hasText:/battery/i}).first().waitFor();await input.press('ArrowDown');await page.waitForFunction(()=>{const el=document.activeElement,id=el&&el.getAttribute('aria-activedescendant'),opt=id&&document.getElementById(id);return !!opt&&/battery/i.test(opt.textContent)});await input.press('Enter');await page.locator('#electrical.active').waitFor();assert(await box.isHidden());await goHome();
  }
  // At automation speed the tool opened by the previous Enter can still take focus from the search box; retype until the result shows.
  const powerRef=page.locator('#searchResults [data-search-reference="power-factor-correction"]');
