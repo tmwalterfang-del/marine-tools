@@ -95,7 +95,8 @@ jobs:
       - name: Dashboard browser acceptance with synthetic SQL
         env:
           NODE_PATH: /tmp/analytics-browser/node_modules
-          PW_TRACE_DIR: qa-playwright-traces
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
           NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
           MT_ANALYTICS_WORKER_MODULE: /tmp/analytics-worker/worker-v861-app-analytics.js
         run: node tests/analytics-dashboard-browser-20261021.cjs "$BROWSER"

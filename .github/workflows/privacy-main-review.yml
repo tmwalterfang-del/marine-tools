@@ -30,7 +30,8 @@ jobs:
       - run: node tests/privacy-main-browser.cjs $env:BROWSER
         env:
           NODE_PATH: .qa-deps/browser/node_modules
-          PW_TRACE_DIR: qa-playwright-traces
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
           NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

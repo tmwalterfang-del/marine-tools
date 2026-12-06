@@ -398,7 +398,8 @@ jobs:
         if: matrix.shard == 'education'
         env:
           NODE_PATH: /tmp/education-browser/node_modules
-          PW_TRACE_DIR: qa-playwright-traces
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
           NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
         run: |
           node tests/students-worked-examples-browser-20261027.cjs "$BROWSER"
@@ -417,7 +418,8 @@ jobs:
         if: matrix.shard == 'site'
         env:
           NODE_PATH: /tmp/education-browser/node_modules
-          PW_TRACE_DIR: qa-playwright-traces
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
           NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
         run: |
           if [ "$BROWSER" = "chromium" ]; then node tests/site-discovery-browser.cjs; fi
