@@ -49,7 +49,7 @@ let browser;
  }
  // At automation speed the tool opened by the previous Enter can still take focus from the search box; retype until the result shows.
  const powerRef=page.locator('#searchResults [data-search-reference="power-factor-correction"]');
- for(let attempt=0;attempt<3;attempt++){await page.fill('#globalSearch','');await page.fill('#globalSearch','power factor');if(await powerRef.waitFor({state:'visible',timeout:3000}).then(()=>true,()=>false))break}
+ for(let attempt=0;attempt<6;attempt++){await page.waitForTimeout(attempt?400:0);await page.focus('#globalSearch');await page.fill('#globalSearch','');await page.type('#globalSearch','power factor');if(await powerRef.waitFor({state:'visible',timeout:4000}).then(()=>true,()=>false))break}
  await powerRef.click();
  await page.locator('[data-tool-title="Power factor correction"] .search-formula-reference[open]').waitFor({state:'visible',timeout:5000}).catch(()=>{});
  assert(await page.locator('[data-tool-title="Power factor correction"] .search-formula-reference[open]').isVisible(),'reference opens without a calculation');
