@@ -2632,3 +2632,34 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  "System Explorer is now free for everyone.": "Systemutforskeren er nå gratis for alle.",
  "System Explorer could not load. Check your connection and reload the page.": "Systemutforskeren kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "Stability Lab": "Stabilitetslab",
+ "Open Stability Lab": "Åpne stabilitetslaben",
+ "GZ curve, weight shifts and free surface, step by step": "GZ-kurve, vektflytting og fri overflate, steg for steg",
+ "Explore stability, step by step.": "Utforsk stabilitet, steg for steg.",
+ "Keep your stability examples in this browser and in your local backups. Educational models; use approved vessel stability information for real loading decisions.": "Behold stabilitetseksemplene dine i denne nettleseren og i lokale sikkerhetskopier. Opplæringsmodeller; bruk godkjente stabilitetsopplysninger for fartøyet ved faktiske lastebeslutninger.",
+ "GZ curve": "GZ-kurve",
+ "Weight shifts": "Vektflytting",
+ "Free surface": "Fri overflate",
+ "Loading Stability Lab…": "Laster stabilitetslaben …",
+ "You are offline. Connect to the internet to load Stability Lab.": "Du er frakoblet. Koble til internett for å laste stabilitetslaben.",
+ "Stability Lab is not available yet. Please try again later.": "Stabilitetslaben er ikke tilgjengelig ennå. Prøv igjen senere.",
+ "Stability Lab could not be loaded. Check your connection and try again.": "Stabilitetslaben kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+ "Stability Lab is now free for everyone.": "Stabilitetslaben er nå gratis for alle.",
+ "Stability Lab could not load. Check your connection and reload the page.": "Stabilitetslaben kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt.",
+ "Formula Workbench": "Formelverksted",
+ "Open Formula Workbench": "Åpne formelverkstedet",
+ "Pick what to solve for and follow the units step by step": "Velg hva du løser for, og følg enhetene steg for steg",
+ "Work through a formula, step by step.": "Arbeid deg gjennom en formel, steg for steg.",
+ "Keep your formula inputs and exercise progress in this browser and in your local backups.": "Behold formelinndataene og øvingsfremdriften i denne nettleseren og i lokale sikkerhetskopier.",
+ "Solve-for selection": "Valg av ukjent",
+ "Unit conversions": "Enhetsomregninger",
+ "Step-by-step working": "Utregning steg for steg",
+ "Loading Formula Workbench…": "Laster formelverkstedet …",
+ "You are offline. Connect to the internet to load Formula Workbench.": "Du er frakoblet. Koble til internett for å laste formelverkstedet.",
+ "Formula Workbench is not available yet. Please try again later.": "Formelverkstedet er ikke tilgjengelig ennå. Prøv igjen senere.",
+ "Formula Workbench could not be loaded. Check your connection and try again.": "Formelverkstedet kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+ "Formula Workbench is now free for everyone.": "Formelverkstedet er nå gratis for alle.",
+ "Formula Workbench could not load. Check your connection and reload the page.": "Formelverkstedet kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
+});

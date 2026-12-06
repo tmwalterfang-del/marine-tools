@@ -252,5 +252,51 @@ await t('systems uses its own release boundary and language KV keys',async()=>{
  const preflight=await get(NOW,undefined,'nb',e,'OPTIONS');assert.equal(preflight.status,204);
  assert.ok(reads.every(key=>key.startsWith('systems/')),'systems never reads Challenges content');
 });
+await t('stability uses its own release boundary and language KV keys',async()=>{
+ assert.equal(EARLY_ACCESS.stability.freeFrom,'2027-02-01T00:00:00Z');
+ const boundary=Date.parse('2027-02-01T00:00:00Z'),reads=[];
+ const kv={store:{'stability/en.html':'<title>Stability Lab</title>','stability/nb.html':'<title>Stabilitetslab</title>'},async get(key){reads.push(key);return this.store[key]??null}},e={...env,SUPPORTER_CONTENT:kv};
+ const j=await (await run(req('/api/supporter/activate',{body:{key:KEY}}))).json();
+ const get=(now=NOW,auth,lang='en',ee=e,method='GET',origin=ORIGIN)=>supporterApi(req('/api/supporter/content/stability?lang='+lang,{method,auth,origin}),ee,{now});
+ for(const auth of [undefined,'Bearer garbage.sig','Bearer '+j.pass]){
+  const r=await get(boundary-1,auth);assert.equal(r.status,403);assert.equal((await r.json()).freeFrom,EARLY_ACCESS.stability.freeFrom);
+ }
+ assert.deepEqual(reads,[],'anonymous, invalid and expired passes cannot read KV before release');
+ for(const [lang,title] of [['en','Stability Lab'],['nb','Stabilitetslab'],['invalid','Stability Lab']]){
+  const r=await get(NOW,'Bearer '+j.pass,lang);assert.equal(r.status,200);assert.equal(r.headers.get('content-language'),lang==='nb'?'nb':'en');assert.match(await r.text(),new RegExp(title));
+  assert.equal(r.headers.get('cache-control'),'private, no-store');assert.equal(r.headers.get('vary'),'Origin, Authorization');assert.equal(r.headers.get('access-control-allow-origin'),ORIGIN);
+ }
+ for(const now of [boundary,boundary+1])assert.equal((await get(now)).status,200,'anonymous access opens at the exact UTC boundary');
+ assert.equal((await get(Date.parse('2027-01-30T00:00:00Z'))).status,403,'Challenges becoming free does not unlock stability');
+ delete kv.store['stability/nb.html'];kv.store['stability/index.html']='FALLBACK';assert.equal(await (await get(NOW,'Bearer '+j.pass,'nb')).text(),'FALLBACK');
+ assert.equal((await get(NOW,'Bearer '+j.pass,'en',{...env})).status,503,'missing KV');
+ assert.equal((await get(NOW,'Bearer '+j.pass,'en',e,'POST')).status,405);
+ assert.equal((await get(NOW,'Bearer '+j.pass,'en',e,'GET','https://evil.example')).status,403);
+ const preflight=await get(NOW,undefined,'nb',e,'OPTIONS');assert.equal(preflight.status,204);
+ assert.ok(reads.every(key=>key.startsWith('stability/')),'stability never reads Challenges content');
+});
+await t('workbench uses its own release boundary and language KV keys',async()=>{
+ assert.equal(EARLY_ACCESS.workbench.freeFrom,'2027-02-01T00:00:00Z');
+ const boundary=Date.parse('2027-02-01T00:00:00Z'),reads=[];
+ const kv={store:{'workbench/en.html':'<title>Formula Workbench</title>','workbench/nb.html':'<title>Formelverksted</title>'},async get(key){reads.push(key);return this.store[key]??null}},e={...env,SUPPORTER_CONTENT:kv};
+ const j=await (await run(req('/api/supporter/activate',{body:{key:KEY}}))).json();
+ const get=(now=NOW,auth,lang='en',ee=e,method='GET',origin=ORIGIN)=>supporterApi(req('/api/supporter/content/workbench?lang='+lang,{method,auth,origin}),ee,{now});
+ for(const auth of [undefined,'Bearer garbage.sig','Bearer '+j.pass]){
+  const r=await get(boundary-1,auth);assert.equal(r.status,403);assert.equal((await r.json()).freeFrom,EARLY_ACCESS.workbench.freeFrom);
+ }
+ assert.deepEqual(reads,[],'anonymous, invalid and expired passes cannot read KV before release');
+ for(const [lang,title] of [['en','Formula Workbench'],['nb','Formelverksted'],['invalid','Formula Workbench']]){
+  const r=await get(NOW,'Bearer '+j.pass,lang);assert.equal(r.status,200);assert.equal(r.headers.get('content-language'),lang==='nb'?'nb':'en');assert.match(await r.text(),new RegExp(title));
+  assert.equal(r.headers.get('cache-control'),'private, no-store');assert.equal(r.headers.get('vary'),'Origin, Authorization');assert.equal(r.headers.get('access-control-allow-origin'),ORIGIN);
+ }
+ for(const now of [boundary,boundary+1])assert.equal((await get(now)).status,200,'anonymous access opens at the exact UTC boundary');
+ assert.equal((await get(Date.parse('2027-01-30T00:00:00Z'))).status,403,'Challenges becoming free does not unlock workbench');
+ delete kv.store['workbench/nb.html'];kv.store['workbench/index.html']='FALLBACK';assert.equal(await (await get(NOW,'Bearer '+j.pass,'nb')).text(),'FALLBACK');
+ assert.equal((await get(NOW,'Bearer '+j.pass,'en',{...env})).status,503,'missing KV');
+ assert.equal((await get(NOW,'Bearer '+j.pass,'en',e,'POST')).status,405);
+ assert.equal((await get(NOW,'Bearer '+j.pass,'en',e,'GET','https://evil.example')).status,403);
+ const preflight=await get(NOW,undefined,'nb',e,'OPTIONS');assert.equal(preflight.status,204);
+ assert.ok(reads.every(key=>key.startsWith('workbench/')),'workbench never reads Challenges content');
+});
 await t('other paths are untouched',async()=>{assert.equal(await run(req('/api/health',{method:'GET'})),null)});
 console.log(`supporter worker: ${n} checks passed`);
