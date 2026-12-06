@@ -2663,3 +2663,21 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  "Formula Workbench is now free for everyone.": "Formelverkstedet er nå gratis for alle.",
  "Formula Workbench could not load. Check your connection and reload the page.": "Formelverkstedet kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
 });
+
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "Switchboard Trainer": "Tavletrener",
+ "Open Switchboard Trainer": "Åpne tavletreneren",
+ "Single-line diagram, synchronising, blackout recovery and shore power": "Enlinjeskjema, synkronisering, black-out og landstrøm",
+ "Practise switchboard operations, step by step.": "Øv på tavlebetjening, steg for steg.",
+ "Keep your exercise progress in this browser and in your local backups. Educational model; always use vessel procedures for real switchboard operations.": "Behold øvingsfremdriften i denne nettleseren og i lokale sikkerhetskopier. Opplæringsmodell; bruk alltid fartøyets prosedyrer ved faktisk tavlebetjening.",
+ "Single-line diagram": "Enlinjeskjema",
+ "Synchronising": "Synkronisering",
+ "Blackout recovery": "Gjenoppretting etter black-out",
+ "Shore power": "Landstrøm",
+ "Loading Switchboard Trainer…": "Laster tavletreneren …",
+ "You are offline. Connect to the internet to load Switchboard Trainer.": "Du er frakoblet. Koble til internett for å laste tavletreneren.",
+ "Switchboard Trainer is not available yet. Please try again later.": "Tavletreneren er ikke tilgjengelig ennå. Prøv igjen senere.",
+ "Switchboard Trainer could not be loaded. Check your connection and try again.": "Tavletreneren kunne ikke lastes. Kontroller tilkoblingen og prøv igjen.",
+ "Switchboard Trainer is now free for everyone.": "Tavletreneren er nå gratis for alle.",
+ "Switchboard Trainer could not load. Check your connection and reload the page.": "Tavletreneren kunne ikke lastes. Kontroller tilkoblingen og last inn siden på nytt."
+});

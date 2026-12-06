@@ -22,5 +22,6 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid System Explor
 
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
  'Invalid Stability Lab backup. No records were changed.':'Ugyldig sikkerhetskopi av stabilitetslaben. Ingen oppføringer ble endret.',
- 'Invalid Formula Workbench backup. No records were changed.':'Ugyldig sikkerhetskopi av formelverkstedet. Ingen oppføringer ble endret.'
+ 'Invalid Formula Workbench backup. No records were changed.':'Ugyldig sikkerhetskopi av formelverkstedet. Ingen oppføringer ble endret.',
+ 'Invalid Switchboard Trainer backup. No records were changed.':'Ugyldig sikkerhetskopi av tavletreneren. Ingen oppføringer ble endret.'
 });
