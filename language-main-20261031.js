@@ -1,6 +1,9 @@
 /* Reviewed Norwegian main catalogue; canonical keys preserve calculation identities. */
 window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CATALOGUES.main={
  "strings": {
+  "Input checks & supporter link": "Kontroll av inndata og lenke for støttespillere",
+  "Free for everyone: calculator fields now warn when a value is outside a typical range (for example density, speed, power or voltage) and show the expected range. The result is still calculated.": "Gratis for alle: Kalkulatorfeltene varsler nå når en verdi er utenfor et typisk område (for eksempel tetthet, fart, effekt eller spenning) og viser det forventede området. Resultatet beregnes fortsatt.",
+  "Supporter early access tools are listed under 8.17.0. Supporting Marine Tools gives you early access and helps keep calculators free and ad-free.": "Verktøy med tidlig tilgang for støttespillere er oppført under 8.17.0. Ved å støtte Marine Tools får du tidlig tilgang og bidrar til at kalkulatorene forblir gratis og uten reklame.",
   "Check highlighted input — the value is outside a typical range.": "Kontroller det markerte feltet – verdien er utenfor et typisk område.",
   "Typical range: {0}–{1} {2}. Check the value and unit.": "Typisk område: {0}–{1} {2}. Kontroller verdien og enheten.",
   "Typical range: {0}–{1}. Check the value and unit.": "Typisk område: {0}–{1}. Kontroller verdien og enheten.",

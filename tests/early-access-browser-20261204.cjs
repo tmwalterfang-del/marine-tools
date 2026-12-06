@@ -48,7 +48,7 @@ let browser,releaseRequest;
  });
  await page.addInitScript(saved=>{
   if(window.top!==window)return;
-  localStorage.setItem('mt.lastSeenReleaseBuild','20261205-v8-17-0');
+  localStorage.setItem('mt.lastSeenReleaseBuild','20261206-v8-17-1');
   localStorage.setItem('mt.settings',JSON.stringify({usageAnalytics:false}));
   if(!localStorage.getItem('mtc2'))localStorage.setItem('mtc2',saved);
   window.contentFetches=[];window.cspViolations=[];
