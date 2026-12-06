@@ -19,3 +19,8 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid Performance L
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid Fault trainer backup. No records were changed.':'Ugyldig sikkerhetskopi av feilsøkingstreneren. Ingen oppføringer ble endret.'});
 
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid System Explorer backup. No records were changed.':'Ugyldig sikkerhetskopi av systemutforskeren. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
+ 'Invalid Stability Lab backup. No records were changed.':'Ugyldig sikkerhetskopi av stabilitetslaben. Ingen oppføringer ble endret.',
+ 'Invalid Formula Workbench backup. No records were changed.':'Ugyldig sikkerhetskopi av formelverkstedet. Ingen oppføringer ble endret.'
+});

@@ -1,0 +1,3 @@
+/* Public player contract only. Formula Workbench content stays private. */
+const check=require('./lib/early-part-browser-20261205.cjs');
+check(process.argv[2]||'chromium',{id:'workbench',title:'Formula Workbench',nb:'Formelverksted',summary:'Pick what to solve for and follow the units step by step',nbSummary:'Velg hva du løser for, og følg enhetene steg for steg',nbTeaser:'Arbeid deg gjennom en formel, steg for steg.',key:'mt-formula-workbench-v1',backupName:'formulaWorkbench',sample:{v:1,formula:'archimedes',target:'delta',output:'t',mode:'work',inputs:{delta:{raw:'102,5',unit:'t'},rho:{raw:'1025',unit:'kgm3'},V:{raw:'100',unit:'m3'}},exercise:null},backlink:'?page=engineering'}).catch(e=>{console.error(e);process.exitCode=1});

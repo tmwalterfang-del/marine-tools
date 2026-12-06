@@ -74,6 +74,11 @@ let browser;
  await openNews();
  assert.equal(await page.textContent('#mtEarlyPartsTitle'),'Coming for everyone');assert.equal(await page.locator('.mt-release-parts-list').getAttribute('open'),null,'tool list starts collapsed for visitors');assert.match(await page.textContent('.mt-release-parts-count'),/^\d+ tools with supporter early access/);
  assert.match(await page.textContent('#mtReleaseEarlyParts'),/25 short maritime training games/);
+ for(const [id,title,summary] of [['stability','Stability Lab','GZ curve, weight shifts and free surface, step by step'],['workbench','Formula Workbench','Pick what to solve for and follow the units step by step']]){
+  assert.equal(await page.textContent(`[data-early-part="${id}"] strong`),title);
+  assert.equal(await page.textContent(`[data-early-part="${id}"] p:not([data-no-translate])`),summary);
+  assert.match(await page.textContent(`[data-early-part="${id}"]`),/1 February 2027/);
+ }
  assert.match(await page.textContent('#mtReleaseEarlyParts'),/Free for everyone from 29 January 2027/);
  assert.equal(await page.getAttribute('.mt-early-support-link','href'),'?page=support');
  assert.equal(await page.locator('[data-early-part] a').count(),0);
@@ -94,6 +99,7 @@ let browser;
  await openNews();assert.equal(await page.textContent('#mtEarlyPartsTitle'),'Your head start');assert.notEqual(await page.locator('.mt-release-parts-list').getAttribute('open'),null,'tool list open for supporters');
  assert.equal(await page.getAttribute('[data-early-part="challenges"] a','href'),'?page=challenges');
  assert.equal(await page.textContent('[data-early-part="challenges"] a'),'Open');
+ for(const id of ['stability','workbench'])assert.equal(await page.getAttribute(`[data-early-part="${id}"] a`,'href'),'?page='+id);
  assert.match(await page.textContent('#mtReleaseEarlyParts'),/29 January 2027/);await closeNews();
  await visit('support');
  assert.equal(await page.locator('#mt-supporter-thanks').count(),0,'restoring a pass is silent');
@@ -138,8 +144,8 @@ let browser;
  assert.equal(await page.locator('#mt-supporter-thanks').count(),1);
  assert.match(await page.textContent('#mt-supporter-thanks-title'),/Thank you for supporting Marine Tools/);
  assert.match(await page.textContent('#mt-supporter-thanks'),/25 short maritime training games/);
- assert.deepEqual(await page.locator('#mt-supporter-thanks a').allTextContents(),['Open Challenges','Open Ship library','Open Saved setups','Open Formula sheets','Open Exam training','Open Voyage scenarios','Open Tank sandbox','Open Performance Lab','Open Fault trainer','Open System Explorer']);
- assert.deepEqual(await page.locator('#mt-supporter-thanks a').evaluateAll(as=>as.map(a=>a.getAttribute('href'))),['?page=challenges','?page=ships','?page=fuel','?page=formulas','?page=exam','?page=scenarios','?page=tanks','?page=performance','?page=faults','?page=systems']);
+ assert.deepEqual(await page.locator('#mt-supporter-thanks a').allTextContents(),['Open Challenges','Open Ship library','Open Saved setups','Open Formula sheets','Open Exam training','Open Voyage scenarios','Open Tank sandbox','Open Performance Lab','Open Fault trainer','Open System Explorer','Open Stability Lab','Open Formula Workbench']);
+ assert.deepEqual(await page.locator('#mt-supporter-thanks a').evaluateAll(as=>as.map(a=>a.getAttribute('href'))),['?page=challenges','?page=ships','?page=fuel','?page=formulas','?page=exam','?page=scenarios','?page=tanks','?page=performance','?page=faults','?page=systems','?page=stability','?page=workbench']);
  assert.equal(await theme(),'deep-sea','reactivation restores saved palette');
  // Translate the actual activation panel and all new presentation surfaces, including small layouts.
  await page.setViewportSize({width:320,height:800});
@@ -147,7 +153,7 @@ let browser;
   await page.evaluate(locale=>window.MT_I18N.set(locale),locale);
   assert.equal(await page.textContent('#mt-supporter-chip'),locale==='nb'?'Støttespiller':'Supporter');
   assert.equal(await page.textContent('#mt-supporter-thanks-title'),locale==='nb'?'Takk for at du støtter Marine Tools':'Thank you for supporting Marine Tools');
-  assert.deepEqual(await page.locator('#mt-supporter-thanks a').allTextContents(),locale==='nb'?['Åpne Utfordringer','Åpne skipsbiblioteket','Åpne lagrede oppsett','Åpne formelark','Åpne eksamenstrening','Åpne reisescenarioer','Åpne tanksandkassen','Åpne ytelseslaben','Åpne feilsøkingstreneren','Åpne systemutforskeren']:['Open Challenges','Open Ship library','Open Saved setups','Open Formula sheets','Open Exam training','Open Voyage scenarios','Open Tank sandbox','Open Performance Lab','Open Fault trainer','Open System Explorer']);
+  assert.deepEqual(await page.locator('#mt-supporter-thanks a').allTextContents(),locale==='nb'?['Åpne Utfordringer','Åpne skipsbiblioteket','Åpne lagrede oppsett','Åpne formelark','Åpne eksamenstrening','Åpne reisescenarioer','Åpne tanksandkassen','Åpne ytelseslaben','Åpne feilsøkingstreneren','Åpne systemutforskeren','Åpne stabilitetslaben','Åpne formelverkstedet']:['Open Challenges','Open Ship library','Open Saved setups','Open Formula sheets','Open Exam training','Open Voyage scenarios','Open Tank sandbox','Open Performance Lab','Open Fault trainer','Open System Explorer','Open Stability Lab','Open Formula Workbench']);
   await fits('support '+locale,'#support');
   await visit('settings');await settle('.mt-supporter-themes legend',locale==='nb'?'Temaer for støttespillere':'Supporter themes');
   assert.equal(await page.textContent('.mt-supporter-themes legend'),locale==='nb'?'Temaer for støttespillere':'Supporter themes');
@@ -157,6 +163,11 @@ let browser;
   await fits('settings '+locale,'#settings');
   await openNews();await settle('#mtEarlyPartsTitle',locale==='nb'?'Ditt forsprang':'Your head start');
   assert.equal(await page.textContent('#mtEarlyPartsTitle'),locale==='nb'?'Ditt forsprang':'Your head start');
+  for(const [id,title,summary] of locale==='nb'?[['stability','Stabilitetslab','GZ-kurve, vektflytting og fri overflate, steg for steg'],['workbench','Formelverksted','Velg hva du løser for, og følg enhetene steg for steg']]:[['stability','Stability Lab','GZ curve, weight shifts and free surface, step by step'],['workbench','Formula Workbench','Pick what to solve for and follow the units step by step']]){
+   assert.equal(await page.textContent(`[data-early-part="${id}"] strong`),title);
+   assert.equal(await page.textContent(`[data-early-part="${id}"] p:not([data-no-translate])`),summary);
+   assert.equal(await page.getAttribute(`[data-early-part="${id}"] a`,'href'),'?page='+id);
+  }
   assert.match(await page.textContent('#mtReleaseEarlyParts'),locale==='nb'?/Gratis for alle fra 29\. januar 2027/:/Free for everyone from 29 January 2027/);
   await fits('news '+locale,'#mtReleaseDialog');await closeNews();await visit('support');
  }
@@ -196,6 +207,7 @@ let browser;
  assert.equal(await page.textContent('#mtAvailablePartsTitle'),'Tilgjengelig nå');
  assert.equal(await page.getAttribute('[data-early-part="challenges"] a','href'),'?page=challenges');
  assert.equal(await page.getAttribute('[data-early-part="ships"] a','href'),'?page=ships');
+ for(const id of ['stability','workbench'])assert.equal(await page.getAttribute(`[data-early-part="${id}"] a`,'href'),'?page='+id);
  assert.equal(await page.locator('#mtReleaseEarlyParts .mt-early-badge, #mtReleaseEarlyParts .mt-early-support-link').count(),0);
  assert.ok(!/Gratis for alle fra/.test(await page.textContent('#mtReleaseEarlyParts')));
  assert.deepEqual(errors,[],'no page errors');
