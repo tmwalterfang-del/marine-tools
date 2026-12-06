@@ -40,7 +40,7 @@ let browser;
   return route.fulfill({status:200,headers,contentType:'application/json',body:'{}'});
  });
  await page.addInitScript(()=>{
-  localStorage.setItem('mt.lastSeenReleaseBuild','20261204-v8-16-0');
+  localStorage.setItem('mt.lastSeenReleaseBuild','20261205-v8-17-0');
   localStorage.setItem('mt.settings',JSON.stringify({usageAnalytics:false}));
  });
  const ready=async()=>{
