@@ -710,7 +710,7 @@ function sanityCheckInput(input){
  if((window.MT_INPUT_KIND?window.MT_INPUT_KIND(input):input.type)!=='number')return;
  const blank=input.value.trim()==='',v=inputNumber(input),labelElement=input.closest('label');
  // The fallback rules must keep working when the visible label is Norwegian.
- const label=(window.MT_I18N?.sourceText(labelElement)||sanityFieldLabel(input)).toLowerCase(),range=sanityRangeHit(input);
+ const label=((typeof window.MT_I18N?.sourceText==="function"&&labelElement?window.MT_I18N.sourceText(labelElement):"")||sanityFieldLabel(input)).toLowerCase(),range=sanityRangeHit(input);
  let bad=!blank&&!Number.isFinite(v),why='';
  if(range){bad=true;why=mainMessage(range.unit?'Typical range: {0}–{1} {2}. Check the value and unit.':'Typical range: {0}–{1}. Check the value and unit.',[range.min,range.max,range.unit])}
  if(!bad && /(speed|distance|volume|density|capacity|flow|pressure|head|draft|depth|length|load|current a|voltage|power|rpm|kwh|tpc|displacement|chain|diameter|rate)/.test(label) && v<0){bad=true;why='Negative value is unusual for this input.'}
