@@ -354,7 +354,7 @@ jobs:
         run: |
           python3 -m pip install gsw==3.6.23 Pint==0.26.2 geographiclib==2.1
           node tests/oracle-export-20261207.cjs "$ORACLE_OUTPUT"
-          python3 -I tests/oracle-check-20261207.py "$ORACLE_OUTPUT"
+          python3 -P tests/oracle-check-20261207.py "$ORACLE_OUTPUT"
       - name: Independently check selected mathematical identities
         run: python3 tests/students-math-equations-20261020.py
       - name: Complete expression reference evidence and calculator regressions
