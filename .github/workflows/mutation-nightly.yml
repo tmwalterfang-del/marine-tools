@@ -1,0 +1,48 @@
+name: Nightly calculator mutation tests
+
+on:
+  schedule:
+    - cron: '47 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Informational only; never a pull-request or push gate.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install pinned mutation runner
+        run: npm install --prefix tests/mutation --no-package-lock --no-audit --no-fund
+      - name: Install calculator test dependencies
+        run: npm install --prefix /tmp/students-dom --no-audit --no-fund jsdom@26.1.0 fast-check@4.10.2
+      - name: Mutate calculator operators
+        env:
+          NODE_PATH: /tmp/students-dom/node_modules
+        run: npm --prefix tests/mutation run mutation
+      - name: Print score and surviving mutants
+        if: always()
+        run: node tests/mutation/summarize.cjs
+      - name: Upload mutation reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: calculator-mutation-report
+          path: |
+            tests/mutation/reports/mutation.html
+            tests/mutation/reports/mutation.json
+          if-no-files-found: warn
+          retention-days: 14
