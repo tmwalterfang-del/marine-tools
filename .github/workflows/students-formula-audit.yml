@@ -4,17 +4,21 @@ on:
   push:
     branches: ['feature/for-students-formula-library-20261019']
   pull_request:
+    # labeled: adding the all-browsers label re-runs the PR with Firefox and WebKit too.
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'students/**'
       - 'tests/students-*.mjs'
       - 'tests/students-*.py'
       - 'tests/lib/**'
       - 'tests/fixtures/**'
+      - 'tests/visual/**'
       - 'scripts/generate-if97-reference-20261027.py'
       - 'tests/students-*.cjs'
       - 'tests/education-*.cjs'
       - 'tests/analytics-*'
       - 'worker/**'
+      - 'tests/worker-runtime/**'
       - '.gitignore'
       - 'tests/internal-docs-*'
       - 'workspace*'
@@ -30,6 +34,33 @@ on:
       - 'app.js'
       - 'index.html'
       - 'global-polish-v862.css'
+      - 'supporter-20261204.js'
+      - 'early-access-20261204.js'
+      - 'whats-new-v861.js'
+      - 'tests/early-access-browser-20261204.cjs'
+      - 'tests/ship-library-browser-20261204.cjs'
+      - 'tests/presets-browser-20261205.cjs'
+      - 'tests/formula-sheets-browser-20261205.cjs'
+      - 'tests/exam-browser-20261205.cjs'
+      - 'tests/scenarios-browser-20261205.cjs'
+      - 'tests/tanks-browser-20261205.cjs'
+      - 'tests/performance-browser-20261205.cjs'
+      - 'tests/faults-browser-20261205.cjs'
+      - 'tests/systems-browser-20261205.cjs'
+      - 'tests/stability-browser-20261206.cjs'
+      - 'tests/workbench-browser-20261206.cjs'
+      - 'tests/switchboard-browser-20261206.cjs'
+      - 'tests/notebook-browser-20261206.cjs'
+      - 'tests/decisions-browser-20261206.cjs'
+      - 'tests/sketch-browser-20261206.cjs'
+      - 'tests/safety-learning-browser-20261206.cjs'
+      - 'scripts/build-supporter-bundle.mjs'
+      - 'tests/supporter-browser-20261204.cjs'
+      - 'tests/supporter-premium-browser-20261204.cjs'
+      - 'tests/supporter-worker-20261204.mjs'
+      - 'privacy/policy.fragment'
+      - 'privacy-policy.js'
+      - 'scripts/build-privacy.mjs'
       - 'support-widget-v857.js'
       - 'usage-analytics.js'
       - 'scripts/stage-app.mjs'
@@ -38,6 +69,11 @@ on:
       - 'voyage-planning-draft-v1.js'
       - 'weather-map-v854.js'
       - 'ui-v854.js'
+      - 'main-discovery-data-20261205.js'
+      - 'scripts/build-main-discovery-20261205.cjs'
+      - 'tests/general-polish-*.cjs'
+      - 'input-ranges-20261206.js'
+      - 'tests/input-ranges-*.cjs'
       - 'tests/main-*.cjs'
       - 'tests/main-visual-results-browser-20261129.cjs'
       - 'tests/main-calculator-validation-20261117.cjs'
@@ -56,6 +92,12 @@ on:
       - 'vendor/geographiclib-geodesic-2.2.0.min.js'
       - 'tests/main-calculator-nb-coverage-20261117.cjs'
       - 'tests/main-calculator-properties-20261117.cjs'
+      - 'tests/main-calculator-properties-calcs-20261206.cjs'
+      - 'tests/oracle-export-20261207.cjs'
+      - 'tests/oracle-check-20261207.py'
+      - 'tests/pseudo-locale-browser-20261206.cjs'
+      - 'tests/offline-update-browser-20261206.cjs'
+      - 'tests/trace-on-failure-20261206.cjs'
       - 'product-ux-20261031.js'
       - 'language-main-20261031.js'
       - 'calc-references-20261117.js'
@@ -71,6 +113,7 @@ on:
       - 'preview-server/**'
       - 'scripts/*20261030*'
       - '.github/workflows/students-formula-audit.yml'
+      - '.github/workflows/update-visual-baselines.yml'
       - 'regulatory/**'
       - 'regulatory.html'
       - 'assets/logo-144.webp'
@@ -91,20 +134,91 @@ on:
       - 'scripts/*regulatory*'
       - 'scripts/add-saba-bank.cjs'
   workflow_dispatch:
+  # Nightly full run on main: all three engines, so Firefox/WebKit-only regressions surface within a day.
+  schedule:
+    - cron: '17 2 * * *'
+
+# A newer commit on the same pull request cancels the older, now outdated run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  visual-320:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check for Linux visual baselines
+        id: baselines
+        shell: bash
+        run: |
+          if [ -d tests/visual/visual.spec.mjs-snapshots ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping visual comparison: no snapshot folder exists. Run Update visual baselines, then review and commit the Linux artifact."
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.baselines.outputs.present == 'true'
+        with:
+          node-version: '22'
+      - name: Install isolated visual test runner
+        if: steps.baselines.outputs.present == 'true'
+        working-directory: tests/visual
+        run: npm install --no-audit --no-fund --package-lock=false
+      - name: Compare Linux Chromium screenshots
+        if: steps.baselines.outputs.present == 'true'
+        working-directory: tests/visual
+        run: npm test
+      - name: Upload visual diff report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-diffs-linux
+          path: |
+            tests/visual/playwright-report/
+            tests/visual/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
+  worker-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install Worker runtime test dependencies
+        run: npm install --prefix tests/worker-runtime --no-audit --no-fund
+      - name: Run supporter integration tests in workerd
+        working-directory: tests/worker-runtime
+        run: npx --no-install vitest run --config vitest.config.mjs
+
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Internal document boundary
         run: node tests/internal-docs-boundary-20261101.mjs
+      - name: Supporter worker licence checks and signed passes
+        run: node tests/supporter-worker-20261204.mjs
       - name: Formula and catalogue integrity
         run: node tests/students-smoke-20261019.mjs
       - name: Education linked assets and offline shell
@@ -191,10 +305,12 @@ jobs:
         run: node tests/students-explorers-20261020.mjs
       - name: Install DOM integration test dependency
         run: npm install --prefix /tmp/students-dom --no-audit --no-fund jsdom@26.1.0 fast-check@4.10.2
-      - name: Property-based checks (parser, WGS84, WMM2025; fast-check, fixed seed)
+      - name: Property-based checks (main calculators, parser, WGS84, WMM2025; fixed seeds)
         env:
           NODE_PATH: /tmp/students-dom/node_modules
-        run: node tests/main-calculator-properties-20261117.cjs
+        run: |
+          node tests/main-calculator-properties-20261117.cjs
+          node tests/main-calculator-properties-calcs-20261206.cjs
       - name: Units, compass and dock-water density reference cases
         env:
           NODE_PATH: /tmp/students-dom/node_modules
@@ -232,6 +348,19 @@ jobs:
           NODE_PATH: /tmp/students-dom/node_modules
         run: |
           node tests/main-calculator-validation-dom-20261117.cjs
+          node tests/main-ship-library-backup-20261204.cjs
+          node tests/main-presets-backup-20261205.cjs
+          node tests/main-exam-scenarios-backup-20261205.cjs
+          node tests/main-tanks-backup-20261205.cjs
+          node tests/main-performance-backup-20261205.cjs
+          node tests/main-faults-backup-20261205.cjs
+          node tests/main-systems-backup-20261205.cjs
+          node tests/main-stability-backup-20261206.cjs
+          node tests/main-workbench-backup-20261206.cjs
+          node tests/main-switchboard-backup-20261206.cjs
+          node tests/main-notebook-backup-20261206.cjs
+          node tests/main-decisions-backup-20261206.cjs
+          node tests/main-sketch-backup-20261206.cjs
           node tests/main-calculator-reference-20261117.cjs
           node tests/main-stability-reference-20261128.cjs
           node tests/main-new-calculators-reference-20261129.cjs
@@ -259,6 +388,16 @@ jobs:
           node tests/analytics-dashboard-20261021.mjs
           node tests/analytics-usage-20261021.mjs
           node tests/analytics-history-20261128.mjs
+      - name: Offline discovery index, next-step destinations and shortcuts
+        env:
+          NODE_PATH: /tmp/students-dom/node_modules
+        run: |
+          node scripts/build-main-discovery-20261205.cjs --check
+          node tests/general-polish-node-20261205.cjs
+      - name: Main calculator advisory input ranges (DOM only)
+        env:
+          NODE_PATH: /tmp/students-dom/node_modules
+        run: node tests/input-ranges-node-20261206.cjs
       - name: Existing whole-site regressions with simulated providers
         run: |
           node tests/navigation-smoke.mjs
@@ -270,7 +409,7 @@ jobs:
           node tests/qa-six-fixes-20261016.mjs
       - name: Upload whole-site audit
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: site-wide-source-audit
           path: |
@@ -281,6 +420,13 @@ jobs:
           if-no-files-found: warn
       - name: Install symbolic mathematics test dependency
         run: python3 -m pip install sympy==1.14.0
+      - name: Independent Python library oracles (TEOS-10, WGS84 and units)
+        env:
+          ORACLE_OUTPUT: ${{ runner.temp }}/marine-tools-oracle-20261207.json
+        run: |
+          python3 -m pip install gsw==3.6.23 Pint==0.26.2 geographiclib==2.1
+          node tests/oracle-export-20261207.cjs "$ORACLE_OUTPUT"
+          python3 -P tests/oracle-check-20261207.py "$ORACLE_OUTPUT"
       - name: Independently check selected mathematical identities
         run: python3 tests/students-math-equations-20261020.py
       - name: Complete expression reference evidence and calculator regressions
@@ -296,7 +442,7 @@ jobs:
         run: node tests/students-formula-completeness-20261020.mjs students-formula-completeness.csv
       - name: Upload editorial report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: student-formula-completeness
           path: students-formula-completeness.csv
@@ -314,11 +460,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        # Pull requests test Chromium only (faster feedback); the nightly run, manual runs and PRs
+        # labelled all-browsers test all three engines.
+        browser: ${{ fromJSON((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'all-browsers')) && '["chromium"]' || '["chromium","firefox","webkit"]') }}
         shard: [education, site]
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Install application build dependencies
@@ -326,61 +478,123 @@ jobs:
       - name: Install pinned browser test runner
         run: npm install --prefix /tmp/education-browser --no-audit --no-fund playwright@1.65.1 axe-core@4.11.1
       - name: Check the preinstalled rendering engine matches the runner
-        run: node /tmp/education-browser/node_modules/playwright/cli.js install ${{ matrix.browser }}
+        run: node /tmp/education-browser/node_modules/playwright/cli.js install "$BROWSER"
       - name: Education browser checks
         if: matrix.shard == 'education'
         env:
           NODE_PATH: /tmp/education-browser/node_modules
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
+          NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
         run: |
-          node tests/students-worked-examples-browser-20261027.cjs ${{ matrix.browser }}
-          node tests/students-model-practice-browser-20261030.cjs ${{ matrix.browser }}
-          node tests/students-learning-browser-20261030.cjs ${{ matrix.browser }}
-          node tests/students-discovery-cycle-browser-20261030.cjs ${{ matrix.browser }}
-          node tests/marine-systems-browser-20261102.cjs ${{ matrix.browser }}
-          node tests/students-analysis-browser-20261030.cjs ${{ matrix.browser }}
-          node tests/students-product-cleanup-browser-20261031.cjs ${{ matrix.browser }}
-          node tests/education-acceptance-20261021.cjs ${{ matrix.browser }}
-          node tests/education-responsive-20261020.cjs ${{ matrix.browser }}
-          node tests/students-mollier-process-browser-20261027.cjs ${{ matrix.browser }}
-          node tests/education-single-scroll-20261027.cjs ${{ matrix.browser }}
-          node tests/students-lessons-browser-20261127.cjs ${{ matrix.browser }}
+          node tests/students-worked-examples-browser-20261027.cjs "$BROWSER"
+          node tests/students-model-practice-browser-20261030.cjs "$BROWSER"
+          node tests/students-learning-browser-20261030.cjs "$BROWSER"
+          node tests/students-discovery-cycle-browser-20261030.cjs "$BROWSER"
+          node tests/marine-systems-browser-20261102.cjs "$BROWSER"
+          node tests/students-analysis-browser-20261030.cjs "$BROWSER"
+          node tests/students-product-cleanup-browser-20261031.cjs "$BROWSER"
+          node tests/education-acceptance-20261021.cjs "$BROWSER"
+          node tests/education-responsive-20261020.cjs "$BROWSER"
+          node tests/students-mollier-process-browser-20261027.cjs "$BROWSER"
+          node tests/education-single-scroll-20261027.cjs "$BROWSER"
+          node tests/students-lessons-browser-20261127.cjs "$BROWSER"
       - name: Main site, workspace and app browser checks
         if: matrix.shard == 'site'
         env:
           NODE_PATH: /tmp/education-browser/node_modules
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
+          NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
         run: |
-          if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/site-discovery-browser.cjs; fi
-          if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/site-offline-browser.cjs; fi
-          node tests/main-numeric-input-browser-20261031.cjs ${{ matrix.browser }}
-          node tests/main-calculator-validation-browser-20261117.cjs ${{ matrix.browser }}
-          node tests/main-calculator-working-browser-20261117.cjs ${{ matrix.browser }}
-          node tests/main-calculator-route-dateline-20261117.cjs ${{ matrix.browser }}
-          node tests/main-tool-links-browser-20261127.cjs ${{ matrix.browser }}
+          if [ "$BROWSER" = "chromium" ]; then node tests/site-discovery-browser.cjs; fi
+          if [ "$BROWSER" = "chromium" ]; then node tests/site-offline-browser.cjs; fi
+          if [ "$BROWSER" = "chromium" ]; then node tests/trace-on-failure-20261206.cjs; fi
+          if [ "$BROWSER" = "chromium" ]; then node tests/offline-update-browser-20261206.cjs; fi
+          node tests/pseudo-locale-browser-20261206.cjs "$BROWSER"
+          node tests/supporter-browser-20261204.cjs "$BROWSER"
+          node tests/supporter-premium-browser-20261204.cjs "$BROWSER"
+          node tests/early-access-browser-20261204.cjs "$BROWSER"
+          node tests/ship-library-browser-20261204.cjs "$BROWSER"
+          node tests/presets-browser-20261205.cjs "$BROWSER"
+          node tests/formula-sheets-browser-20261205.cjs "$BROWSER"
+          node tests/exam-browser-20261205.cjs "$BROWSER"
+          node tests/scenarios-browser-20261205.cjs "$BROWSER"
+          node tests/tanks-browser-20261205.cjs "$BROWSER"
+          node tests/performance-browser-20261205.cjs "$BROWSER"
+          node tests/faults-browser-20261205.cjs "$BROWSER"
+          node tests/systems-browser-20261205.cjs "$BROWSER"
+          node tests/stability-browser-20261206.cjs "$BROWSER"
+          node tests/workbench-browser-20261206.cjs "$BROWSER"
+          node tests/switchboard-browser-20261206.cjs "$BROWSER"
+          node tests/notebook-browser-20261206.cjs "$BROWSER"
+          node tests/decisions-browser-20261206.cjs "$BROWSER"
+          node tests/sketch-browser-20261206.cjs "$BROWSER"
+          node tests/safety-learning-browser-20261206.cjs "$BROWSER"
+          node tests/main-numeric-input-browser-20261031.cjs "$BROWSER"
+          node tests/main-calculator-validation-browser-20261117.cjs "$BROWSER"
+          node tests/main-calculator-working-browser-20261117.cjs "$BROWSER"
+          node tests/main-calculator-route-dateline-20261117.cjs "$BROWSER"
+          node tests/main-tool-links-browser-20261127.cjs "$BROWSER"
           node tests/main-logo-weight-20261127.cjs
-          node tests/main-share-link-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/glossary-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/glossary-hints-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-home-roles-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-home-upgrade-browser-20261128.cjs ${{ matrix.browser }}
-          node tests/main-next-steps-browser-20261128.cjs ${{ matrix.browser }}
-          node tests/main-visual-results-browser-20261129.cjs ${{ matrix.browser }}
-          node tests/site-security-policy-browser-20261128.cjs ${{ matrix.browser }}
-          node tests/main-guide-video-links-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-backup-compat-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-tool-feedback-print-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-result-locale-browser-20261101.cjs ${{ matrix.browser }}
-          node tests/main-release-20261101.cjs ${{ matrix.browser }}
-          node tests/students-next-workspace-browser-20261030.cjs ${{ matrix.browser }}
-          if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/students-workspace-accessibility-20261030.cjs; fi
-          node tests/students-session-browser-20261027.cjs ${{ matrix.browser }}
-          node tests/app-browser-20261027.cjs ${{ matrix.browser }}
-          node tests/analytics-dashboard-browser-20261021.cjs ${{ matrix.browser }}
-          REGULATORY_BROWSER=${{ matrix.browser }} node tests/regulatory-browser.cjs
-          if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/navigation-coordinate-layout.cjs; fi
+          node tests/main-share-link-browser-20261127.cjs "$BROWSER"
+          node tests/glossary-browser-20261127.cjs "$BROWSER"
+          node tests/glossary-hints-browser-20261127.cjs "$BROWSER"
+          node tests/main-home-roles-browser-20261127.cjs "$BROWSER"
+          node tests/main-home-upgrade-browser-20261128.cjs "$BROWSER"
+          node tests/general-polish-browser-20261205.cjs "$BROWSER"
+          node tests/input-ranges-browser-20261206.cjs "$BROWSER"
+          node tests/main-next-steps-browser-20261128.cjs "$BROWSER"
+          node tests/main-visual-results-browser-20261129.cjs "$BROWSER"
+          node tests/site-security-policy-browser-20261128.cjs "$BROWSER"
+          node tests/main-guide-video-links-browser-20261127.cjs "$BROWSER"
+          node tests/main-backup-compat-browser-20261127.cjs "$BROWSER"
+          node tests/main-tool-feedback-print-browser-20261127.cjs "$BROWSER"
+          node tests/main-result-locale-browser-20261101.cjs "$BROWSER"
+          node tests/main-release-20261101.cjs "$BROWSER"
+          node tests/students-next-workspace-browser-20261030.cjs "$BROWSER"
+          if [ "$BROWSER" = "chromium" ]; then node tests/students-workspace-accessibility-20261030.cjs; fi
+          node tests/students-session-browser-20261027.cjs "$BROWSER"
+          node tests/app-browser-20261027.cjs "$BROWSER"
+          node tests/analytics-dashboard-browser-20261021.cjs "$BROWSER"
+          REGULATORY_BROWSER="$BROWSER" node tests/regulatory-browser.cjs
+          if [ "$BROWSER" = "chromium" ]; then node tests/navigation-coordinate-layout.cjs; fi
+      - name: Save Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-traces-${{ matrix.browser }}-${{ matrix.shard }}
+          path: qa-playwright-traces/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Save screenshots, browser results and report exports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: education-browser-${{ matrix.browser }}-${{ matrix.shard }}
           path: qa-education-${{ matrix.browser }}/
           if-no-files-found: warn
+
+  # When the nightly full run fails, open (or update) one issue so the failure is seen even when
+  # nobody is watching. It records which jobs failed and links the run; it never re-runs or merges.
+  nightly-failure-issue:
+    if: failure() && github.event_name == 'schedule'
+    needs: [worker-runtime, validate, education-browsers, visual-320]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - name: Open or update the nightly failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          failed="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion=="failure") | "- \(.name)"')"
+          body="$(printf 'Nightly full run failed on %s.\n\nFailed jobs:\n%s\n\nRun: %s\n\nRe-run the failed jobs once (traces are recorded on re-runs). If it passes, treat it as a flaky test and fix the wait; if it fails again, it is a regression.' "$(date -u +%Y-%m-%d)" "$failed" "$RUN_URL")"
+          gh label create nightly-failure --color b60205 --description "Nightly full CI run failed" 2>/dev/null || true
+          num="$(gh issue list --label nightly-failure --state open --limit 1 --json number --jq '.[0].number')"
+          if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "Nightly full CI run failed" --label nightly-failure --body "$body"; fi

@@ -3,3 +3,37 @@ window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CAT
 
 /* Analytics consent translations 2026-11-22. */
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{"Usage analytics":"Bruksstatistikk","Marine Tools would like to use optional analytics to understand traffic sources, device and platform mix, and which tools are useful. Analytics can use a random browser and visit identifier. Calculation values, routes, vessel data and full referring URLs are not collected.":"Marine Tools ønsker å bruke valgfri statistikk for å forstå trafikkilder, enhets- og plattformfordeling og hvilke verktøy som er nyttige. Statistikken kan bruke en tilfeldig nettleser- og besøksidentifikator. Beregningsverdier, ruter, fartøysdata og fullstendige henvisningsadresser samles ikke inn.","Analytics is optional. Marine Tools works without it.":"Statistikk er valgfritt. Marine Tools fungerer uten.","Reject analytics":"Avvis statistikk","Allow analytics":"Tillat statistikk","Read Privacy & data":"Les Personvern og data","Close analytics choice":"Lukk valg for statistikk","Optional analytics uses a random browser and visit identifier plus traffic source, referrer domain, campaign, country, device, OS, browser and platform. Calculation values, vessel profile, routes, weather positions and full referring URLs are never included.":"Valgfri statistikk bruker en tilfeldig nettleser- og besøksidentifikator samt trafikkilde, henvisningsdomene, kampanje, land, enhet, operativsystem, nettleser og plattform. Beregningsverdier, fartøyprofil, ruter, værposisjoner og fullstendige henvisningsadresser tas aldri med.","Optional usage analytics starts only after consent. It can record page/tool identifiers, device and platform context, country, traffic source, referrer domain, campaign and random browser/visit identifiers. Browser counts estimate browsers, not people. No cross-device matching is used. Disable analytics or exclude this browser above.":"Valgfri bruksstatistikk starter først etter samtykke. Den kan registrere side-/verktøyidentifikatorer, enhets- og plattformkontekst, land, trafikkilde, henvisningsdomene, kampanje og tilfeldige nettleser-/besøksidentifikatorer. Nettlesertall er et estimat av nettlesere, ikke personer. Ingen matching mellom enheter brukes. Deaktiver statistikk eller ekskluder denne nettleseren ovenfor."});
+
+/* Ship library backup validation. */
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid ship library backup. No records were changed.':'Ugyldig sikkerhetskopi av skipsbiblioteket. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid saved setups backup. No records were changed.':'Ugyldig sikkerhetskopi av lagrede oppsett. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid exam history backup. No records were changed.':'Ugyldig sikkerhetskopi av eksamenshistorikken. Ingen oppføringer ble endret.','Invalid voyage scenarios backup. No records were changed.':'Ugyldig sikkerhetskopi av reisescenarioene. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid consumption curve backup. No records were changed.':'Ugyldig sikkerhetskopi av forbrukskurven. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid tank sandbox backup. No records were changed.':'Ugyldig sikkerhetskopi av tanksandkassen. Ingen oppføringer ble endret.'});
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid Performance Lab backup. No records were changed.':'Ugyldig sikkerhetskopi av ytelseslaben. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid Fault trainer backup. No records were changed.':'Ugyldig sikkerhetskopi av feilsøkingstreneren. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{'Invalid System Explorer backup. No records were changed.':'Ugyldig sikkerhetskopi av systemutforskeren. Ingen oppføringer ble endret.'});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
+ 'Invalid Stability Lab backup. No records were changed.':'Ugyldig sikkerhetskopi av stabilitetslaben. Ingen oppføringer ble endret.',
+ 'Invalid Formula Workbench backup. No records were changed.':'Ugyldig sikkerhetskopi av formelverkstedet. Ingen oppføringer ble endret.',
+ 'Invalid Switchboard Trainer backup. No records were changed.':'Ugyldig sikkerhetskopi av tavletreneren. Ingen oppføringer ble endret.'
+});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
+ 'Invalid Study Notebook backup. No records were changed.':'Ugyldig sikkerhetskopi av studienotatboken. Ingen oppføringer ble endret.'
+});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
+ "Invalid decision trainer backup. Existing progress was kept.": "Ugyldig sikkerhetskopi av beslutningstreneren. Eksisterende fremdrift ble beholdt."
+});
+
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
+ "Invalid Sketch Workshop backup. Existing sketches were kept.": "Ugyldig sikkerhetskopi av skisseverkstedet. Eksisterende skisser ble beholdt."
+});

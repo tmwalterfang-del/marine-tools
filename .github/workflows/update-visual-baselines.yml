@@ -1,0 +1,50 @@
+name: Update visual baselines
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-baselines-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install isolated visual test runner
+        working-directory: tests/visual
+        run: npm install --no-audit --no-fund --package-lock=false
+      - name: Generate Linux Chromium baselines
+        working-directory: tests/visual
+        run: npm test -- --update-snapshots=all # "changed" (the default) keeps images that are within tolerance
+      - name: Upload snapshot folders for review and commit
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-baselines-linux
+          # Preserve the snapshot folder in the artifact, for extraction into tests/visual/.
+          path: tests/visual/**/visual.spec.mjs-snapshots/**
+          retention-days: 14
+          if-no-files-found: error
+      - name: Upload visual failure report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-baseline-failure-linux
+          path: |
+            tests/visual/playwright-report/
+            tests/visual/test-results/
+          retention-days: 7
+          if-no-files-found: warn

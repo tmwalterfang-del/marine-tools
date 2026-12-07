@@ -1,16 +1,32 @@
 (() => {
 'use strict';
 const API=/\.chatgpt\.site$/i.test(location.hostname)?'/live-api':/(?:\.pages\.dev|\.chatgpt\.site)$/i.test(location.hostname)?'https://feature-qa-integrated-preview-20261015.api.marinetools.app':'https://api.marinetools.app';
-const APP_VERSION='8.15.0';
+const APP_VERSION='8.18.0';
 const SURVEY_URL='https://tally.so/r/5BWVZQ';
 const SUGGEST_URL='mailto:contact@marinetools.app?subject=Marine%20Tools%20suggestion&body=Hi%2C%0A%0AI%20have%20a%20suggestion%20for%20Marine%20Tools.%0A%0AArea%20/%20tool%3A%0ASuggestion%20or%20problem%3A%0AWhat%20would%20make%20this%20better%3A%0AOptional%20context%3A%0A%0ARegards%2C%0A';
 const SUPPORT_URL='https://buymeacoffee.com/marinetools';
 const CONTACT_EMAIL='contact@marinetools.app';
 const LINKEDIN_URL='https://www.linkedin.com/company/marinetools';
 const CUSTOM_TOOL_URL='mailto:contact@marinetools.app?subject=Custom%20Marine%20Tools%20request&body=Hi%2C%0A%0AI%20would%20like%20to%20discuss%20a%20custom%20Marine%20Tools%20tool.%0A%0ACompany%20/%20vessel%3A%0AYour%20role%3A%0AArea%3A%0AWhat%20do%20you%20need%20the%20tool%20to%20do%3A%0AHow%20do%20you%20handle%20this%20today%3A%0APreferred%20output%20/%20result%3A%0AShould%20this%20be%20private%20for%20one%20vessel/company%2C%20or%20could%20it%20become%20part%20of%20public%20Marine%20Tools%3F%3A%0AWould%20you%20like%20a%20price%20estimate%3F%3A%0A%0AYou%20can%20attach%20screenshots%2C%20spreadsheets%20or%20example%20calculations%20to%20this%20email.%0A%0ARegards%2C%0A';
-const K={profile:'mt.profile',route:'mt.route',theme:'mt.theme',lastAnalysis:'mt.lastAnalysis',settings:'mt.settings',favorites:'mt.favorites',history:'mt.history',recent:'mt.recent',consumption:'mt.consumption',bunkHistory:'mt.bunkHistory',weatherCache:'mt.weatherCache'};
+const K={profile:'mt.profile',shipLibrary:'mt-ship-library-v1',presets:'mt-presets-v1',examHistory:'mt-exam-history-v1',voyageScenarios:'mt-voyage-scenarios-v1',tankSandbox:'mt-tank-sandbox-v1',performanceLab:'mt-performance-lab-v1',faultTrainer:'mt-fault-trainer-v1',systemExplorer:'mt-system-explorer-v1',stabilityLab:'mt-stability-lab-v1',formulaWorkbench:'mt-formula-workbench-v1',switchboardTrainer:'mt-switchboard-trainer-v1',studyNotebook:'mt-study-notebook-v1',decisionTrainer:'mt-decision-trainer-v1',sketchWorkshop:'mt-sketch-workshop-v1',route:'mt.route',theme:'mt.theme',lastAnalysis:'mt.lastAnalysis',settings:'mt.settings',favorites:'mt.favorites',history:'mt.history',recent:'mt.recent',consumption:'mt.consumption',bunkHistory:'mt.bunkHistory',weatherCache:'mt.weatherCache'};
+const SUPPORTER_THEME_KEY='mt-supporter-theme-v1';
+const SUPPORTER_THEMES=[{id:'teak-brass',title:'Teak & brass'},{id:'polar-night',title:'Polar night'},{id:'deep-sea',title:'Deep sea'}];
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const inputNumber=selector=>{const el=typeof selector==='string'?$(selector):selector;return el&&String(el.value).trim()!==''?(globalThis.MT_PARSE_NUMBER||Number)(el.value):NaN};
+// Shared with the Performance Lab iframe; keep the free calculator arithmetic authoritative.
+function generatorLoadMargin(capacity,load){
+ if(![capacity,load].every(Number.isFinite)||!(capacity>0&&load>=0))throw Error('Check capacity and load.');
+ const loadPercent=load/capacity*100,margin=capacity-load;
+ if(![loadPercent,margin].every(Number.isFinite))throw Error('Result exceeds the numeric range.');
+ return {loadPercent,margin};
+}
+function threePhasePower(voltage,current,powerFactor){
+ if(![voltage,current,powerFactor].every(Number.isFinite)||!(voltage>0&&current>=0&&powerFactor>0&&powerFactor<=1))throw Error('Check voltage, current and power factor.');
+ const kva=Math.sqrt(3)*voltage*current/1000,kw=kva*powerFactor;
+ if(![kva,kw].every(Number.isFinite))throw Error('Power calculation exceeds the numeric range.');
+ return {kva,kw};
+}
+window.MT_ENGINEERING_POWER=Object.freeze({generatorLoadMargin,threePhasePower});
 const nf=(n,d=1)=>Number.isFinite((globalThis.MT_PARSE_NUMBER||Number)(n))?(globalThis.MT_PARSE_NUMBER||Number)(n).toFixed(d):'—';
 // Source-bound result recipes keep numeric values separate from translated text.
 // nf() remains the machine/export formatter; these recipes are display-only.
@@ -81,10 +97,20 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTi
 function setTheme(v){
  state.theme=v==='bridge'?'bridge':'dark';
  store.set(K.theme,state.theme);
- document.documentElement.dataset.theme=state.theme==='bridge'?'bridge':'';
+ applyTheme();
+ const normal=$('#setTheme');if(normal)normal.value=state.theme;
+}
+function applyTheme(){
+ const active=window.MT_SUPPORTER?.isSupporter()===true,saved=store.get(SUPPORTER_THEME_KEY,''),choice=SUPPORTER_THEMES.some(t=>t.id===saved)?saved:'';
+ // Bridge Dark always wins; expiry never overwrites either saved preference.
+ document.documentElement.dataset.theme=state.theme==='bridge'?'bridge':active?choice:'';
+ const select=$('#setSupporterTheme');if(select){select.disabled=!active;select.value=choice}
+ const lock=$('#supporterThemeLock');if(lock)lock.hidden=active;
  const b=$('#themeToggle');
  if(b){b.textContent=state.theme==='bridge'?'BRG':'◐';b.title=state.theme==='bridge'?'Switch to Dark':'Switch to Bridge Dark'}
 }
+document.addEventListener('DOMContentLoaded',()=>{window.MT_SUPPORTER?.onChange(applyTheme);applyTheme()},{once:true});
+window.addEventListener('storage',event=>{if(event.key===SUPPORTER_THEME_KEY||event.key===null)applyTheme();if(event.key===K.profile||event.key===null)syncPersistedProfile()});
 function nowUTC(){const d=new Date();return d.toISOString().slice(11,16)}
 
 function localDateISO(d=new Date()){const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
@@ -117,15 +143,98 @@ function daysBetween(a,b){return Math.abs(b-a)/86400000}
 function updateClock(){const e=$('#utcClock');if(e)e.textContent=`UTC ${nowUTC()}`}
 let leafletPromise=null,bmcLoaded=false;
 const renderedPages=new Set();
+function syncPersistedProfile(){
+ const profile=store.get(K.profile,state.profile);if(JSON.stringify(profile)===JSON.stringify(state.profile))return;
+ state.profile=profile;renderedPages.delete('profile');
+ if($('#profile')?.classList.contains('active'))ensurePage('profile');
+ renderEnvelope();window.dispatchEvent(new Event('mt-profile-saved'));
+}
+/* Free safety learning: public static content; answers never enter storage, exports or analytics. */
+const SAFETY_IMO='https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.581(110).pdf';
+const SAFETY_FATIGUE='https://www.imo.org/en/OurWork/HumanElement/Pages/Fatigue.aspx';
+const SAFETY_DISCLAIMER="Learning aid, not a procedure. The ship’s own SMS, entry permit and emergency response plan always apply.";
+const SAFETY_STEPS=[
+ {title:'A ballast tank or void space needs inspection. Where do you start?',choices:['Consult the enclosed space register and risk assessment.','Treat a quick look as an ordinary task.'],explain:'Use the ship-specific register and risk assessment to consider the space and its hazards before planning entry.',ref:'2.8, 4.1'},
+ {title:'The inspection is being planned. What about permission?',choices:['Arrange the ship’s entry permit with the responsible person.','Rely on an informal agreement.'],explain:'Entry needs the required permit. The example permit gives a default maximum validity of eight hours; leaving the space unattended voids it. This is not an eight-hour guarantee.',ref:'6.5.10; Appendix 2, note 1'},
+ {title:'The space has been ventilated. How would you prepare the pre-entry test?',choices:['Pause ventilation about 10 minutes, then sample at several levels and openings.','Take one reading while the fan is running.'],explain:'The example permit calls for ventilation to stop about 10 minutes before pre-entry testing, with samples at several levels and as many openings as possible. Test for specific toxic contaminants according to previous contents. This testing pause is not permission to occupy an unventilated space.',ref:'7.6; Appendix 2, notes 2–3'},
+ {title:'Which atmosphere readings would you consider?',choices:['Consider all four criteria after the risk assessment.','Use the oxygen reading alone.'],explain:'After the risk assessment, obtain steady readings for all applicable criteria: oxygen 20.9 % by volume; carbon dioxide below 0.5 % by volume (5,000 ppm); below 1 % of LFL where flammable gases or vapours are possible; and below 50 % of OEL for any toxic vapours and gases. National requirements may differ. If the criteria are not met, ventilate further and retest after a suitable interval; entry depends on meeting all the criteria.',ref:'7.4.1–7.4.4, 7.5'},
+ {title:'Who will attend and how will you communicate?',choices:['Arrange trained, authorized personnel, an attendant and tested communication under the ship’s plan.','Go alone and call out if needed.'],explain:'Only trained and authorized personnel should enter, attend or undertake rescue duties. The attendant watches and communicates with those inside and initiates emergency procedures. Agree and test communication before entry.',ref:'2.7, 6.5.5, 6.5.7, 6.7'},
+ {title:'In this scenario, ventilation stops during the work. What does that mean for the permit?',choices:['Treat the permit as invalid and follow the ship’s procedures.','Keep using the original permit.'],explain:'The example permit is invalid if ventilation stops or checklist conditions change. Do not treat earlier readings or the original permit as continuing authorization.',ref:'Appendix 2, permit invalidation notice'},
+ {title:'In another scenario, someone collapses inside. What do you do?',choices:['Do not enter. Raise the alarm and follow the ship’s rescue plan.','Enter immediately to try to help.'],explain:'Do NOT enter yourself. Assume an oxygen-depleted or toxic atmosphere. Raise the alarm and follow the agreed ship-specific emergency response plan; never attempt an independent entry rescue. Would-be rescuers can become casualties.',ref:'6.7.4, 8.5, 11.1–11.2'}
+];
+function safetyCitation(ref){return `<a class="safety-source" href="${SAFETY_IMO}" target="_blank" rel="noopener">MSC.581(110) · ${esc(ref)}</a>`}
+function renderSafety(){
+ const root=$('#safety');let step=0;
+ root.innerHTML=pageTitle('Safety learning','Free for everyone. Think through enclosed spaces and reflect on rest before watch.')+`
+ <div class="safety-layout">
+ <section class="panel" aria-labelledby="safetyEnclosedTitle"><div class="panel-body">
+ <h2 id="safetyEnclosedTitle">Enclosed space: think it through</h2><p>${SAFETY_DISCLAIMER}</p>
+ <p>A fictional inspection, one choice at a time. No score, pass/fail or timer.</p>
+ <div id="safetySituation"></div><div id="safetyChoiceFeedback" role="status" aria-live="polite" aria-atomic="true"></div>
+ <div class="actions"><button class="btn" type="button" id="safetyContinue" hidden>Next situation</button><button class="btn" type="button" id="safetyRestart">Restart exercise</button></div>
+ </div></section>
+ <section class="panel" aria-labelledby="safetyWatchTitle"><div class="panel-body">
+ <h2 id="safetyWatchTitle">Ready for watch?</h2><p>${SAFETY_DISCLAIMER}</p>
+ <p id="safetyPrivacy">Personal reflection aid only. Answers stay in this page’s memory and are neither stored nor sent. No report, score or fit/unfit verdict.</p>
+ <p>Follow your company SMS and flag/national rules. If you are tired, talk to the master or officer of the watch (OOW).</p>
+ <form id="safetyReflection" autocomplete="off" novalidate aria-describedby="safetyPrivacy">
+ <div class="safety-fields">
+ ${[['safetySleep','How much did you sleep in the last 24 hours? (h)',24],['safetyRest24','How much rest did you have in the last 24 hours? (h)',24],['safetyRest7','How much rest did you have in the last 7 days? (h)',168],['safetyPeriods','How many rest periods did you have in the last 24 hours?',null],['safetyLongest','How long was your longest rest period in the last 24 hours? (h)',24],['safetySince','How many hours since your last proper rest?',null]].map(([id,label,max])=>`<label for="${id}"><span>${label}</span><input id="${id}" type="text" inputmode="decimal" data-mt-numeric="true" min="0" ${max===null?'':`max="${max}"`} step="${id==='safetyPeriods'?'1':'any'}" required aria-describedby="safetyReflectionFeedback"></label>`).join('')}
+ <label for="safetySigns"><span>Do you notice signs of fatigue?</span><select id="safetySigns" required aria-describedby="safetyReflectionFeedback"><option value="">Choose for yourself</option><option value="yes">I notice signs of fatigue</option><option value="unsure">I am unsure how rested I feel</option><option value="none">I have not noticed signs</option></select></label>
+ </div><div class="actions"><button type="submit" class="btn primary" id="safetyReflect">Reflect on my answers</button><button type="reset" class="btn" id="safetyClear">Clear reflection</button></div>
+ </form><div id="safetyReflectionFeedback" role="status" aria-live="polite" aria-atomic="true"></div>
+ <aside class="safety-reference" aria-labelledby="safetyRestTitle"><h3 id="safetyRestTitle">Hours of rest: learning context</h3>
+ <p>At least 10 h rest in any 24 h and 77 h in any 7 days. <a href="${SAFETY_FATIGUE}" target="_blank" rel="noopener">STCW Code A-VIII/1, paragraph 2; MLC 2006, Standard A2.3, paragraph 5(b)</a></p>
+ <p>Rest in no more than two periods, including one of at least 6 h; no more than 14 h between consecutive rest periods. <a href="${SAFETY_FATIGUE}" target="_blank" rel="noopener">STCW Code A-VIII/1, paragraph 3; MLC 2006, Standard A2.3, paragraph 6</a></p>
+ <p>Learning context, not a compliance check. Flag/national rules and your company SMS apply.</p>
+ <p><a href="${SAFETY_FATIGUE}" target="_blank" rel="noopener">IMO MSC.1/Circ.1598 · Guidelines on fatigue</a></p></aside>
+ </div></section></div>`;
+ const situation=$('#safetySituation'),feedback=$('#safetyChoiceFeedback'),next=$('#safetyContinue');
+ const localize=()=>window.MT_I18N?.translate(root);
+ function showStep(focus=false){
+  const s=SAFETY_STEPS[step];feedback.replaceChildren();next.hidden=true;
+  situation.innerHTML=`<h3 id="safetyPrompt" class="safety-prompt" tabindex="-1">${esc(s.title)}</h3><fieldset aria-labelledby="safetyPrompt"><div class="safety-choices">${s.choices.map((c,i)=>`<button type="button" class="btn" data-safety-choice="${i}">${esc(c)}</button>`).join('')}</div><p>${safetyCitation(s.ref)}</p></fieldset>`;
+  localize();if(focus)$('#safetyPrompt').focus();
+ }
+ situation.addEventListener('click',e=>{
+  const b=e.target.closest('[data-safety-choice]');if(!b)return;
+  const s=SAFETY_STEPS[step],reconsider=b.dataset.safetyChoice==='1';
+  feedback.innerHTML=`<p>${esc(reconsider?'Pause and consider this before deciding.':'Consider why this matters.')}</p><p>${esc(s.explain)} ${safetyCitation(s.ref)}</p>`;
+  next.hidden=false;next.dataset.reconsider=String(reconsider);next.textContent=reconsider?'Consider another option':step===SAFETY_STEPS.length-1?'Finish reflection':'Next situation';localize();
+ });
+ next.onclick=()=>{
+  if(next.dataset.reconsider==='true'){showStep(true);return}
+  if(step<SAFETY_STEPS.length-1){step++;showStep(true)}else{
+   situation.innerHTML='<h3 tabindex="-1" id="safetyEnd">What would you discuss with your crew?</h3><p>Return to your ship’s SMS, permit and emergency response plan. This exercise does not authorize entry or rescue.</p>';
+   next.hidden=true;localize();$('#safetyEnd').focus();
+  }
+ };
+ $('#safetyRestart').onclick=()=>{step=0;showStep(true)};showStep();
+ const form=$('#safetyReflection'),out=$('#safetyReflectionFeedback');
+ form.addEventListener('input',()=>{out.replaceChildren();form.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'))});
+ form.addEventListener('change',()=>out.replaceChildren());
+ form.onsubmit=e=>{
+  e.preventDefault();const ids=['safetySleep','safetyRest24','safetyRest7','safetyPeriods','safetyLongest','safetySince'];
+  const values=ids.map(id=>inputNumber('#'+id));let firstInvalid=null;
+  ids.forEach((id,i)=>{const field=$('#'+id),v=values[i],invalid=!Number.isFinite(v)||v<0||(field.hasAttribute('max')&&v>Number(field.max))||(id==='safetyPeriods'&&!Number.isInteger(v));field.setAttribute('aria-invalid',String(invalid));if(invalid&&!firstInvalid)firstInvalid=field});
+  const signs=$('#safetySigns');signs.setAttribute('aria-invalid',String(!signs.value));if(!signs.value&&!firstInvalid)firstInvalid=signs;
+  if(firstInvalid){out.innerHTML='<p>Complete each question with a valid, non-negative number and choose how you feel. Use hours within the period asked about and a whole number of rest periods. A blank is not zero.</p>';localize();firstInvalid.focus();return}
+  const [sleep,rest24,rest7,periods,longest,since]=values;
+  if(longest>rest24||(periods===0&&rest24>0)||(periods>0&&(rest24===0||longest===0))){out.innerHTML='<p>Review your rest answers together: the longest period cannot exceed total rest, and the number of periods should match whether you had rest.</p>';localize();$('#safetyRest24').focus();return}
+  const differs=rest24<10||rest7<77||periods>2||longest<6||since>14;
+  out.innerHTML=`<p data-format-number>${esc('Sleep you recalled: '+nf(sleep,1)+' h. How restorative did it feel?')}</p><p>${esc(differs?'Your recalled rest pattern differs from one or more reference numbers below. What rest or support could you discuss with the master/OOW?':'These numbers alone cannot tell you how rested you feel. What might affect your next watch?')}</p><p>${esc(signs.value==='none'?'Keep reflecting on how you feel; this page gives no fitness verdict.':'Take your uncertainty or signs of fatigue seriously. Talk to the master/OOW about how you feel and follow your company SMS.')}</p>`;localize();
+ };
+ form.onreset=()=>{out.replaceChildren();form.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'))};localize();
+}
 function loadLeaflet(){
  if(window.L)return Promise.resolve(window.L);if(leafletPromise)return leafletPromise;
  leafletPromise=new Promise((resolve,reject)=>{if(!document.getElementById('leafletCss')){const l=document.createElement('link');l.id='leafletCss';l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l)}const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.async=true;s.onload=()=>resolve(window.L);s.onerror=reject;document.head.appendChild(s)});return leafletPromise;
 }
 function loadSupportWidget(){if(bmcLoaded||document.querySelector('script[data-name="BMC-Widget"]'))return;bmcLoaded=true;const s=document.createElement('script');s.src='https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js';s.async=true;s.dataset.name='BMC-Widget';s.dataset.cfasync='false';s.dataset.id='marinetools';s.dataset.description='Support Marine Tools on Buy Me a Coffee';s.dataset.message='Enjoying Marine Tools? Support continued development and help keep the tools free.';s.dataset.color='#159fe4';s.dataset.position='Right';s.dataset.x_margin='18';s.dataset.y_margin='18';document.body.appendChild(s)}
 function scheduleIdle(fn,timeout=2500){if('requestIdleCallback'in window)requestIdleCallback(fn,{timeout});else setTimeout(fn,timeout)}
-const PAGE_RENDERERS={'home':renderHome,'live-experimental':renderLiveExperimental,'route-intelligence':renderRouteIntelligence,'navigation':renderNavigation,'weather':renderWeather,'fuel':renderFuel,'vessel-calcs':renderVessel,'voyage-estimate':renderVoyageEstimate,'voyage-planning-lab':renderVoyagePlanningDraft,'engineering':renderEngineering,'electrical':renderElectrical,'quick':renderQuick,'profile':renderProfile,'settings':renderSettings,'survey':renderSurvey,'suggestions':renderSuggestions,'support':renderSupport,'contact':renderContact,'about':renderAbout,'privacy':renderPrivacy};
-function ensurePage(id){if(renderedPages.has(id))return;const fn=PAGE_RENDERERS[id];if(fn){fn();renderedPages.add(id);syncFavoriteButtons()}}
-function page(id){ensurePage(id);document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const project=$('.nav-project');if(project&&['survey','suggestions','support','contact','about','privacy'].includes(id))project.open=true;$('#sidebar').classList.remove('open');const mb=$('#mobileMenu');if(mb)mb.setAttribute('aria-expanded','false');if(id==='route-intelligence')loadLeaflet().then(()=>setTimeout(initRouteMap,40)).catch(()=>toast('Map library could not be loaded.'));if(id==='support')loadSupportWidget();if(id==='settings')renderSettings();analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'})}
+const PAGE_RENDERERS={'home':renderHome,'safety':renderSafety,'challenges':renderChallenges,'ships':renderShips,'formulas':renderFormulas,'exam':renderExam,'scenarios':renderScenarios,'tanks':renderTanks,'performance':renderPerformance,'faults':renderFaults,'systems':renderSystems,'stability':renderStability,'workbench':renderWorkbench,'switchboard':renderSwitchboard,'notebook':renderNotebook,'decisions':renderDecisions,'sketch':renderSketch,'live-experimental':renderLiveExperimental,'route-intelligence':renderRouteIntelligence,'navigation':renderNavigation,'weather':renderWeather,'fuel':renderFuel,'vessel-calcs':renderVessel,'voyage-estimate':renderVoyageEstimate,'voyage-planning-lab':renderVoyagePlanningDraft,'engineering':renderEngineering,'electrical':renderElectrical,'quick':renderQuick,'profile':renderProfile,'settings':renderSettings,'survey':renderSurvey,'suggestions':renderSuggestions,'support':renderSupport,'contact':renderContact,'about':renderAbout,'privacy':renderPrivacy};
+function ensurePage(id){if(renderedPages.has(id))return;const fn=PAGE_RENDERERS[id];if(fn){fn();mountPresets(id);renderedPages.add(id);syncFavoriteButtons()}}
+function page(id){syncPersistedProfile();ensurePage(id);document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const project=$('.nav-project');if(project&&['survey','suggestions','support','contact','about','privacy'].includes(id))project.open=true;$('#sidebar').classList.remove('open');const mb=$('#mobileMenu');if(mb)mb.setAttribute('aria-expanded','false');if(id==='route-intelligence')loadLeaflet().then(()=>setTimeout(initRouteMap,40)).catch(()=>toast('Map library could not be loaded.'));if(id==='support')loadSupportWidget();if(id==='settings')renderSettings();analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'})}
 window.__marineToolsOpenPage=page;
 function requestedInitialPage(){
  const q=new URLSearchParams(location.search).get('page');
@@ -133,7 +242,7 @@ function requestedInitialPage(){
  const id=(q||h||'').trim();
  return id&&document.getElementById(id)&&PAGE_RENDERERS[id]?id:'';
 }
-function openTool(pageId,title=''){page(pageId);if(title)setTimeout(()=>{const card=$$('.tool-card').find(x=>x.dataset.toolTitle===title);if(card){if(card.hidden&&card.dataset.toolGroup){const sel=pageId==='fuel'?$('#fuelView'):pageId==='engineering'?$('#engView'):null;if(sel){sel.value=card.dataset.toolGroup;sel.dispatchEvent(new Event('change'))}}card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('tool-focus');setTimeout(()=>card.classList.remove('tool-focus'),1600)}},80)}
+function openTool(pageId,title=''){page(pageId);if(title)setTimeout(()=>{const card=$$('.tool-card').find(x=>x.dataset.toolTitle===title);if(card){if(card.hidden&&card.dataset.toolGroup){const sel=pageId==='fuel'?$('#fuelView'):pageId==='engineering'?$('#engView'):pageId==='electrical'?$('#elView'):null;if(sel){sel.value=card.dataset.toolGroup;sel.dispatchEvent(new Event('change'))}}card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('tool-focus');setTimeout(()=>card.classList.remove('tool-focus'),1600)}},80)}
 /* Deep links: ?tool=<id> opens one calculator; &example=1 fills the example values used in the guide videos.
    IDs are slugs of the English tool title (stable across languages); short campaign aliases map to them. */
 function toolSlug(title){return String(title||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
@@ -168,77 +277,81 @@ function toolBySlug(raw){const id=toolSlug(TOOL_LINK_ALIASES[String(raw||'').toL
 function toolLink(title,example=false){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('tool',toolSlug(title));if(example)u.searchParams.set('example','1');return u.toString()}
 function fillToolExample(title){const ex=TOOL_EXAMPLES[toolSlug(title)];const card=$$('.tool-card').find(x=>x.dataset.toolTitle===title);if(!ex||!card)return false;let n=0;for(const [id,v] of Object.entries(ex)){const el=document.getElementById(id);if(el&&card.contains(el)){el.value=String(v);n++}}if(!n)return false;toolFillNote(card,'Example values from the Marine Tools guide are filled in. Press Calculate to see the result – nothing has been saved.');return true}
 function toolFillNote(card,text){let note=card.querySelector('.tool-example-note');if(!note){note=document.createElement('p');note.className='tool-example-note';note.setAttribute('role','status');const work=card.querySelector('.tool-card-work');(work||card).prepend(note)}note.textContent=text}
-/* "Next steps": after a valid result, 2–3 calculators that naturally come next (by English tool title, the stable identity).
-   Shown only while the result is valid; nothing is calculated or stored. */
+/* One next-step map: calculator slug -> Education module and related calculator slug.
+   Practice uses that module's chapter in the existing bank. No values or exports are touched. */
 const NEXT_STEPS={
- 'Fuel ROB & endurance':['Fuel consumption by speed','Bunkering overview','Endurance scenario compare'],
- 'Fuel consumption by speed':['Fuel ROB & endurance','Route fuel estimate','Passage scenario compare'],
- 'Bunkering overview':['Fuel temperature correction','Tank transfer','Fuel blending'],
- 'Fuel temperature correction':['Bunkering overview','Tank table interpolation','Fuel blending'],
- 'Fuel blending':['Fuel temperature correction','Bunkering overview'],
- 'Tank transfer':['Tank table interpolation','Flow / fill time','Fuel ROB & endurance'],
- 'Route fuel estimate':['Fuel ROB & endurance','Current-corrected ETA','Weather window finder'],
- 'Endurance scenario compare':['Fuel ROB & endurance','Fuel consumption by speed'],
- 'Fuel / Urea converter':['NOx reporting helper','Unit converter'],
- 'Daily consumption & reporting':['Fuel ROB & endurance','Fuel consumption by speed'],
- 'Port Distance & Sea Time':['Route fuel estimate','Current-corrected ETA','Weather window finder'],
- 'Speed · distance · time':['Current-corrected ETA','Set & drift','Port Distance & Sea Time'],
- 'Current-corrected ETA':['Set & drift','Speed · distance · time','Weather window finder'],
- 'Set & drift':['Current-corrected ETA','Wheel-over distance','Bearing, distance & destination'],
- 'Wheel-over distance':['Set & drift','Current-corrected ETA','Wind component'],
- 'Propeller slip':['Fuel consumption by speed','Speed · distance · time','Set & drift'],
- 'Air receiver filling time':['Pressure ↔ head','Flow / fill time'],
- 'Bearing, distance & destination':['Great circle vs rhumb line','Coordinate toolbox','Speed · distance · time'],
- 'Great circle vs rhumb line':['Bearing, distance & destination','Port Distance & Sea Time'],
- 'Coordinate toolbox':['Bearing, distance & destination','Compass / gyro correction'],
- 'Compass / gyro correction':['Bearing, distance & destination','True / apparent wind'],
- 'True / apparent wind':['Wind component','Beaufort converter'],
- 'Wind component':['True / apparent wind','Wave encounter period','Weather window finder'],
- 'Beaufort converter':['True / apparent wind','Wave encounter period','Weather window finder'],
- 'Wave encounter period':['Weather window finder','Wind component'],
- 'Weather window finder':['Wave encounter period','Current-corrected ETA'],
- 'Air draft / bridge clearance':['Under-keel clearance with squat','FWA / DWA','Anchor swing radius'],
- 'Under-keel clearance with squat':['Air draft / bridge clearance','Trim and drafts after loading','FWA / DWA'],
- 'List from transverse weight shift':['GM with free-surface correction','Trim and drafts after loading'],
- 'GM with free-surface correction':['List from transverse weight shift','Trim and drafts after loading'],
- 'Trim and drafts after loading':['Under-keel clearance with squat','GM with free-surface correction','FWA / DWA'],
- 'FWA / DWA':['Air draft / bridge clearance','Unit converter'],
- 'Anchor swing radius':['Weather window finder','Wind component'],
- 'Generator load margin':['Three-phase power','Motor current','Power factor correction'],
- 'Three-phase power':['Generator load margin','Power factor correction','Voltage drop'],
- 'Motor current':['Three-phase power','Voltage drop','Current imbalance'],
- 'Current imbalance':['Motor current','Three-phase power'],
- 'Power factor correction':['Three-phase power','Generator load margin'],
- 'Transformer calculator':['Three-phase power','Voltage drop'],
- 'Voltage drop':['Motor current','Three-phase power'],
- 'Battery runtime':['Generator load margin','Unit converter'],
- 'Pump speed change':['Pressure ↔ head','Pipe velocity','Flow / fill time'],
- 'Pressure ↔ head':['Pump speed change','Pipe velocity'],
- 'Pipe velocity':['Flow / fill time','Pump speed change'],
- 'Flow / fill time':['Tank transfer','Pipe velocity','Tank table interpolation'],
- 'Hydraulic power':['Pressure ↔ head','Pump speed change'],
- 'Tank table interpolation':['Tank transfer','Fuel temperature correction'],
- 'Chemical dosing':['Flow / fill time','Unit converter'],
- 'NOx reporting helper':['Fuel / Urea converter','Daily consumption & reporting'],
- 'Unit converter':['Speed · distance · time','Pressure ↔ head']
+ 'fuel-rob-and-endurance':['engine','fuel-consumption-by-speed'],
+ 'fuel-consumption-by-speed':['engine','fuel-rob-and-endurance'],
+ 'bunkering-overview':['tank','fuel-temperature-correction'],
+ 'bunkering-history-and-export':['tank','bunkering-overview'],
+ 'fuel-temperature-correction':['thermal-expansion','bunkering-overview'],
+ 'fuel-blending':['tank','fuel-temperature-correction'],
+ 'tank-transfer':['tank','flow-fill-time'],
+ 'route-fuel-estimate':['engine','current-corrected-eta'],
+ 'endurance-scenario-compare':['engine','fuel-rob-and-endurance'],
+ 'fuel-urea-converter':['units','nox-reporting-helper'],
+ 'daily-consumption-and-reporting':['engine','fuel-rob-and-endurance'],
+ 'port-distance-and-sea-time':['current','current-corrected-eta'],
+ 'speed-distance-time':['current','current-corrected-eta'],
+ 'current-corrected-eta':['current','set-and-drift'],
+ 'set-and-drift':['current','current-corrected-eta'],
+ 'wheel-over-distance':['relative-motion','set-and-drift'],
+ 'propeller-slip':['engine','fuel-consumption-by-speed'],
+ 'air-receiver-filling-time':['starting-air','pressure-head'],
+ 'bearing-distance-and-destination':['bearing-fix','great-circle-vs-rhumb-line'],
+ 'great-circle-vs-rhumb-line':['current','bearing-distance-and-destination'],
+ 'coordinate-toolbox':['bearing-fix','bearing-distance-and-destination'],
+ 'closest-point-on-active-route':['bearing-fix','coordinate-toolbox'],
+ 'compass-gyro-correction':['bearing-fix','bearing-distance-and-destination'],
+ 'passage-scenario-compare':['current','current-corrected-eta'],
+ 'wind-component':['force-diagram','true-apparent-wind'],
+ 'true-apparent-wind':['relative-motion','wind-component'],
+ 'beaufort-converter':['waves','wind-component'],
+ 'wave-encounter-period':['waves','weather-window-finder'],
+ 'weather-window-finder':['waves','wave-encounter-period'],
+ 'air-draft-bridge-clearance':['hydrostatics','under-keel-clearance-with-squat'],
+ 'under-keel-clearance-with-squat':['hydrostatics','trim-and-drafts-after-loading'],
+ 'list-from-transverse-weight-shift':['stability','gm-with-free-surface-correction'],
+ 'gm-with-free-surface-correction':['stability','list-from-transverse-weight-shift'],
+ 'trim-and-drafts-after-loading':['trim','fwa-dwa'],
+ 'fwa-dwa':['hydrostatics','air-draft-bridge-clearance'],
+ 'anchor-swing-radius':['mooring-forces','wind-component'],
+ 'generator-load-margin':['generator-sharing','three-phase-power'],
+ 'three-phase-power':['three-phase','power-factor-correction'],
+ 'motor-current':['induction-motor','voltage-drop'],
+ 'current-imbalance':['unbalanced-three-phase','motor-current'],
+ 'power-factor-correction':['three-phase','three-phase-power'],
+ 'transformer-calculator':['three-phase','voltage-drop'],
+ 'voltage-drop':['resistor-network','motor-current'],
+ 'battery-runtime':['transient','generator-load-margin'],
+ 'pump-speed-change':['pump','pressure-head'],
+ 'pressure-head':['pump-suction','pipe-velocity'],
+ 'pipe-velocity':['pipe-network','flow-fill-time'],
+ 'flow-fill-time':['tank','tank-transfer'],
+ 'hydraulic-power':['hydraulic-circuit','pressure-head'],
+ 'tank-table-interpolation':['tank','tank-transfer'],
+ 'chemical-dosing':['titration','flow-fill-time'],
+ 'lube-oil-trend':['separator','daily-consumption-and-reporting'],
+ 'nox-reporting-helper':['engine','fuel-urea-converter'],
+ 'unit-converter':['units','speed-distance-time']
 };
-function renderNextSteps(card,valid){const title=card?.dataset.toolTitle,next=NEXT_STEPS[title];if(!next)return;let box=card.querySelector(':scope .tool-next-steps');
+function renderNextSteps(card,valid){const title=card?.dataset.toolTitle,next=NEXT_STEPS[toolSlug(title)];if(!next)return;let box=card.querySelector('.tool-next-steps');const labelId='tool-next-'+toolPage(card)+'-'+toolSlug(title);
  if(!valid){if(box)box.hidden=true;return}
- const items=next.map(t=>STATIC_TOOL_INDEX.find(x=>x.title===t)).filter(Boolean);if(!items.length)return;
- if(!box){box=document.createElement('nav');box.className='tool-next-steps';box.setAttribute('aria-labelledby','tool-next-'+toolSlug(title));const work=card.querySelector('.tool-card-work');(work||card).append(box)}
- box.innerHTML=`<span class="tool-next-label" id="tool-next-${toolSlug(title)}">Next steps</span>${items.map(x=>`<button type="button" class="tool-next-link" data-go="${x.page}" data-tool-target="${esc(x.title)}">${esc(x.title)}<span aria-hidden="true"> →</span></button>`).join('')}`;box.hidden=false;window.MT_I18N?.translate?.(box)}
+ const model=(window.MT_INTERACTIVE_MODULES||[]).find(m=>m.id===next[0]),related=toolBySlug(next[1]);if(!model||!related)return;
+ if(!box){box=document.createElement('nav');box.className='tool-next-steps';box.setAttribute('aria-labelledby',labelId);(card.querySelector('.tool-card-work')||card).append(box)}
+ box.innerHTML='<span class="tool-next-label" id="'+labelId+'">Next steps</span><a class="tool-next-learn" href="students/interactive.html#'+model.id+'"><span>Learn</span>: <span>'+esc(model.title)+'</span></a><a class="tool-next-practice" href="students/#practice-chapter-'+model.chapter+'"><span>Practise</span>: <span>'+esc((window.MT_DISCOVERY_DATA?.chapters||[]).find(c=>c[0]===model.chapter)?.[1]||model.group)+'</span></a><button type="button" class="tool-next-link" data-go="'+related.page+'" data-tool-target="'+esc(related.title)+'"><span>Related</span>: <span>'+esc(related.title)+'</span><span aria-hidden="true"> →</span></button>';box.hidden=false;window.MT_I18N?.translate?.(box)}
 document.addEventListener('mt-calculation-result',e=>{const card=e.target?.closest?.('.tool-card');if(card)renderNextSteps(card,e.detail?.valid!==false)});
 /* Share a calculation: the card's current input values travel in the link itself (&inputs=id=value&…). Nothing is sent to a server;
    opening the link only fills the fields – no calculation, no storage. Values stay raw (as typed), so "8,5" stays "8,5". */
 const SHARE_INPUT_ID=/^[A-Za-z][\w-]{0,40}$/,SHARE_SKIP_TYPES=['hidden','file','button','submit','reset','password','image'];
 function toolCardByTitle(title){return $$('.tool-card').find(x=>x.dataset.toolTitle===title)||null}
-function toolInputValues(card){const work=card.querySelector('.tool-card-work')||card,out=new URLSearchParams();for(const f of work.querySelectorAll('input[id],select[id],textarea[id]')){if(!SHARE_INPUT_ID.test(f.id)||SHARE_SKIP_TYPES.includes(f.type)||f.closest('.tool-card-actions,.tool-feedback'))continue;let v;if(f.type==='checkbox')v=f.checked?'1':'0';else if(f.type==='radio'){if(!f.checked)continue;v=f.value}else v=String(f.value||'').trim();if(!v||v.length>64)continue;out.set(f.id,v)}return out}
+function toolInputValues(card){const work=card.querySelector('.tool-card-work')||card,out=new URLSearchParams();for(const f of work.querySelectorAll('input[id],select[id],textarea[id]')){if(!SHARE_INPUT_ID.test(f.id)||SHARE_SKIP_TYPES.includes(f.type)||f.dataset.presetField||f.closest('.tool-card-actions,.tool-feedback,.mt-presets'))continue;let v;if(f.type==='checkbox')v=f.checked?'1':'0';else if(f.type==='radio'){if(!f.checked)continue;v=f.value}else v=String(f.value||'').trim();if(!v||v.length>64)continue;out.set(f.id,v)}return out}
 function toolShareLink(title){const card=toolCardByTitle(title),u=new URL(toolLink(title));const ins=card?toolInputValues(card):new URLSearchParams();if([...ins.keys()].length)u.searchParams.set('inputs',ins.toString());return u.toString()}
 function fillToolInputs(title,raw){const card=toolCardByTitle(title);if(!card||!raw)return false;let p;try{p=new URLSearchParams(String(raw).slice(0,2000))}catch{return false}let n=0;
- for(const [id,v] of p){if(!SHARE_INPUT_ID.test(id)||v.length>64)continue;const el=document.getElementById(id);if(!el||!card.contains(el)||SHARE_SKIP_TYPES.includes(el.type))continue;
+ for(const [id,v] of p){if(!SHARE_INPUT_ID.test(id)||v.length>64)continue;const el=document.getElementById(id);if(!el||!card.contains(el)||el.closest('.mt-presets')||el.dataset.presetField||SHARE_SKIP_TYPES.includes(el.type))continue;
   if(el.type==='checkbox')el.checked=v==='1';else if(el.type==='radio'){if(el.value!==v)continue;el.checked=true}else if(el.tagName==='SELECT'){if(![...el.options].some(o=>o.value===v))continue;el.value=v}else el.value=v;n++}
  if(!n)return false;toolFillNote(card,'Values from a shared link are filled in. Check them and press Calculate – nothing has been saved.');return true}
-function openRequestedTool(){const q=new URLSearchParams(location.search),h=new URLSearchParams((location.hash||'').replace(/^#/,''));const raw=q.get('tool')||h.get('tool');if(!raw)return false;const t=toolBySlug(raw);if(!t)return false;openTool(t.page,t.title);const shared=q.get('inputs')||h.get('inputs');if(shared)setTimeout(()=>fillToolInputs(t.title,shared),450);else if((q.get('example')||h.get('example'))==='1')setTimeout(()=>fillToolExample(t.title),450);return true}
+function openRequestedTool(){const q=new URLSearchParams(location.search),h=new URLSearchParams((location.hash||'').replace(/^#/,''));const raw=q.get('tool')||h.get('tool');if(!raw)return false;const t=toolBySlug(raw);if(!t)return false;openTool(t.page,t.title);if(q.get('reference'))setTimeout(()=>showFormulaReference(q.get('reference')),100);const shared=q.get('inputs')||h.get('inputs');if(shared)setTimeout(()=>fillToolInputs(t.title,shared),450);else if((q.get('example')||h.get('example'))==='1')setTimeout(()=>fillToolExample(t.title),450);return true}
 function copyToolLink(title,withValues=false){const url=withValues?toolShareLink(title):toolLink(title);
  if(withValues&&navigator.share&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){navigator.share({title:title+' – Marine Tools',url}).catch(e=>{if(!e||e.name!=='AbortError')copyToolLinkText(url,withValues)});return}
  copyToolLinkText(url,withValues)}
@@ -257,8 +370,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function toolCardActions(title){return `<div class="tool-card-actions"><button type="button" class="link-btn tool-print" data-print-tool="${title}">Print or save as PDF</button><span class="tool-helpful" data-helpful-tool="${title}"><span class="tool-helpful-q">Was this helpful?</span><button type="button" data-helpful="yes" aria-label="Yes, this was helpful">👍</button><button type="button" data-helpful="no" aria-label="No, this was not helpful">👎</button></span></div>`}
 function printEsc(v){return String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
 function printToolCard(title){const card=$$('.tool-card').find(x=>x.dataset.toolTitle===title);if(!card)return;const work=card.querySelector('.tool-card-work')||card;
- const rows=[...work.querySelectorAll('label')].map(l=>{const f=l.querySelector('input,select,textarea');if(!f||f.type==='hidden'||f.type==='file')return null;const v=f.tagName==='SELECT'?(f.selectedOptions[0]?.textContent||f.value):f.type==='checkbox'?(f.checked?'✓':'–'):f.value;const name=[...l.childNodes].filter(n=>n.nodeType===3||(n.nodeType===1&&!n.matches('input,select,textarea'))).map(n=>n.textContent).join(' ').replace(/\s+/g,' ').trim();return name?[name,v]:null}).filter(Boolean);
- const results=[...work.querySelectorAll('.result,.calc-visual')].map(r=>r.classList.contains('calc-visual')?(r.getAttribute('aria-label')||'').trim():r.innerText.trim()).filter(Boolean);const working=[...work.querySelectorAll('details')].map(d=>{const o=d.open;d.open=true;const skip=new Set([...d.querySelectorAll('button,summary')].map(b=>b.innerText.trim()));const t=d.innerText.split(/\r?\n/).filter(x=>!skip.has(x.trim())).join('\n').replace(/\n{3,}/g,'\n\n').trim();d.open=o;return t}).filter(Boolean);
+ const rows=[...work.querySelectorAll('label')].map(l=>{if(l.closest('.mt-presets'))return null;const f=l.querySelector('input,select,textarea');if(!f||f.type==='hidden'||f.type==='file')return null;const v=f.tagName==='SELECT'?(f.selectedOptions[0]?.textContent||f.value):f.type==='checkbox'?(f.checked?'✓':'–'):f.value;const name=[...l.childNodes].filter(n=>n.nodeType===3||(n.nodeType===1&&!n.matches('input,select,textarea'))).map(n=>n.textContent).join(' ').replace(/\s+/g,' ').trim();return name?[name,v]:null}).filter(Boolean);
+ const results=[...work.querySelectorAll('.result,.calc-visual')].map(r=>r.classList.contains('calc-visual')?(r.getAttribute('aria-label')||'').trim():r.innerText.trim()).filter(Boolean);const working=[...work.querySelectorAll('details')].filter(d=>!d.closest('.mt-presets')).map(d=>{const o=d.open;d.open=true;const skip=new Set([...d.querySelectorAll('button,summary')].map(b=>b.innerText.trim()));const t=d.innerText.split(/\r?\n/).filter(x=>!skip.has(x.trim())).join('\n').replace(/\n{3,}/g,'\n\n').trim();d.open=o;return t}).filter(Boolean);
  const h=card.querySelector('h3')?.textContent||title,lang=document.documentElement.lang||'en',T=s=>(window.MT_I18N&&typeof window.MT_I18N.t==='function'?window.MT_I18N.t(s):s);
  const doc=`<!doctype html><html lang="${printEsc(lang)}"><head><meta charset="utf-8"><title>${printEsc(h)} – Marine Tools</title><style>body{font:14px/1.45 system-ui,Segoe UI,sans-serif;color:#111;margin:24px}h1{font-size:20px;margin:0 0 4px}.meta{color:#555;font-size:12px;margin-bottom:16px}table{border-collapse:collapse;width:100%;margin:8px 0 16px}td{border-bottom:1px solid #ddd;padding:5px 8px;vertical-align:top}td:first-child{width:55%;color:#333}h2{font-size:15px;margin:16px 0 6px}pre{white-space:pre-wrap;font:inherit;margin:0}.res{border:1px solid #999;border-radius:6px;padding:8px 10px;margin:6px 0}footer{margin-top:24px;font-size:11px;color:#555;border-top:1px solid #ddd;padding-top:8px}</style></head><body>
 <h1>${printEsc(h)}</h1><div class="meta">Marine Tools · ${printEsc(new Date().toLocaleString(lang))} · ${printEsc(toolLink(title))}</div>
@@ -370,6 +483,108 @@ function toolInformation(title,desc){const m=toolMeta(title);return `<details cl
 function card(title,desc,body,id=''){return `<article class="panel tool-card" ${id?`id="${id}"`:''} data-tool-title="${title}"><div class="tool-card-head"><div><h3>${title}</h3><p>${desc}</p></div><button class="fav-toggle" type="button" data-fav-title="${title}" title="Add to My Tools" aria-label="Add ${title} to My Tools">☆</button></div><div class="tool-card-work">${body}</div>${toolCardActions(title)}<details class="tool-details"><summary>Guidance & details</summary><div class="tool-details-inner">${toolUsage(title)}${toolInformation(title,desc)}${reportIssueLink(title)}</div></details></article>`}
 function groupedCard(group,title,desc,body,id=''){return card(title,desc,body,id).replace('class="panel tool-card"',`class="panel tool-card" data-tool-group="${group}"`)}
 
+/* Optional saved inputs. Calculators retain their existing parsing and event handlers. */
+const PRESET_PAGES=['fuel','engineering','electrical','vessel-calcs','quick','voyage-estimate'];
+function presetsAvailable(){
+ const date=window.MT_EARLY_PARTS?.find(p=>p.id==='presets')?.freeFrom||'2027-02-01';
+ return window.MT_SUPPORTER?.isSupporter()===true||Date.now()>=Date.parse(date+'T00:00:00Z');
+}
+function readPresets(){
+ const raw=localStorage.getItem(K.presets);
+ return window.MT_WORKSPACE.validatePresets(raw===null?{v:1,setups:{}}:JSON.parse(raw));
+}
+function presetFields(card){
+ // Dynamic rows have no original input IDs. Give them deterministic, positional IDs,
+ // so their raw strings also survive reloads and a changed number of rows.
+ for(const list of card.querySelectorAll('.dynamic-list[id]')){
+  [...list.children].forEach((row,r)=>row.querySelectorAll('input,select,textarea').forEach((field,c)=>{
+   if(!field.id||field.dataset.presetField){field.id='mtps-'+list.id+'-'+r+'-'+c;field.dataset.presetField='true'}
+  }));
+ }
+ return [...card.querySelectorAll('input[id],select[id],textarea[id]')].filter(el=>!el.closest('.mt-presets,.calc-work,.consumption-history')&&!['file','button','submit','hidden'].includes(el.type)&&!el.id.endsWith('Filter'));
+}
+function applyPreset(card,values){
+ const fire=el=>{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
+ const fill=el=>{
+  if(!Object.hasOwn(values,el.id))return;
+  // Newly added rows have not reached product-ux's numeric-field observer yet.
+  if(el.type==='number'){
+   el.dataset.mtNumeric='true';el.type='text';el.inputMode='decimal';el.setAttribute('role','spinbutton');
+   for(const name of ['min','max'])if(el.hasAttribute(name))el.setAttribute('aria-value'+name,el.getAttribute(name));
+  }
+  if(['checkbox','radio'].includes(el.type))el.checked=values[el.id]==='1';else el.value=values[el.id];fire(el);
+ };
+ // Mode changes may rebuild their rows, so apply modes before reconstructing lists.
+ presetFields(card).filter(el=>el.tagName==='SELECT'&&!el.closest('.dynamic-list')).forEach(fill);
+ for(const list of card.querySelectorAll('.dynamic-list[id]')){
+  const prefix='mtps-'+list.id+'-',keys=Object.keys(values).filter(k=>k.startsWith(prefix));
+  const count=keys.length?1+Math.max(...keys.map(k=>Number(k.slice(prefix.length).split('-')[0]))):0;
+  if(!Number.isInteger(count)||count<0||count>2000)throw Error('This setup could not be applied.');
+  const add=list.parentElement.querySelector('button[id^="add"]');
+  while(list.children.length<count){const before=list.children.length;add?.click();if(list.children.length===before)throw Error('This setup could not be applied.')}
+  while(list.children.length>count)list.lastElementChild.remove();
+ }
+ // A repeated mode event can reset dynamic operands; it was already dispatched above.
+ for(const el of presetFields(card))if(el.tagName!=='SELECT'||el.closest('.dynamic-list'))fill(el);
+ const calculate=card.querySelector('.calc-action,#veCalculateRoute');
+ if(calculate&&!calculate.disabled)calculate.click();
+}
+function paintPresets(box){
+ const card=box.parentElement,id=box.dataset.calculator,open=box.querySelector('details')?.open;
+ if(!presetsAvailable()){
+  box.innerHTML='<a class="chip" href="?page=support">'+esc(mainTranslate('Setups · Supporter'))+'</a>';return;
+ }
+ let data;try{data=readPresets()}catch{box.innerHTML='<p role="status">'+esc(mainTranslate('Saved setups could not be read. Export a backup before changing browser storage.'))+'</p>';return}
+ const rows=data.setups[id]||[],T=key=>esc(mainTranslate(key));
+ box.innerHTML=`<details ${open?'open':''}><summary>${T('Setups')}</summary><form class="mt-preset-save"><label for="setup-name-${id}">${T('Setup name')}</label><div class="actions"><input id="setup-name-${id}" name="name" maxlength="200" required data-user-content autocomplete="off"><button class="btn small" type="submit">${T('Save setup')}</button></div></form><ul>${rows.map(row=>`<li data-setup="${esc(row.id)}"><label for="setup-${id}-${esc(row.id)}">${T('Setup name')}</label><input id="setup-${id}-${esc(row.id)}" maxlength="200" value="${esc(row.name)}" data-user-content autocomplete="off"><div class="actions"><button type="button" class="btn small" data-preset-action="apply">${T('Apply setup')}</button><button type="button" class="btn small" data-preset-action="rename">${T('Rename setup')}</button><button type="button" class="btn small" data-preset-action="delete">${T('Delete setup')}</button></div></li>`).join('')}</ul>${rows.length?'':'<p class="helper">'+T('No saved setups yet.')+'</p>'}<p class="helper">${T('Saved in this browser. Included in your local backups.')}</p><p role="status" aria-live="polite"></p></details>`;
+ const status=message=>{box.querySelector('[role="status"]').textContent=mainTranslate(message)};
+ const update=change=>{
+  if(!presetsAvailable()){paintPresets(box);return}
+  try{const latest=readPresets();change(latest);window.MT_WORKSPACE.validatePresets(latest);localStorage.setItem(K.presets,JSON.stringify(latest));paintPresets(box);box.querySelector('summary')?.focus()}
+  catch{status('This browser could not save the setup. Existing setups were kept.')}
+ };
+ box.querySelector('form').onsubmit=e=>{
+  e.preventDefault();const name=box.querySelector('[name="name"]').value.trim();if(!name)return;
+  const values=Object.fromEntries(presetFields(card).map(el=>[el.id,['checkbox','radio'].includes(el.type)?(el.checked?'1':'0'):el.value]));
+  update(value=>{(value.setups[id]??=[]).push({id:crypto.randomUUID?.()||'setup-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),name,values,updated:new Date().toISOString()})});
+ };
+ box.onclick=e=>{
+  const button=e.target.closest('[data-preset-action]');if(!button)return;
+  if(!presetsAvailable()){paintPresets(box);return}
+  const item=button.closest('[data-setup]'),key=item.dataset.setup,action=button.dataset.presetAction;
+  if(action==='apply'){
+   try{const row=readPresets().setups[id]?.find(row=>row.id===key);if(row){applyPreset(card,row.values);status('Setup applied.')}}catch{status('This setup could not be applied.')}return;
+  }
+  const name=item.querySelector('input').value.trim();if(action==='rename'&&!name)return status('Enter a setup name.');
+  update(value=>{const rows=value.setups[id]||[],row=rows.find(row=>row.id===key);if(action==='delete')value.setups[id]=rows.filter(row=>row.id!==key);else if(row){row.name=name;row.updated=new Date().toISOString()}});
+ };
+}
+function mountPresets(pageId){
+ if(!PRESET_PAGES.includes(pageId))return;
+ const host=document.getElementById(pageId),cards=pageId==='voyage-estimate'?[host.querySelector('.ve-builder')]:[...host.querySelectorAll('.tool-card')];
+ for(const card of cards){
+  if(!card||card.querySelector('.mt-presets')||!card.querySelector('input,select,textarea'))continue;
+  const box=document.createElement('div');box.className='mt-presets';box.dataset.calculator=pageId==='voyage-estimate'?'voyage-estimate':toolSlug(card.dataset.toolTitle);
+  (card.querySelector('.tool-card-work,.panel-body')||card).append(box);paintPresets(box);
+ }
+}
+function refreshPresets(event){
+ document.querySelectorAll('.mt-presets').forEach(box=>{
+  const drafts=event?.type==='mt-locale-change'?[...box.querySelectorAll('input[data-user-content]')].map(el=>[el.id,el.value]):[],focused=document.activeElement?.id;
+  paintPresets(box);
+  for(const [id,value] of drafts){const el=document.getElementById(id);if(el&&box.contains(el))el.value=value}
+  if(focused&&box.contains(document.getElementById(focused)))document.getElementById(focused).focus();
+ });
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ window.MT_SUPPORTER?.onChange(refreshPresets);
+ const style=document.createElement('style');style.textContent='.mt-presets{margin-top:12px;min-width:0;max-width:100%;font-size:12px;overflow-wrap:anywhere}.mt-presets summary{cursor:pointer}.mt-presets ul{list-style:none;padding:0}.mt-presets li{margin:12px 0}.mt-presets input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}.mt-presets .actions{display:flex;flex-wrap:wrap;gap:6px}.mt-presets .actions input{flex:1 1 130px}.mt-presets button,.mt-presets .chip{white-space:normal;max-width:100%;overflow-wrap:anywhere}@media print{.mt-presets{display:none!important}}';document.head.append(style);
+ const checkDate=()=>{refreshPresets();const remaining=Date.parse('2027-02-01T00:00:00Z')-Date.now();if(remaining>0)setTimeout(checkDate,Math.min(remaining+10,2147483647))};checkDate();
+},{once:true});
+window.addEventListener('storage',e=>{if(e.key===K.presets||e.key===null)refreshPresets()});
+window.addEventListener('mt-locale-change',refreshPresets);
+window.addEventListener('pageshow',refreshPresets);
+
 
 function formulaBox(){return ''}
 
@@ -415,34 +630,45 @@ function sourceStatus(id,status,text){const e=$(id);if(!e)return;e.className=`ch
 
 const tools=[
  ['Fuel & bunkering','fuel','◧'],['Engineering','engineering','⚙'],['Electrical','electrical','ϟ'],['Vessel calculations','vessel-calcs','⚓'],['Voyage Estimate','voyage-estimate','↗'],['Quick tools','quick','▦'],
- ['Weather','weather','☁'],['Navigation','navigation','△'],['Live & Experimental','live-experimental','◉'],['Route Intelligence (experimental)','route-intelligence','◉'],
+ ['Safety learning','safety','◇','Enclosed spaces; fatigue; ready for watch'],['Weather','weather','☁'],['Navigation','navigation','△'],['Live & Experimental','live-experimental','◉'],['Route Intelligence (experimental)','route-intelligence','◉'],
  ['Vessel profile','profile','⚓'],['Settings','settings','☷'],['Help shape Marine Tools','survey','▥'],['Suggestions','suggestions','✧'],['Support Marine Tools','support','☕'],['Business & contact','contact','✉'],['About this project','about','ⓘ'],['Privacy & data','privacy','◈']
 ];
 const STATIC_TOOL_INDEX=[{"title":"Port Distance & Sea Time","page":"voyage-estimate","icon":"↗","tool":"Port Distance & Sea Time"},{"title":"Bearing, distance & destination","page":"navigation","icon":"→","tool":"Bearing, distance & destination"},{"title":"Closest point on active route","page":"navigation","icon":"→","tool":"Closest point on active route"},{"title":"Coordinate toolbox","page":"navigation","icon":"→","tool":"Coordinate toolbox"},{"title":"Current-corrected ETA","page":"navigation","icon":"→","tool":"Current-corrected ETA"},{"title":"Great circle vs rhumb line","page":"navigation","icon":"→","tool":"Great circle vs rhumb line"},{"title":"Passage scenario compare","page":"navigation","icon":"→","tool":"Passage scenario compare"},{"title":"Route fuel estimate","page":"navigation","icon":"→","tool":"Route fuel estimate"},{"title":"Set & drift","page":"navigation","icon":"→","tool":"Set & drift"},{"title":"Wheel-over distance","page":"navigation","icon":"→","tool":"Wheel-over distance"},{"title":"Propeller slip","page":"navigation","icon":"→","tool":"Propeller slip"},{"title":"True / apparent wind","page":"navigation","icon":"→","tool":"True / apparent wind"},{"title":"Wind component","page":"navigation","icon":"→","tool":"Wind component"},{"title":"Wave encounter period","page":"weather","icon":"→","tool":"Wave encounter period"},{"title":"Weather window finder","page":"weather","icon":"→","tool":"Weather window finder"},{"title":"Bunkering overview","page":"fuel","icon":"→","tool":"Bunkering overview"},{"title":"Endurance scenario compare","page":"fuel","icon":"→","tool":"Endurance scenario compare"},{"title":"Fuel / Urea converter","page":"fuel","icon":"→","tool":"Fuel / Urea converter"},{"title":"Fuel ROB & endurance","page":"fuel","icon":"→","tool":"Fuel ROB & endurance"},{"title":"Fuel blending","page":"fuel","icon":"→","tool":"Fuel blending"},{"title":"Fuel consumption by speed","page":"fuel","icon":"→","tool":"Fuel consumption by speed"},{"title":"Fuel temperature correction","page":"fuel","icon":"→","tool":"Fuel temperature correction"},{"title":"Route fuel estimate","page":"fuel","icon":"→","tool":"Route fuel estimate"},{"title":"Tank transfer","page":"fuel","icon":"→","tool":"Tank transfer"},{"title":"Air draft / bridge clearance","page":"vessel-calcs","icon":"→","tool":"Air draft / bridge clearance"},{"title":"Anchor swing radius","page":"vessel-calcs","icon":"→","tool":"Anchor swing radius"},{"title":"FWA / DWA","page":"vessel-calcs","icon":"→","tool":"FWA / DWA"},{"title":"Under-keel clearance with squat","page":"vessel-calcs","icon":"→","tool":"Under-keel clearance with squat"},{"title":"GM with free-surface correction","page":"vessel-calcs","icon":"→","tool":"GM with free-surface correction"},{"title":"List from transverse weight shift","page":"vessel-calcs","icon":"→","tool":"List from transverse weight shift"},{"title":"Trim and drafts after loading","page":"vessel-calcs","icon":"→","tool":"Trim and drafts after loading"},{"title":"Chemical dosing","page":"engineering","icon":"→","tool":"Chemical dosing"},{"title":"Flow / fill time","page":"engineering","icon":"→","tool":"Flow / fill time"},{"title":"Generator load margin","page":"engineering","icon":"→","tool":"Generator load margin"},{"title":"Hydraulic power","page":"engineering","icon":"→","tool":"Hydraulic power"},{"title":"Lube oil trend","page":"engineering","icon":"→","tool":"Lube oil trend"},{"title":"NOx reporting helper","page":"engineering","icon":"→","tool":"NOx reporting helper"},{"title":"Pipe velocity","page":"engineering","icon":"→","tool":"Pipe velocity"},{"title":"Pressure ↔ head","page":"engineering","icon":"→","tool":"Pressure ↔ head"},{"title":"Air receiver filling time","page":"engineering","icon":"→","tool":"Air receiver filling time"},{"title":"Pump speed change","page":"engineering","icon":"→","tool":"Pump speed change"},{"title":"Tank table interpolation","page":"engineering","icon":"→","tool":"Tank table interpolation"},{"title":"Battery runtime","page":"electrical","icon":"→","tool":"Battery runtime"},{"title":"Current imbalance","page":"electrical","icon":"→","tool":"Current imbalance"},{"title":"Motor current","page":"electrical","icon":"→","tool":"Motor current"},{"title":"Power factor correction","page":"electrical","icon":"→","tool":"Power factor correction"},{"title":"Three-phase power","page":"electrical","icon":"→","tool":"Three-phase power"},{"title":"Transformer calculator","page":"electrical","icon":"→","tool":"Transformer calculator"},{"title":"Voltage drop","page":"electrical","icon":"→","tool":"Voltage drop"},{"title":"Beaufort converter","page":"quick","icon":"→","tool":"Beaufort converter"},{"title":"Compass / gyro correction","page":"quick","icon":"→","tool":"Compass / gyro correction"},{"title":"Speed · distance · time","page":"quick","icon":"→","tool":"Speed · distance · time"},{"title":"Unit converter","page":"quick","icon":"→","tool":"Unit converter"},{"title":"Daily consumption & reporting","page":"fuel","icon":"→","tool":"Daily consumption & reporting"},{"title":"Bunkering history & export","page":"fuel","icon":"→","tool":"Bunkering history & export"}];
+let discoveryIndex=null,discoveryLocale='';
 function toolSearchIndex(){
- const education=(window.MT_INTERACTIVE_MODULES||[]).map(m=>({title:m.title,page:'education',icon:'▤',href:'students/interactive.html#'+encodeURIComponent(m.id),keywords:m.group}));
- const found=[...tools.map(x=>({title:x[0],page:x[1],icon:x[2],tool:''})),...STATIC_TOOL_INDEX,...education];
- return found.filter((x,i,a)=>a.findIndex(y=>y.title===x.title&&y.page===x.page)===i);
+ const locale=mainLocale();if(discoveryIndex&&discoveryLocale===locale)return discoveryIndex;
+ const data=window.MT_DISCOVERY_DATA||{},T=mainTranslate;
+ const education=(window.MT_INTERACTIVE_MODULES||[]).map(m=>({title:m.title,page:'education',icon:'▤',href:'students/interactive.html#'+encodeURIComponent(m.id),keywords:m.group,group:'Learn'}));
+ const topics=(data.chapters||[]).map(([id,title])=>({title,page:'education',icon:'▤',href:'students/#chapter-'+id,group:'Learn'}));
+ const references=Object.entries(data.references||{}).flatMap(([id,slug])=>{const tool=toolBySlug(slug),ref=window.MT_CALC_REFERENCES?.[id];return tool&&ref?[{...tool,reference:id,group:'Learn',subtitle:'Formula reference',keywords:ref.basis+' '+ref.range}]:[]});
+ const aliases=new Map((window.MT_GLOSSARY_HINTS?.hints||[]).map(([id,a,b])=>[id,[...a,...b].join(' ')]));
+ const glossary=(data.glossary||[]).map(([id,title])=>({title,page:'glossary',icon:'Aa',href:'glossary.html#'+encodeURIComponent(id),keywords:aliases.get(id)||'',group:'Glossary'}));
+ const found=[...tools.map(x=>({title:x[0],page:x[1],icon:x[2],keywords:x[3]||'',tool:'',group:'Tools'})),...STATIC_TOOL_INDEX.map(x=>({...x,group:'Tools'})),...education,...topics,...references,...glossary];
+ const seen=new Set();discoveryIndex=found.filter(x=>{const key=[x.title,x.page,x.reference||'',x.href||''].join('|');if(seen.has(key))return false;seen.add(key);return true}).map(x=>{
+  const meta=TOOL_META[x.title]||{},words=[x.title,pageLabel(x.page),meta.how||'',meta.units||'',x.keywords||'',TASK_INTENTS[x.title]||''];
+  if(locale==='nb')words.push(...[x.title,pageLabel(x.page),meta.how||'',x.keywords||''].map(T));
+  const text=searchNormal(words.join(' '));return {...x,label:T(x.title),searchText:text,searchWords:text.split(/[^a-z0-9æøå]+/i).filter(Boolean)};
+ });discoveryLocale=locale;return discoveryIndex;
 }
-function pageLabel(id){return({'fuel':'Fuel & Bunkering','engineering':'Engineering','electrical':'Electrical','vessel-calcs':'Vessel Calculations','voyage-estimate':'Voyage Estimate','quick':'Quick Tools','weather':'Weather','navigation':'Navigation','live-experimental':'Live & Experimental','route-intelligence':'Experimental','profile':'Vessel Profile','settings':'Settings'}[id]||id.replaceAll('-',' '))}
+function pageLabel(id){return({'fuel':'Fuel & Bunkering','engineering':'Engineering','electrical':'Electrical','vessel-calcs':'Vessel Calculations','voyage-estimate':'Voyage Estimate','quick':'Quick Tools','weather':'Weather','navigation':'Navigation','live-experimental':'Live & Experimental','route-intelligence':'Experimental','safety':'Safety learning','profile':'Vessel Profile','settings':'Settings'}[id]||id.replaceAll('-',' '))}
 const TASK_INTENTS={"Fuel ROB & endurance":"how long can sail fuel last hvor lenge drivstoff rekkevidde endurance","Fuel / Urea converter":"convert litres tons liter tonn tetthet density fuel","Flow / fill time":"fill a tank fylle tank fylletid flow volume","Hydraulic power":"hydraulikk trykk volumstrøm pressure flow power","Current-corrected ETA":"arrival arrive ankomst tid eta current","Battery runtime":"how long battery last batteri varighet timer","Power factor correction":"reactive compensation kondensator effektfaktor kompensere","Port Distance & Sea Time":"how long passage plan voyage reise distanse tid fart"};
-function toolSearchText(x){const meta=TOOL_META[x.title]||{};return `${x.title} ${pageLabel(x.page)} ${meta.how||''} ${meta.units||''} ${TASK_INTENTS[x.title]||''} ${x.keywords||''}`.toLowerCase()}
+function toolSearchText(x){if(x.searchText)return x.searchText;const meta=TOOL_META[x.title]||{};return `${x.title} ${pageLabel(x.page)} ${meta.how||''} ${meta.units||''} ${TASK_INTENTS[x.title]||''} ${x.keywords||''}`.toLowerCase()}
 const SEARCH_ALIASES={'bunkring':'bunker','drivstoff':'fuel','pumpe':'pump','pumper':'pump','kjøling':'refrigeration','kjøleanlegg':'refrigeration','stabilitet':'stability','opplæring':'education','undervisning':'education','strøm':'electrical','rør':'pipe','generatorer':'generator'};
 function searchNormal(s){return s.toLowerCase().normalize('NFKC').trim()}
 function searchMatch(x,q){
  const query=searchNormal(q),text=searchNormal(toolSearchText(x));
  if(text.includes(query))return true;
- const terms=query.split(/\s+/).filter(Boolean),words=text.split(/[^a-z0-9æøå]+/i).filter(Boolean);
+ const terms=query.split(/\s+/).filter(Boolean),words=x.searchWords||text.split(/[^a-z0-9æøå]+/i).filter(Boolean);
  return terms.every(term=>{term=SEARCH_ALIASES[term]||term;if(text.includes(term))return true;
   if(term.length<5)return false;
   return words.some(word=>{if(Math.abs(word.length-term.length)>1)return false;let i=0,j=0,d=0;while(i<term.length&&j<word.length){if(term[i]===word[j]){i++;j++}else{if(++d>1)return false;if(term.length>=word.length)i++;if(word.length>=term.length)j++}}return d+(i<term.length||j<word.length?1:0)<=1});
  });
 }
-function searchTarget(x){return x.href?`data-search-href="${esc(x.href)}"`:`data-go="${x.page}"${x.tool?` data-tool-target="${esc(x.tool)}"`:''}`}
-function openSearchHit(x){if(x.href)location.href=x.href;else openTool(x.page,x.tool)}
+function searchTarget(x){if(x.reference)return 'data-search-reference="'+esc(x.reference)+'" data-go="'+x.page+'" data-tool-target="'+esc(x.title)+'"';return x.href?`data-search-href="${esc(x.href)}"`:`data-go="${x.page}"${x.tool?` data-tool-target="${esc(x.tool)}"`:''}`}
+function openSearchHit(x){if(x.reference){openTool(x.page,x.tool);showFormulaReference(x.reference);return}if(x.href)location.href=x.href;else openTool(x.page,x.tool)}
 
 function toolSearchScore(x,q){
- const title=x.title.toLowerCase(),text=toolSearchText(x);let score=0;
+ const title=searchNormal(x.label||x.title),text=toolSearchText(x);q=searchNormal(q);let score=0;
  if(title===q)score+=100;if(title.startsWith(q))score+=60;if(title.includes(q))score+=35;if(text.includes(q))score+=10;
  const reporting=/fuel|consumption|urea|oil|bunker|bunkering|report|history|export/.test(q);
  if(reporting&&x.title==='Daily consumption & reporting')score+=55;
@@ -452,6 +678,43 @@ function toolSearchScore(x,q){
 
 
 
+
+function bindDiscoverySearch(input,box){
+ if(!input||!box)return {open(){}};
+ let active=-1;const T=mainTranslate;
+ input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',box.id);input.setAttribute('aria-expanded','false');input.setAttribute('aria-label',T('Search Marine Tools'));
+ box.setAttribute('role','listbox');box.setAttribute('aria-label',T('Search results'));box.setAttribute('data-no-translate','');
+ const options=()=>[...box.querySelectorAll('[role="option"]')];
+ const close=()=>{box.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1};
+ const select=i=>{const rows=options();if(!rows.length)return;active=(i+rows.length)%rows.length;rows.forEach((n,j)=>n.setAttribute('aria-selected',String(j===active)));input.setAttribute('aria-activedescendant',rows[active].id);rows[active].scrollIntoView?.({block:'nearest'})};
+ const show=()=>{
+  const q=input.value.trim();if(!q){box.innerHTML='';close();return}
+  const matches=toolSearchIndex().filter(x=>searchMatch(x,q)).sort((a,b)=>toolSearchScore(b,q)-toolSearchScore(a,q));let n=0;
+  box.innerHTML=['Tools','Learn','Glossary'].map(group=>{
+   const hits=matches.filter(x=>x.group===group).slice(0,group==='Learn'?6:4);
+   let rows=hits.map(x=>'<button type="button" role="option" aria-selected="false" tabindex="-1" id="'+box.id+'-option-'+(n++)+'" '+searchTarget(x)+'><span aria-hidden="true">'+x.icon+'</span><span class="home-search-copy"><b>'+esc(x.label)+'</b><small>'+esc(T(x.subtitle||pageLabel(x.page)))+'</small></span></button>').join('');
+   if(group==='Glossary')rows='<a class="home-search-glossary" role="option" aria-selected="false" tabindex="-1" id="'+box.id+'-option-'+(n++)+'" data-search-href="'+esc(homeGlossaryHref(q))+'" href="'+esc(homeGlossaryHref(q))+'"><span aria-hidden="true">Aa</span><span class="home-search-copy"><b>'+esc(T('Search the maritime glossary'))+'</b><small data-user-content>'+esc(q)+'</small></span></a>'+rows;
+   return rows?'<div role="group" aria-labelledby="'+box.id+'-'+group+'"><div class="search-group-title" id="'+box.id+'-'+group+'">'+esc(T(group))+'</div>'+rows+'</div>':'';
+  }).join('');active=-1;input.removeAttribute('aria-activedescendant');box.hidden=false;input.setAttribute('aria-expanded','true');
+ };
+ const open=()=>{if(box.hidden)show();const row=options()[active<0?0:active];if(row){row.click();close()}else input.focus()};
+ input.addEventListener('input',show);
+ input.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.hidden)show();select(active<0?(e.key==='ArrowDown'?0:options().length-1):active+(e.key==='ArrowDown'?1:-1))}else if(e.key==='Enter'){e.preventDefault();open()}else if(e.key==='Tab')close()});
+ box.addEventListener('click',e=>{if(e.target.closest('[role="option"]'))close()});
+ document.addEventListener('click',e=>{if(e.target!==input&&!box.contains(e.target)&&e.target.id!=='homeSearchGo')close()});
+ input.addEventListener('blur',e=>{if(!box.contains(e.relatedTarget))close()});
+ // Keep a pointer click on a result from blurring the input before it can activate.
+ box.addEventListener('mousedown',e=>e.preventDefault());
+ window.addEventListener('mt-locale-change',()=>{input.setAttribute('aria-label',T('Search Marine Tools'));box.setAttribute('aria-label',T('Search results'));if(!box.hidden)show()});
+ return {open};
+}
+function showFormulaReference(id,focus=true){
+ const slug=window.MT_DISCOVERY_DATA?.references?.[id],tool=toolBySlug(slug),ref=window.MT_CALC_REFERENCES?.[id];if(!tool||!ref)return;
+ const card=$$('.tool-card').find(c=>c.dataset.toolTitle===tool.title);if(!card)return;
+ let box=card.querySelector('.search-formula-reference');if(!box){box=document.createElement('details');box.className='search-formula-reference tool-info';card.querySelector('.tool-card-work').append(box)}
+ box.dataset.reference=id;box.setAttribute('data-no-translate','');if(focus)box.open=true;box.innerHTML='<summary>'+esc(mainTranslate('Formula reference'))+'</summary><dl>'+[['Basis',ref.basis],['Supported range',ref.range],['How it is checked',ref.tolerance]].map(([k,v])=>'<dt>'+esc(mainTranslate(k))+'</dt><dd>'+esc(mainTranslate(v))+'</dd>').join('')+'</dl>';if(focus)box.querySelector('summary').focus();
+}
+window.addEventListener('mt-locale-change',()=>{for(const box of $$('.search-formula-reference'))showFormulaReference(box.dataset.reference,false)});
 
 function recentTools(){return store.get(K.recent,[])||[]}
 function calcHistory(){return store.get(K.history,[])||[]}
@@ -494,6 +757,7 @@ async function shareResult(btn){
  }catch(e){if(e?.name!=='AbortError')toast('Share unavailable.')}
 }
 function renderRecentHome(){
+ renderHomeShortcuts();
  const box=$('#recentToolsHome');if(!box)return;
  const r=recentTools();
  box.innerHTML=r.length?r.map(x=>`<button class="tool-link" data-go="${x.page}" data-tool-target="${esc(x.title)}"><span>↻</span>${esc(x.title)}<small>${timeAgo(x.time)}</small></button>`).join(''):'<p class="helper">Tools you calculate with will appear here.</p>';
@@ -514,22 +778,33 @@ function copyHistoryIndex(i){
  navigator.clipboard?.writeText(text).then(()=>toast('Calculation copied.'));
 }
 function clearHistory(){store.set(K.history,[]);store.set(K.recent,[]);renderHistoryHome();renderRecentHome();toast('Local calculation history cleared.')}
+function sanityRangeHit(input){
+ const range=window.MT_INPUT_RANGES?.[input.id],v=inputNumber(input);
+ return range&&Number.isFinite(v)&&(v<range.min||v>range.max)?range:null;
+}
+function sanityFieldLabel(input){return (input.closest('label')?.textContent||input.id).trim()}
 function sanityCheckInput(input){
  if((window.MT_INPUT_KIND?window.MT_INPUT_KIND(input):input.type)!=='number')return;
- const raw=input.value;if(raw===''){input.classList.remove('sanity-bad');return}
- const v=(globalThis.MT_PARSE_NUMBER||Number)(raw),label=(input.closest('label')?.textContent||'').toLowerCase();
- let bad=!Number.isFinite(v),why='';
+ const blank=input.value.trim()==='',v=inputNumber(input),labelElement=input.closest('label');
+ // The fallback rules must keep working when the visible label is Norwegian.
+ const label=((typeof window.MT_I18N?.sourceText==="function"&&labelElement?window.MT_I18N.sourceText(labelElement):"")||sanityFieldLabel(input)).toLowerCase(),range=sanityRangeHit(input);
+ let bad=!blank&&!Number.isFinite(v),why='';
+ if(range){bad=true;why=mainMessage(range.unit?'Typical range: {0}–{1} {2}. Check the value and unit.':'Typical range: {0}–{1}. Check the value and unit.',[range.min,range.max,range.unit])}
  if(!bad && /(speed|distance|volume|density|capacity|flow|pressure|head|draft|depth|length|load|current a|voltage|power|rpm|kwh|tpc|displacement|chain|diameter|rate)/.test(label) && v<0){bad=true;why='Negative value is unusual for this input.'}
  if(!bad && /%/.test(label) && (v<0||v>100)){bad=true;why='Percentage is normally between 0 and 100.'}
  if(!bad && /power factor/.test(label) && (v<=0||v>1)){bad=true;why='Power factor should normally be above 0 and at most 1.'}
  if(!bad && /(course|direction|wind from|set)/.test(label) && (v<0||v>360)){bad=true;why='Direction is normally entered from 0° to 360°.'}
- input.classList.toggle('sanity-bad',bad);input.title=bad?why:'';
+ input.classList.toggle('sanity-bad',bad);input.title=bad?mainTranslate(why):'';
  const card=input.closest('.tool-card');if(card){
-   let note=card.querySelector('.sanity-note');
-   if(bad&&!note){note=document.createElement('div');note.className='sanity-note';note.textContent='Check highlighted input — the value is outside a typical range.';card.insertBefore(note,card.querySelector('.tool-info')?.parentElement===card?card.querySelector('.tool-info'):null)}
-   if(note&&!card.querySelector('.sanity-bad'))note.remove()
+   let note=card.querySelector('.sanity-note');const highlighted=[...card.querySelectorAll('.sanity-bad')];
+   if(!highlighted.length){note?.remove();return}
+   if(!note){note=document.createElement('div');note.className='sanity-note';note.setAttribute('role','status');note.setAttribute('aria-live','polite');note.setAttribute('data-no-translate','');card.insertBefore(note,card.querySelector('.tool-info')?.parentElement===card?card.querySelector('.tool-info'):null)}
+   const specific=highlighted.find(el=>sanityRangeHit(el)),hit=specific&&sanityRangeHit(specific);
+   const message=hit?mainMessage(hit.unit?'Check “{0}”: typical range {1}–{2} {3}.':'Check “{0}”: typical range {1}–{2}.',[sanityFieldLabel(specific),hit.min,hit.max,hit.unit]):mainTranslate('Check highlighted input — the value is outside a typical range.');
+   if(note.textContent!==message)note.textContent=message;
  }
 }
+window.addEventListener('mt-locale-change',()=>{$$('.sanity-bad').forEach(sanityCheckInput)});
 
 function copyResult(el){
  const r=el.closest('.tool-card')?.querySelector('.result');if(!r)return;if(isStale(el.closest('.tool-card'))){toast(mainTranslate('Calculate again before copying. The inputs have changed.'));return}
@@ -543,12 +818,13 @@ function toggleFavorite(title,pageId){
  let f=favorites(),i=f.findIndex(x=>x.title===title);
  if(i>=0){f.splice(i,1);toast(`${title} removed from My Tools.`)}
  else{f.push({title,page:pageId});toast(`${title} added to My Tools.`)}
- store.set(K.favorites,f);syncFavoriteButtons();renderFavoriteHome();
+ store.set(K.favorites,f);syncFavoriteButtons();renderFavoriteHome();renderHomeShortcuts();
 }
 function syncFavoriteButtons(){
  $$('.fav-toggle').forEach(b=>{
    const on=isFavorite(b.dataset.favTitle);
-   b.textContent=on?'★':'☆';b.classList.toggle('on',on);
+   b.textContent=on?'★':'☆';b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+   b.setAttribute('aria-label',mainMessage(on?'Unpin {0}':'Pin {0}',[b.dataset.favTitle]));
    b.title=on?'Remove from My Tools':'Add to My Tools';
  });
 }
@@ -565,14 +841,47 @@ function renderFavoriteHome(){
  const sub=$('#favoriteSub');if(sub)sub.textContent=f.length?'Your starred tools':'Star any calculation card to build your own quick list';
 }
 
+const HOME_LAYOUT_KEY='mt-home-layout-v1';
+function renderHomeShortcuts(){
+ const home=$('#home');if(!home)return;let host=$('#homeShortcuts');
+ if(!host){host=document.createElement('section');host.id='homeShortcuts';host.className='home-shortcuts';host.setAttribute('data-no-translate','');host.innerHTML='<div id="homeShortcutsContent"></div><p id="homeShortcutsStatus" class="sr-only" role="status"></p>';home.prepend(host)}
+ const box=$('#homeShortcutsContent'),T=mainTranslate,prefs=store.get(HOME_LAYOUT_KEY,{})||{},f=favorites(),recent=recentTools().slice(0,4);host.setAttribute('aria-label',T('Your shortcuts'));
+ const control=(action,label,title,disabled=false)=>'<button type="button" class="btn mini" data-home-action="'+action+'" data-title="'+esc(title)+'" aria-label="'+esc(T(label)+': '+T(title))+'"'+(disabled?' disabled':'')+'>'+esc(T(label))+'</button>';
+ const link=x=>'<button type="button" class="tool-link" data-go="'+esc(x.page)+'" data-tool-target="'+esc(x.title)+'">'+esc(T(x.title))+'</button>';
+ if(prefs.hidden){box.innerHTML='<button type="button" class="btn mini" id="homeShortcutsShow" data-home-action="show">'+esc(T('Show your shortcuts'))+'</button>';return}
+ const profile=store.get(K.profile,{})||{},suggested=['Fuel consumption by speed','Coordinate toolbox','Generator load margin'].map(title=>STATIC_TOOL_INDEX.find(x=>x.title===title));
+ box.innerHTML='<div class="home-shortcuts-head"><h2 id="homeShortcutsTitle">'+esc(T('Your shortcuts'))+'</h2><button type="button" class="btn mini" data-home-action="hide">'+esc(T('Hide shortcuts'))+'</button></div>'+
+ '<p class="home-shortcuts-vessel"><span>'+esc(T('Active vessel'))+': </span><strong data-user-content>'+esc(profile.name||T('No vessel selected'))+'</strong> <a href="?page=profile" data-go="profile">'+esc(T('Vessel Profile'))+'</a> · <a href="?page=ships" data-go="ships">'+esc(T('Ship library'))+'</a></p>'+
+ '<div class="home-shortcuts-grid"><div><h3>'+esc(T('Favourites'))+'</h3>'+(f.length?'<ul class="home-shortcut-list">'+f.map((x,i)=>'<li data-shortcut-title="'+esc(x.title)+'">'+link(x)+'<div class="home-shortcut-controls">'+control('up','Move earlier',x.title,i===0)+control('down','Move later',x.title,i===f.length-1)+control('unpin','Unpin',x.title)+'</div></li>').join('')+'</ul>':'<p class="helper">'+esc(T('Pin a tool to keep it close. Try one of these to start.'))+'</p><ul class="home-shortcut-list">'+suggested.map(x=>'<li>'+link(x)+control('pin','Pin',x.title)+'</li>').join('')+'</ul>')+
+ '<label class="home-pin-picker">'+esc(T('Pin a tool'))+'<select id="homePinTool"><option value="">'+esc(T('Choose a calculator'))+'</option>'+STATIC_TOOL_INDEX.filter((x,i,all)=>!isFavorite(x.title)&&all.findIndex(y=>y.title===x.title)===i).map(x=>'<option value="'+esc(toolSlug(x.title))+'">'+esc(T(x.title))+'</option>').join('')+'</select></label><button type="button" class="btn mini" data-home-action="pin-selected">'+esc(T('Pin selected tool'))+'</button></div>'+
+ '<div><h3>'+esc(T('Recently used'))+'</h3>'+(recent.length?'<ul class="home-shortcut-list">'+recent.map(x=>'<li>'+link(x)+control(isFavorite(x.title)?'unpin':'pin',isFavorite(x.title)?'Unpin':'Pin',x.title)+'</li>').join('')+'</ul>':'<p class="helper">'+esc(T('Tools you calculate with will appear here.'))+'</p>')+'</div></div>';
+}
+function homeShortcutAction(button){
+ const action=button.dataset.homeAction,T=mainTranslate;let title=button.dataset.title||'',focusAction=action;
+ if(action==='hide'||action==='show'){store.set(HOME_LAYOUT_KEY,{...(store.get(HOME_LAYOUT_KEY,{})||{}),hidden:action==='hide'});renderHomeShortcuts();$('#homeShortcutsContent [data-home-action="'+(action==='hide'?'show':'hide')+'"]').focus();return}
+ if(action==='pin-selected'){const tool=toolBySlug($('#homePinTool').value);if(!tool){$('#homePinTool').focus();return}title=tool.title;focusAction='unpin'}
+ let f=favorites(),i=f.findIndex(x=>x.title===title);
+ if(action==='pin'||action==='pin-selected'){const tool=STATIC_TOOL_INDEX.find(x=>x.title===title)||recentTools().find(x=>x.title===title);if(i<0&&tool)f.push({title:tool.title,page:tool.page});focusAction='unpin'}
+ else if(action==='unpin'){if(i>=0)f.splice(i,1);focusAction='pin-selected'}
+ else if(action==='up'||action==='down'){const j=i+(action==='up'?-1:1);if(i<0||j<0||j>=f.length)return;[f[i],f[j]]=[f[j],f[i]];if(j===0&&action==='up')focusAction='down';if(j===f.length-1&&action==='down')focusAction='up'}
+ store.set(K.favorites,f);syncFavoriteButtons();renderFavoriteHome();renderHomeShortcuts();
+ const focus=$$('#homeShortcutsContent [data-home-action]').find(n=>n.dataset.homeAction===focusAction&&(!n.dataset.title||n.dataset.title===title));(focus||$('#homePinTool'))?.focus();
+ $('#homeShortcutsStatus').textContent=T('Shortcuts updated.');
+}
+window.addEventListener('mt-locale-change',()=>{syncFavoriteButtons();renderHomeShortcuts()});
+window.addEventListener('mt-profile-saved',renderHomeShortcuts);
+window.addEventListener('storage',e=>{if([K.favorites,K.recent,K.profile,HOME_LAYOUT_KEY].includes(e.key)){renderHomeShortcuts();renderFavoriteHome();renderRecentHome();renderContinueHome()}});
+
 function bindGlobal(){
  document.addEventListener('click',e=>{
+ const homeAction=e.target.closest('[data-home-action]');if(homeAction){homeShortcutAction(homeAction);return}
  const copy=e.target.closest('.copy-result');if(copy){copyResult(copy);return}
  const share=e.target.closest('.share-result');if(share){shareResult(share);return}
  const hc=e.target.closest('[data-history-copy]');if(hc){copyHistoryIndex(+hc.dataset.historyCopy);return}const hj=e.target.closest('[data-history-json],[data-history-csv]');if(hj){exportHistoryWork(+(hj.dataset.historyJson??hj.dataset.historyCsv),hj.hasAttribute('data-history-csv'));return}
  const calc=e.target.closest('.calc-action');if(calc){const c=calc.closest('.tool-card');setTimeout(()=>recordToolUse(c),0)}
  const fav=e.target.closest('.fav-toggle');
  if(fav){e.preventDefault();e.stopPropagation();const pg=fav.closest('.page')?.id||'home';toggleFavorite(fav.dataset.favTitle,pg);return}
+ const ref=e.target.closest('[data-search-reference]');if(ref){openSearchHit({reference:ref.dataset.searchReference,page:ref.dataset.go,tool:ref.dataset.toolTarget});return}
  const link=e.target.closest('[data-search-href]');if(link){location.href=link.dataset.searchHref;return}const g=e.target.closest('[data-go]');if(g){openTool(g.dataset.go,g.dataset.toolTarget||'');return}
  const n=e.target.closest('.nav-btn[data-page]');if(n)page(n.dataset.page)
 });
@@ -589,7 +898,7 @@ function bindGlobal(){
  $('#mobileMenu').onclick=()=>{const sb=$('#sidebar'),open=sb.classList.toggle('open');$('#mobileMenu').setAttribute('aria-expanded',String(open))};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const sb=$('#sidebar');if(sb.classList.contains('open')){sb.classList.remove('open');$('#mobileMenu').setAttribute('aria-expanded','false');$('#mobileMenu').focus()}}});
  $('#themeToggle').onclick=()=>setTheme(state.theme==='bridge'?'dark':'bridge');
- $('#globalSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase(),box=$('#searchResults');if(!q){box.hidden=true;return}const hits=toolSearchIndex().filter(x=>searchMatch(x,q)).sort((a,b)=>toolSearchScore(b,q)-toolSearchScore(a,q)).slice(0,12);box.innerHTML=hits.map(x=>`<button ${searchTarget(x)}><span>${x.icon}</span><span><b>${esc(x.title)}</b><small>${esc(pageLabel(x.page))}</small></span></button>`).join('')||'<button>No matching tool</button>';box.hidden=false});
+ bindDiscoverySearch($('#globalSearch'),$('#searchResults'));
  document.addEventListener('click',e=>{if(!e.target.closest('.searchbox'))$('#searchResults').hidden=true});
  document.addEventListener('input',e=>{if(e.target.matches('input[type="number"],input[data-mt-numeric]'))sanityCheckInput(e.target)});
  window.addEventListener('online',()=>{updateConnectivity();checkApi()});window.addEventListener('offline',updateConnectivity);
@@ -686,6 +995,22 @@ function renderHome(){
      <a class="home-reference-card" href="glossary.html"><span class="home-reference-icon" aria-hidden="true">Aa</span><span><b>Maritime glossary</b><small>Over 4000 terms and abbreviations explained – from BOP to XTE</small></span><strong aria-hidden="true">→</strong></a>
      <a class="home-reference-card" href="regulatory.html"><span class="home-reference-icon" aria-hidden="true">◎</span><span><b>Regulations & ECA</b><small>Check a route against emission control areas, sulphur and NOx rules</small></span><strong aria-hidden="true">→</strong></a>
      <a class="home-reference-card" href="students/"><span class="home-reference-icon" aria-hidden="true">🎓</span><span><b>Education</b><small>Formulas, interactive models and ready-made lessons</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=safety"><span class="home-reference-icon" aria-hidden="true">◇</span><span><b>Safety learning</b><small>Enclosed spaces and a private reflection before watch. Free for everyone.</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=challenges"><span class="home-reference-icon" aria-hidden="true">⚓</span><span><b>Challenges</b><small>Maritime training, one short game at a time.</small><small class="mt-early-badge">Early access</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=ships"><span class="home-reference-icon" aria-hidden="true">⚓</span><span><b>Ship library (early access)</b><small>Saved ships and PDF vessel reports</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=formulas"><span class="home-reference-icon" aria-hidden="true">∑</span><span><b>Formula sheets</b><small>Choose and print formulas from Marine Tools calculators.</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=exam"><span class="home-reference-icon" aria-hidden="true">✎</span><span><b>Exam training</b><small>Timed practice exams from the practice bank</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=scenarios"><span class="home-reference-icon" aria-hidden="true">⇄</span><span><b>Voyage scenarios</b><small>Compare speeds and legs side by side</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=tanks"><span class="home-reference-icon" aria-hidden="true">◧</span><span><b>Tank and loading sandbox</b><small>Plan tank contents and transfers</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=performance"><span class="home-reference-icon" aria-hidden="true">⌁</span><span><b>Engineering Performance Lab</b><small>Log engine readings and explore SFOC trends</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=faults"><span class="home-reference-icon" aria-hidden="true">ϟ</span><span><b>Electrical troubleshooting trainer</b><small>Practise safe fault-finding on shipboard circuits</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=systems"><span class="home-reference-icon" aria-hidden="true">⇢</span><span><b>System Explorer</b><small>Explore ship engine-room systems and follow the flow</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=stability"><span class="home-reference-icon" aria-hidden="true">⚖</span><span><b>Stability Lab</b><small>GZ curve, weight shifts and free surface, step by step</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=workbench"><span class="home-reference-icon" aria-hidden="true">∑</span><span><b>Formula Workbench</b><small>Pick what to solve for and follow the units step by step</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=switchboard"><span class="home-reference-icon" aria-hidden="true">ϟ</span><span><b>Switchboard Trainer</b><small>Single-line diagram, synchronising, blackout recovery and shore power</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=notebook"><span class="home-reference-icon" aria-hidden="true">✎</span><span><b>Study Notebook</b><small>Your own notes linked to tools, calculations and formulas</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=decisions"><span class="home-reference-icon" aria-hidden="true">↪</span><span><b>Decision Trainer</b><small>What do you do now? Branching cases for engine room, electrical and bridge</small></span><strong aria-hidden="true">→</strong></a>
+     <a class="home-reference-card" href="?page=sketch"><span class="home-reference-icon" aria-hidden="true">✎</span><span><b>Sketch Workshop</b><small>Draw simple system sketches with marine symbols and export them</small></span><strong aria-hidden="true">→</strong></a>
    </div>
  </section>
 
@@ -740,21 +1065,17 @@ function renderHome(){
  const homeCustom=$('.home-custom-link a');if(homeCustom)homeCustom.href=CUSTOM_TOOL_URL;
 
  const homeSearch=$('#homeToolSearch'),results=$('#homeToolResults');
- const showHomeSearch=()=>{const q=homeSearch.value.trim().toLowerCase();if(!q){results.hidden=true;results.innerHTML='';return []}const hits=toolSearchIndex().filter(x=>searchMatch(x,q)).sort((a,b)=>toolSearchScore(b,q)-toolSearchScore(a,q)).slice(0,10);results.innerHTML=(hits.length?hits.map(x=>`<button type="button" ${searchTarget(x)}><span>${x.icon}</span><span class="home-search-copy"><b>${esc(x.title)}</b><small>${esc(pageLabel(x.page))}${TOOL_META[x.title]?.how?` · ${esc(TOOL_META[x.title].how)}`:''}</small></span><strong>→</strong></button>`).join(''):'<div class="home-search-empty">No matching tool found.</div>')+homeGlossaryRow(homeSearch.value.trim());results.hidden=false;return hits};
- homeSearch.addEventListener('input',showHomeSearch);
- const openGlossary=()=>{location.href=homeGlossaryHref(homeSearch.value.trim())};
- homeSearch.addEventListener('keydown',e=>{if(e.key==='Enter'){const hits=showHomeSearch();if(hits[0])openSearchHit(hits[0]);else if(homeSearch.value.trim())openGlossary()}});
- $('#homeSearchGo').onclick=()=>{const hits=showHomeSearch();if(hits[0])openSearchHit(hits[0]);else if(homeSearch.value.trim())openGlossary();else homeSearch.focus()};
+ const homeDiscovery=bindDiscoverySearch(homeSearch,results);
+ $('#homeSearchGo').onclick=()=>homeDiscovery.open();
  $('#homeBrowse').onclick=()=>$('#homePrimaryTools').scrollIntoView({behavior:'smooth',block:'start'});
  $('#clearHistoryHome').onclick=clearHistory;
  document.addEventListener('click',e=>{if(!e.target.closest('.home-tool-search')&&results)results.hidden=true});
  updateHome();renderFavoriteHome();renderRecentHome();renderHistoryHome();
 }
-function updateHome(){renderFavoriteHome();renderRecentHome();renderHistoryHome();renderContinueHome()}
+function updateHome(){renderHomeShortcuts();renderFavoriteHome();renderRecentHome();renderHistoryHome();renderContinueHome()}
 /* Home: example links (?tool=…&example=1 only fills the guide-video values), a glossary row in search, and a "continue" strip of recent tools (local only). */
 const HOME_EXAMPLES=['Fuel ROB & endurance','Compass / gyro correction','Generator load margin','Three-phase power','Beaufort converter','Speed · distance · time'];
 function homeGlossaryHref(q){return 'glossary.html'+(q?'?q='+encodeURIComponent(q.slice(0,60)):'')}
-function homeGlossaryRow(q){return q?`<a class="home-search-glossary" href="${esc(homeGlossaryHref(q))}"><span aria-hidden="true">Aa</span><span class="home-search-copy"><b>Search the maritime glossary</b><small data-no-translate>“${esc(q.slice(0,60))}”</small></span><strong aria-hidden="true">→</strong></a>`:''}
 function renderContinueHome(){const box=$('#homeContinue'),list=$('#homeContinueList');if(!box||!list)return;const r=recentTools().slice(0,4);box.hidden=!r.length;list.innerHTML=r.map(x=>`<button type="button" class="home-continue-item" data-go="${x.page}" data-tool-target="${esc(x.title)}"><span aria-hidden="true">↻</span>${esc(x.title)}</button>`).join('')}
 function cat(icon,title,desc,p,cls){return `<button class="category-card ${cls}" data-go="${p}"><span class="ico">${icon}</span><h3>${title}</h3><p>${desc}</p><b>→</b></button>`}
 function srow(label,value,cls=''){return `<div class="status-row ${cls}"><i></i><span>${label}</span><span class="value">${value}</span></div>`}
@@ -1021,12 +1342,12 @@ function findWeatherWindow(){const rows=$$('.weather-row',$('#windowRows')).map(
 
 
 function calcWaveEncounter(){
- const course=rad(inputNumber($('#weCourse'))),speed=inputNumber($('#weSpeed'))*0.514444,from=inputNumber($('#weFrom')),period=inputNumber($('#wePeriod'));
+ const course=rad(inputNumber($('#weCourse'))),speed=inputNumber($('#weSpeed'))*(1852/3600),from=inputNumber($('#weFrom')),period=inputNumber($('#wePeriod'));
  if(!(period>0&&speed>=0))return setInvalidRes('resEncounter','Check period and speed.','','caution');
  const g=9.80665,w=2*Math.PI/period,k=w*w/g,waveTo=rad((from+180)%360),rel=course-waveTo;
- const we=w-k*speed*Math.cos(rel),te=2*Math.PI/Math.max(.00001,Math.abs(we));if(!finiteResults(w,k,we,te,deg(course),deg(rel),speed/0.514444))return setInvalidRes('resEncounter','Result exceeds the numeric range.','','caution');
+ const we=w-k*speed*Math.cos(rel),te=2*Math.PI/Math.max(.00001,Math.abs(we));if(!finiteResults(w,k,we,te,deg(course),deg(rel),speed/(1852/3600)))return setInvalidRes('resEncounter','Result exceeds the numeric range.','','caution');
  const note=Math.abs(we)<0.08?'Encounter frequency is close to zero; small input changes can cause a very large period.':'Deep-water regular-wave estimate.';
- setRes('resEncounter',mainText`${mainNumber(te,2)} s encounter period`,note,Math.abs(we)<0.08?'caution':'');setWork('resEncounter','wave-encounter',{inputs:{course:[deg(course),'°T'],speed:[speed/0.514444,'kn'],waveFrom:[from,'°T'],wavePeriod:[period,'s']},outputs:{encounterPeriod:[te,'s']},steps:[{label:'Wave frequency',expr:mainText`2π / ${mainNumber(period,2)}`,value:w,unit:'rad/s',digits:4},{label:'Wave number (deep water)',expr:mainText`${mainNumber(w,4)}² / 9.80665`,value:k,unit:'rad/m',digits:5},{label:'Encounter frequency',expr:mainText`${mainNumber(w,4)} − ${mainNumber(k,5)} × ${mainNumber(speed,3)} × cos(${mainNumber(deg(rel),0)}°)`,value:we,unit:'rad/s',digits:4},{label:'Encounter period',expr:mainText`2π / max(0.00001, |${mainNumber(we,4)}|)`,value:te,unit:'s',digits:2}],validity:['Deep-water regular waves (ω² = g·k); shallow water and irregular seas are not modelled.','Wave direction is the direction the waves come from.','Near-zero encounter frequency gives very large and sensitive periods.']});
+ setRes('resEncounter',mainText`${mainNumber(te,2)} s encounter period`,note,Math.abs(we)<0.08?'caution':'');setWork('resEncounter','wave-encounter',{inputs:{course:[deg(course),'°T'],speed:[speed/(1852/3600),'kn'],waveFrom:[from,'°T'],wavePeriod:[period,'s']},outputs:{encounterPeriod:[te,'s']},steps:[{label:'Wave frequency',expr:mainText`2π / ${mainNumber(period,2)}`,value:w,unit:'rad/s',digits:4},{label:'Wave number (deep water)',expr:mainText`${mainNumber(w,4)}² / 9.80665`,value:k,unit:'rad/m',digits:5},{label:'Encounter frequency',expr:mainText`${mainNumber(w,4)} − ${mainNumber(k,5)} × ${mainNumber(speed,3)} × cos(${mainNumber(deg(rel),0)}°)`,value:we,unit:'rad/s',digits:4},{label:'Encounter period',expr:mainText`2π / max(0.00001, |${mainNumber(we,4)}|)`,value:te,unit:'s',digits:2}],validity:['Deep-water regular waves (ω² = g·k); shallow water and irregular seas are not modelled.','Wave direction is the direction the waves come from.','Near-zero encounter frequency gives very large and sensitive periods.']});
 }
 
 
@@ -1353,7 +1674,7 @@ function bindEngineering(){
  $('#calcAirReceiver').onclick=()=>{const vol=inputNumber('#airRecVol'),p1=inputNumber('#airRecP1'),p2=inputNumber('#airRecP2'),fad=inputNumber('#airRecFad'),atm=inputNumber('#airRecAtm');if(![vol,p1,p2,fad,atm].every(Number.isFinite)||vol<=0||p1<0||p2<=p1||fad<=0||atm<=0)return setInvalidRes('resAirReceiver','Check volume, pressures and delivery.','Volume, free air delivery and atmospheric pressure above 0; final pressure above start pressure; start pressure 0 or more.','caution');const freeAir=vol*(p2-p1)/atm,hours=freeAir/fad,minutes=hours*60;if(!finiteResults(freeAir,hours,minutes))return setInvalidRes('resAirReceiver','Result exceeds the numeric range.','','caution');setRes('resAirReceiver',mainText`${mainNumber(minutes,1)} min to fill`,mainText`Free air needed ${mainNumber(freeAir,1)} m³ at ${mainNumber(fad,0)} m³/h. Isothermal estimate: falling delivery, cooling and leakage change the real time.`,'ok');setWork('resAirReceiver','air-receiver-fill',{inputs:{receiverVolume:[vol,'m³'],startPressureGauge:[p1,'bar(g)'],finalPressureGauge:[p2,'bar(g)'],freeAirDelivery:[fad,'m³/h'],atmosphericPressure:[atm,'bar(a)']},outputs:{freeAirNeeded:[freeAir,'m³'],fillingTime:[minutes,'min']},steps:[{label:'Free air needed',expr:mainText`${mainNumber(vol,2)} × (${mainNumber(p2,2)} − ${mainNumber(p1,2)}) / ${mainNumber(atm,3)}`,value:freeAir,unit:'m³',digits:2},{label:'Filling time',expr:mainText`${mainNumber(freeAir,2)} / ${mainNumber(fad,1)} × 60`,value:minutes,unit:'min',digits:1}],validity:['Isothermal ideal gas: free air = V × (p2 − p1) / p atm. A gauge-pressure difference equals the absolute-pressure difference.','FAD is the compressor free air delivery at intake conditions (ISO 1217). Delivery falls as receiver pressure rises.','Air is heated by compression: if filling stops at the target pressure while hot, the pressure falls as it cools to the isothermal value. Leakage also changes the time.','Check the engine maker\'s and class requirements for starting-air capacity (for example the number of consecutive starts).']})};
 
 
- $('#calcGenMargin').onclick=()=>{const c=inputNumber($('#genCap')),l=inputNumber($('#genLoad'));if(!(c>0&&l>=0))return setInvalidRes('resGenMargin','Check capacity and load.','','caution');const p=l/c*100,m=c-l;if(!finiteResults(p,m))return setInvalidRes('resGenMargin','Result exceeds the numeric range.','','caution');setRes('resGenMargin',mainText`${mainNumber(p,1)}% load · ${mainNumber(m,0)} kW margin`,p>95?'Very little remaining margin.':p<30?'Low loading — check engine-specific operating guidance.':'Present online capacity and load shown above.',p>95?'alert':p<30?'caution':'ok');setWork('resGenMargin','generator-load-margin',{inputs:{onlineCapacity:[c,'kW'],currentLoad:[l,'kW']},outputs:{loadPercentage:[p,'%'],remainingCapacity:[m,'kW']},steps:[{label:'Load percentage',expr:mainText`${mainNumber(l,3)} / ${mainNumber(c,3)} × 100`,value:p,unit:'%',digits:3},{label:'Remaining online capacity',expr:mainText`${mainNumber(c,3)} − ${mainNumber(l,3)}`,value:m,unit:'kW',digits:3}],validity:["Uses total online active-power capacity and current active load; a negative margin means the entered load exceeds capacity.","Load sharing, standby reserve, transient response and reactive-power limits are not assessed. The 30% and 95% display prompts are not equipment acceptance limits."]})};
+ $('#calcGenMargin').onclick=()=>{const c=inputNumber($('#genCap')),l=inputNumber($('#genLoad'));if(!(c>0&&l>=0))return setInvalidRes('resGenMargin','Check capacity and load.','','caution');let p,m;try{({loadPercent:p,margin:m}=generatorLoadMargin(c,l))}catch(error){return setInvalidRes('resGenMargin',error.message,'','caution')}if(!finiteResults(p,m))return setInvalidRes('resGenMargin','Result exceeds the numeric range.','','caution');setRes('resGenMargin',mainText`${mainNumber(p,1)}% load · ${mainNumber(m,0)} kW margin`,p>95?'Very little remaining margin.':p<30?'Low loading — check engine-specific operating guidance.':'Present online capacity and load shown above.',p>95?'alert':p<30?'caution':'ok');setWork('resGenMargin','generator-load-margin',{inputs:{onlineCapacity:[c,'kW'],currentLoad:[l,'kW']},outputs:{loadPercentage:[p,'%'],remainingCapacity:[m,'kW']},steps:[{label:'Load percentage',expr:mainText`${mainNumber(l,3)} / ${mainNumber(c,3)} × 100`,value:p,unit:'%',digits:3},{label:'Remaining online capacity',expr:mainText`${mainNumber(c,3)} − ${mainNumber(l,3)}`,value:m,unit:'kW',digits:3}],validity:["Uses total online active-power capacity and current active load; a negative margin means the entered load exceeds capacity.","Load sharing, standby reserve, transient response and reactive-power limits are not assessed. The 30% and 95% display prompts are not equipment acceptance limits."]})};
 
  $('#calcChemDose').onclick=()=>{const vol=inputNumber('#chemVol'),rate=inputNumber('#chemRate'),unit=$('#chemUnit').value;if(!(vol>=0&&rate>=0))return setInvalidRes('resChemDose','Enter a valid system volume and manufacturer dose rate.','','caution');let liters=0,detail='';if(unit==='mlm3'){liters=vol*rate/1000;detail=mainText`${mainNumber(rate,3)} mL/m³`}else if(unit==='lm3'){liters=vol*rate;detail=mainText`${mainNumber(rate,3)} L/m³`}else if(unit==='l100m3'){liters=vol*rate/100;detail=mainText`${mainNumber(rate,3)} L/100 m³`}else{liters=vol*1000*rate/100;detail=mainText`${mainNumber(rate,4)}% v/v`}if(!finiteResults(liters,liters*1000))return setInvalidRes('resChemDose','Result exceeds the numeric range.','','caution');setRes('resChemDose',liters<1?mainText`${mainNumber(liters*1000,1)} mL required`:mainText`${mainNumber(liters,3)} L required`,mainText`${mainNumber(vol,2)} m³ system at entered rate ${detail}. Verify against the product data sheet and vessel procedure.`);setWork('resChemDose','chemical-dosing',{inputs:{systemVolume:[vol,'m³'],doseRate:[rate,unit==='mlm3'?'mL/m³':unit==='lm3'?'L/m³':unit==='l100m3'?'L/100 m³':'% v/v']},outputs:{productLitres:[liters,'L'],productMillilitres:[liters*1000,'mL']},steps:[{label:'Required product volume',expr:unit==='mlm3'?mainText`${mainNumber(vol,3)} × ${mainNumber(rate,6)} / 1000`:unit==='lm3'?mainText`${mainNumber(vol,3)} × ${mainNumber(rate,6)}`:unit==='l100m3'?mainText`${mainNumber(vol,3)} × ${mainNumber(rate,6)} / 100`:mainText`${mainNumber(vol,3)} × 1000 × ${mainNumber(rate,6)} / 100`,value:liters,unit:'L',digits:6},{label:'Product volume in millilitres',expr:mainText`${mainNumber(liters,6)} × 1000`,value:liters*1000,unit:'mL',digits:3}],validity:["Uses only the entered manufacturer dose rate; no chemical dose or product suitability is recommended.","Percent v/v is applied to the entered system volume, without adjusting for added product volume. Active-ingredient concentration and mixing effects are not modelled."]})};
 
@@ -1423,7 +1744,7 @@ function bindElectrical(){
  const applyElView=()=>{const v=$('#elView').value;$$('#electrical .tool-card[data-tool-group]').forEach(c=>c.hidden=v!=='all'&&c.dataset.toolGroup!==v)};
  $('#elView').onchange=applyElView;applyElView();
 
- $('#calc3p').onclick=()=>{const v=inputNumber('#elV'),a=inputNumber('#elA'),pf=inputNumber('#elPf');if(![v,a,pf].every(Number.isFinite)||!(v>0&&a>=0&&pf>0&&pf<=1))return setInvalidRes('res3p','Check voltage, current and power factor.','','caution');const kva=Math.sqrt(3)*v*a/1000,kw=kva*pf;if(![kva,kw].every(Number.isFinite))return setInvalidRes('res3p','Power calculation exceeds the numeric range.','','caution');setRes('res3p',mainText`${mainNumber(kw,1)} kW · ${mainNumber(kva,1)} kVA`,mainText`Electrical input power at power factor ${mainNumber(pf,2)}.`);setWork('res3p','three-phase-power',{inputs:{lineVoltage:[v,'V'],lineCurrent:[a,'A'],powerFactor:[pf,'']},outputs:{apparentPower:[kva,'kVA'],activePower:[kw,'kW']},steps:[{label:'Apparent power',expr:mainText`√3 × ${mainNumber(v,3)} × ${mainNumber(a,3)} / 1000`,value:kva,unit:'kVA',digits:3},{label:'Active power',expr:mainText`${mainNumber(kva,6)} × ${mainNumber(pf,6)}`,value:kw,unit:'kW',digits:3}],validity:["Assumes a balanced sinusoidal three-phase load, RMS line-to-line voltage and RMS line current.","Uses the entered power factor; unbalanced loads and waveform distortion require a separate assessment."]})};
+ $('#calc3p').onclick=()=>{const v=inputNumber('#elV'),a=inputNumber('#elA'),pf=inputNumber('#elPf');if(![v,a,pf].every(Number.isFinite)||!(v>0&&a>=0&&pf>0&&pf<=1))return setInvalidRes('res3p','Check voltage, current and power factor.','','caution');let kva,kw;try{({kva,kw}=threePhasePower(v,a,pf))}catch(error){return setInvalidRes('res3p',error.message,'','caution')}if(![kva,kw].every(Number.isFinite))return setInvalidRes('res3p','Power calculation exceeds the numeric range.','','caution');setRes('res3p',mainText`${mainNumber(kw,1)} kW · ${mainNumber(kva,1)} kVA`,mainText`Electrical input power at power factor ${mainNumber(pf,2)}.`);setWork('res3p','three-phase-power',{inputs:{lineVoltage:[v,'V'],lineCurrent:[a,'A'],powerFactor:[pf,'']},outputs:{apparentPower:[kva,'kVA'],activePower:[kw,'kW']},steps:[{label:'Apparent power',expr:mainText`√3 × ${mainNumber(v,3)} × ${mainNumber(a,3)} / 1000`,value:kva,unit:'kVA',digits:3},{label:'Active power',expr:mainText`${mainNumber(kva,6)} × ${mainNumber(pf,6)}`,value:kw,unit:'kW',digits:3}],validity:["Assumes a balanced sinusoidal three-phase load, RMS line-to-line voltage and RMS line current.","Uses the entered power factor; unbalanced loads and waveform distortion require a separate assessment."]})};
  $('#calcVD').onclick=()=>{const a=inputNumber('#vdA'),l=inputNumber('#vdL'),r=inputNumber('#vdR'),v=inputNumber('#vdV');if(!(a>=0&&l>=0&&r>=0&&v>0))return setInvalidRes('resVD','Check current, length, resistance and system voltage.','System voltage must be above 0 V.','caution');const drop=Math.sqrt(3)*a*r*(l/1000),pct=drop/v*100;if(!finiteResults(drop,pct,l/1000))return setInvalidRes('resVD','Result exceeds the numeric range.','','caution');setRes('resVD',mainText`${mainNumber(drop,2)} V · ${mainNumber(pct,2)}%`,mainText`Simplified resistive 3-phase estimate; reactance, temperature and installation method are not included.`,pct>5?'caution':'ok');setWork('resVD','voltage-drop',{inputs:{current:[a,'A'],oneWayLength:[l,'m'],conductorResistance:[r,'Ω/km'],systemVoltage:[v,'V']},outputs:{voltageDrop:[drop,'V'],voltageDropPercent:[pct,'%']},steps:[{label:'One-way length in kilometres',expr:mainText`${mainNumber(l,3)} / 1000`,value:l/1000,unit:'km',digits:6},{label:'Voltage drop',expr:mainText`√3 × ${mainNumber(a,3)} × ${mainNumber(r,6)} × ${mainNumber(l/1000,6)}`,value:drop,unit:'V',digits:3},{label:'Voltage drop percentage',expr:mainText`${mainNumber(drop,6)} / ${mainNumber(v,3)} × 100`,value:pct,unit:'%',digits:3}],validity:['Assumes a balanced three-phase load with unity power factor and resistive voltage drop only.','Uses one-way conductor length and the entered conductor resistance per kilometre.','Simplified resistive 3-phase estimate; reactance, temperature and installation method are not included.','The 5% caution threshold is a display aid, not an installation acceptance limit.']})};
  $('#calcBat').onclick=()=>{const k=inputNumber($('#batKwh')),s=inputNumber($('#batSoc')),m=inputNumber($('#batMin')),l=inputNumber($('#batLoad')),ePct=inputNumber($('#batEff'));if(!(k>0&&s>=0&&s<=100&&m>=0&&m<=100&&s>=m&&l>0&&ePct>0&&ePct<=100))return setInvalidRes('resBat','Check battery, SOC, load and efficiency.','Load must be above 0 kW, SOC must be 0–100%, and current SOC cannot be below minimum SOC.','caution');const e=ePct/100,usable=k*(s-m)/100*e,h=usable/l;if(!finiteResults(usable,h,h*60))return setInvalidRes('resBat','Result exceeds the numeric range.','','caution');setRes('resBat',mainText`${mainNumber(usable,1)} kWh usable · ${formatHours(h)}`,mainText`From ${s}% to ${m}% SOC at constant ${l} kW load.`);setWork('resBat','battery-runtime',{inputs:{nominalEnergy:[k,'kWh'],currentSOC:[s,'%'],minimumSOC:[m,'%'],load:[l,'kW'],usableEfficiency:[ePct,'%']},outputs:{socWindow:[s-m,'%'],usableEnergy:[usable,'kWh'],runtime:[h,'h']},steps:[{label:'SOC window',expr:mainText`${mainNumber(s,3)} − ${mainNumber(m,3)}`,value:s-m,unit:'%',digits:3},{label:'Usable energy',expr:mainText`${mainNumber(k,3)} × (${mainNumber(s,3)} − ${mainNumber(m,3)}) / 100 × (${mainNumber(ePct,3)} / 100)`,value:usable,unit:'kWh',digits:3},{label:'Runtime',expr:mainText`${mainNumber(usable,3)} / ${mainNumber(l,3)}`,value:h,unit:'h',digits:3}],validity:['Assumes constant load and usable efficiency over the entered SOC range.','Battery ageing, temperature, discharge-rate limits and battery-management cutoffs are not modelled.']})};
  $('#calcMotor').onclick=()=>{const p=inputNumber('#motKw'),v=inputNumber('#motV'),pf=inputNumber('#motPf'),eff=inputNumber('#motEff')/100;if(!(p>=0&&v>0&&pf>0&&pf<=1&&eff>0&&eff<=1))return setInvalidRes('resMotor','Check voltage, power factor and efficiency.','','caution');const a=p*1000/(Math.sqrt(3)*v*pf*eff);if(!finiteResults(a,p/eff))return setInvalidRes('resMotor','Result exceeds the numeric range.','','caution');setRes('resMotor',mainText`${mainNumber(a,1)} A estimated running current`,mainText`For ${mainNumber(p,1)} kW motor output at PF ${mainNumber(pf,2)} and ${mainNumber(eff*100,0)}% efficiency.`);setWork('resMotor','motor-current',{inputs:{outputPower:[p,'kW'],lineVoltage:[v,'V'],powerFactor:[pf,''],efficiency:[eff*100,'%']},outputs:{electricalInputPower:[p/eff,'kW'],runningCurrent:[a,'A']},steps:[{label:'Estimated electrical input power',expr:mainText`${mainNumber(p,3)} / ${mainNumber(eff,6)}`,value:p/eff,unit:'kW',digits:3},{label:'Estimated running current',expr:mainText`${mainNumber(p,3)} × 1000 / (√3 × ${mainNumber(v,3)} × ${mainNumber(pf,6)} × ${mainNumber(eff,6)})`,value:a,unit:'A',digits:3}],validity:['Assumes a balanced three-phase load, line-to-line voltage and the entered running power factor and efficiency.','Starting current, harmonics and load-dependent motor data are not modelled.']})};
@@ -1448,7 +1769,7 @@ function bindQuick(){
 }
 function beaufort(k){const rows=[[1,'Light air','1–3'],[4,'Light breeze','4–6'],[7,'Gentle breeze','7–10'],[11,'Moderate breeze','11–16'],[17,'Fresh breeze','17–21'],[22,'Strong breeze','22–27'],[28,'Near gale','28–33'],[34,'Gale','34–40'],[41,'Strong gale','41–47'],[48,'Storm','48–55'],[56,'Violent storm','56–63'],[64,'Hurricane','64+']];if(k<1)return{force:0,desc:'Calm',range:'<1'};for(let i=0;i<rows.length;i++){const next=rows[i+1]?.[0]??Infinity;if(k<next)return{force:i+1,desc:rows[i][1],range:rows[i][2]}}return{force:12,desc:'Hurricane',range:'64+'}}
 
-function renderProfile(){const p=state.profile;$('#profile').innerHTML=pageTitle('Vessel Profile','Shared vessel values are used by route, fuel and operational-envelope calculations.')+`<article class="panel"><div class="panel-body"><div class="fields three"><label>Vessel name<input id="pName" value="${esc(p.name)}"></label><label>LOA m<input id="pLoa" type="number" step=".1" value="${p.loa}"></label><label>Draft m<input id="pDraft" type="number" step=".1" value="${p.draft}"></label><label>Service speed kn<input id="pSpeed" type="number" step=".1" value="${p.serviceSpeed}"></label><label>Fuel consumption m³/day<input id="pFuel" type="number" step=".1" value="${p.fuelDay}"></label><label>Max Hs m<input id="pHs" type="number" step=".1" value="${p.maxHs}"></label><label>Max wind kn<input id="pWind" type="number" value="${p.maxWind}"></label><label>Max current kn<input id="pCur" type="number" step=".1" value="${p.maxCurrent}"></label><label>Minimum UKC m<input id="pUkc" type="number" step=".1" value="${p.minUKC}"></label><label>CPA alert NM<input id="pCpa" type="number" step=".1" value="${p.cpaAlert}"></label><label>AIS route corridor NM<input id="pCorr" type="number" step=".1" value="${p.corridor}"></label></div><div class="actions"><button class="btn primary" id="saveProfile">Save profile</button></div><p class="helper">Operational limits are user-defined planning values. Marine Tools does not determine safe limits for your vessel.</p></div></article>`;$('#saveProfile').onclick=saveProfile}
+function renderProfile(){const p=state.profile;$('#profile').innerHTML=pageTitle('Vessel Profile','Shared vessel values are used by route, fuel and operational-envelope calculations.')+`<article class="panel"><div class="panel-body"><div class="fields three"><label>Vessel name<input id="pName" value="${esc(p.name)}"></label><label>LOA m<input id="pLoa" type="number" step=".1" value="${p.loa}"></label><label>Draft m<input id="pDraft" type="number" step=".1" value="${p.draft}"></label><label>Service speed kn<input id="pSpeed" type="number" step=".1" value="${p.serviceSpeed}"></label><label>Fuel consumption m³/day<input id="pFuel" type="number" step=".1" value="${p.fuelDay}"></label><label>Max Hs m<input id="pHs" type="number" step=".1" value="${p.maxHs}"></label><label>Max wind kn<input id="pWind" type="number" value="${p.maxWind}"></label><label>Max current kn<input id="pCur" type="number" step=".1" value="${p.maxCurrent}"></label><label>Minimum UKC m<input id="pUkc" type="number" step=".1" value="${p.minUKC}"></label><label>CPA alert NM<input id="pCpa" type="number" step=".1" value="${p.cpaAlert}"></label><label>AIS route corridor NM<input id="pCorr" type="number" step=".1" value="${p.corridor}"></label></div><div class="actions"><button class="btn primary" id="saveProfile">Save profile</button></div><p class="helper">Operational limits are user-defined planning values. Marine Tools does not determine safe limits for your vessel.</p><p class="helper"><a href="?page=ships">Ship library (early access)</a></p></div></article>`;$('#saveProfile').onclick=saveProfile}
 function saveProfile(){
  const previous=state.profile;
  const field=(id,key)=>{const el=$(id);if(!el||el.value.trim()==='')return previous[key];const value=(globalThis.MT_PARSE_NUMBER||Number)(el.value);return Number.isFinite(value)?value:previous[key]};
@@ -1462,14 +1783,16 @@ function saveProfile(){
 }
 
 function localDataStats(){
- const bytes=Object.keys(localStorage).filter(k=>k.startsWith('mt.')).reduce((n,k)=>n+(localStorage.getItem(k)?.length||0),0);
+ const bytes=Object.keys(localStorage).filter(k=>k.startsWith('mt.')||(k===K.shipLibrary||k===K.presets||k===K.examHistory||k===K.voyageScenarios||k===K.tankSandbox||k===K.performanceLab||k===K.faultTrainer||k===K.systemExplorer||k===K.stabilityLab||k===K.formulaWorkbench||k===K.switchboardTrainer||k===K.studyNotebook||k===K.decisionTrainer||k===K.sketchWorkshop)).reduce((n,k)=>n+(localStorage.getItem(k)?.length||0),0);
  return{consumption:consumptionHistory().length,bunkering:bunkeringHistory().length,history:calcHistory().length,favorites:favorites().length,route:state.route.length,weather:Boolean(store.get(K.weatherCache,null)?.forecast?.length),kb:bytes/1024}
 }
 function renderSettings(){
  const s=appSettings(),st=localDataStats(),dnt=navigator.doNotTrack==='1',analyticsConsent=window.MT_USAGE?.consentStatus?.()||'unset';
  $('#settings').innerHTML=pageTitle('Settings','Local-first preferences, backup/restore and privacy controls.')+`
  <div class="grid-2">
-  <article class="panel"><div class="panel-body"><h3>Appearance</h3><label>Theme<select id="setTheme"><option value="dark">Dark maritime</option><option value="bridge">Bridge Dark</option></select></label><div class="actions"><button class="btn primary" id="saveSet">Save</button></div></div></article>
+  <article class="panel"><div class="panel-body"><h3>Appearance</h3><label>Theme<select id="setTheme"><option value="dark">Dark maritime</option><option value="bridge">Bridge Dark</option></select></label><div class="actions"><button class="btn primary" id="saveSet">Save</button></div>
+   <fieldset class="mt-supporter-themes"><legend>Supporter themes</legend><p id="supporterThemeLock"><span aria-hidden="true">🔒</span> <a href="?page=support">Supporter</a></p><label for="setSupporterTheme">Colour theme</label><select id="setSupporterTheme" aria-describedby="supporterThemeHint" disabled><option value="">Use normal theme</option>${SUPPORTER_THEMES.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join('')}</select><p class="helper" id="supporterThemeHint">Bridge Dark takes priority over colour themes.</p></fieldset>
+  </div></article>
   <article class="panel"><div class="panel-body"><h3>Usage analytics</h3><label class="toggle-row"><input id="excludeAnalytics" type="checkbox" ${localStorage.getItem('mt.analytics.exclude')==='1'?'checked':''}><span><b>Exclude this browser from analytics</b><small>Use for development and your own testing. Applies to this browser only.</small></span></label><label class="toggle-row"><input id="setAnalytics" type="checkbox" ${analyticsConsent==='granted'&&s.usageAnalytics!==false&&!dnt?'checked':''} ${dnt?'disabled':''}><span><b>Help improve Marine Tools</b><small>Optional analytics uses a random browser and visit identifier plus traffic source, referrer domain, campaign, country, device, OS, browser and platform. Calculation values, vessel profile, routes, weather positions and full referring URLs are never included.</small></span></label>${dnt?'<p class="helper">Your browser has Do Not Track enabled, so Marine Tools usage analytics stays disabled.</p>':''}<div class="actions">${button('Privacy & data','privacy','btn')}</div></div></article>
  </div>
  <article class="panel" style="margin-top:12px"><div class="panel-body">
@@ -1480,6 +1803,8 @@ function renderSettings(){
  </div></article>
  <details class="panel info-fold"><summary><span><b>Data principle</b><small>How Marine Tools handles operational data</small></span><strong>Show</strong></summary><div class="panel-body"><p class="helper">Marine Tools keeps entered operational data local where possible. Online requests send only the context needed for that request. Optional usage analytics starts only after consent. It can record page/tool identifiers, device and platform context, country, traffic source, referrer domain, campaign and random browser/visit identifiers. Browser counts estimate browsers, not people. No cross-device matching is used. Disable analytics or exclude this browser above.</p></div></details>`;
  $('#setTheme').value=state.theme;
+ applyTheme();
+ $('#setSupporterTheme').onchange=e=>{if(!window.MT_SUPPORTER?.isSupporter())return;const v=e.target.value;if(v!==''&&!SUPPORTER_THEMES.some(t=>t.id===v))return;try{store.set(SUPPORTER_THEME_KEY,v)}catch{toast('This browser could not save the theme.');return}applyTheme()};
  $('#excludeAnalytics').onchange=e=>window.MT_USAGE?.exclude(e.target.checked);
  $('#saveSet').onclick=()=>{setTheme($('#setTheme').value);const allow=$('#setAnalytics')?.checked===true;saveAppSettings({usageAnalytics:allow});window.MT_USAGE?.setConsent(allow?'granted':'denied');toast('Settings saved.')};
  if($('#setAnalytics'))$('#setAnalytics').onchange=e=>{saveAppSettings({usageAnalytics:e.target.checked});window.MT_USAGE?.setConsent(e.target.checked?'granted':'denied');if(e.target.checked){sendAnalyticsEvent('analytics_enabled',{page:'settings'});analyticsVisibleSince=performance.now()}else flushAnalyticsEngagement(true);toast(e.target.checked?'Usage analytics enabled.':'Usage analytics disabled.')};
@@ -1487,17 +1812,31 @@ function renderSettings(){
  $('#importData').onclick=()=>$('#importDataFile').click();
  $('#importDataFile').onchange=e=>{const f=e.target.files?.[0];if(f)importDataBackup(f);e.target.value=''};
  $('#clearHistorySet').onclick=()=>{clearHistory();renderSettings()};
- $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')).forEach(k=>localStorage.removeItem(k));location.reload()}}
+ $('#clearData').onclick=()=>{if(confirm('Clear all Marine Tools local data in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mt.')||k==='mt-supporter-v1'||k===SUPPORTER_THEME_KEY||[K.shipLibrary,K.presets,K.examHistory,K.voyageScenarios,K.tankSandbox,K.performanceLab,K.faultTrainer,K.systemExplorer,K.stabilityLab,K.formulaWorkbench,K.switchboardTrainer,K.studyNotebook,K.decisionTrainer,K.sketchWorkshop].includes(k)).forEach(k=>localStorage.removeItem(k));location.reload()}}
 }
 
+function studyNotebookBackup(){
+ try{return window.MT_WORKSPACE.validateStudyNotebook(store.get(K.studyNotebook,null))}catch{return null}
+}
+function decisionTrainerBackup(){
+ try{const raw=localStorage.getItem(K.decisionTrainer);return window.MT_WORKSPACE.validateDecisionTrainer(JSON.parse(raw),raw)}catch{return null}
+}
+function sketchWorkshopBackup(){
+ try{const raw=localStorage.getItem(K.sketchWorkshop);return window.MT_WORKSPACE.validateSketchWorkshop(JSON.parse(raw),raw)}catch{return null}
+}
 function exportData(){
- const data={format:'Marine Tools local backup',version:APP_VERSION,profile:state.profile,route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last']].map(([n,k])=>[n,store.get(k,null)])),exported:new Date().toISOString()};
+ const data={format:'Marine Tools local backup',version:APP_VERSION,profile:store.get(K.profile,state.profile),route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1'],['examHistory','mt-exam-history-v1'],['voyageScenarios','mt-voyage-scenarios-v1'],['tankSandbox','mt-tank-sandbox-v1'],['performanceLab','mt-performance-lab-v1'],['faultTrainer','mt-fault-trainer-v1'],['systemExplorer','mt-system-explorer-v1'],['stabilityLab','mt-stability-lab-v1'],['formulaWorkbench','mt-formula-workbench-v1'],['switchboardTrainer','mt-switchboard-trainer-v1'],['studyNotebook','mt-study-notebook-v1'],['decisionTrainer','mt-decision-trainer-v1'],['sketchWorkshop','mt-sketch-workshop-v1']].map(([n,k])=>[n,k===K.studyNotebook?studyNotebookBackup():k===K.decisionTrainer?decisionTrainerBackup():k===K.sketchWorkshop?sketchWorkshopBackup():store.get(k,null)])),exported:new Date().toISOString()};
  if(window.MT_PLATFORM){try{data.extraLocal.appToolDrafts=store.get('mt.app.tool-drafts.v1',null);data.extraLocal.educationRecords=window.MT_APP_EDUCATION_BACKUP?.exportRecords()||{};window.MT_PLATFORM.saveText('marine-tools-backup-'+localDateISO()+'.json',JSON.stringify(data,null,2),'application/json').catch(()=>{});}catch{toast('Could not prepare backup.')}return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`marine-tools-backup-${localDateISO()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Local backup downloaded.')
 }
 /* A workspace backup (schema marine-tools-backup) stores the same localStorage records as JSON strings; restore only the app's own records. */
-const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1'];
-function restoreWorkspaceBackup(data){const rows=Object.entries(data.entries).filter(([k,v])=>APP_BACKUP_KEYS.includes(k)&&typeof v==='string'&&v.length<4e6).filter(([,v])=>{try{JSON.parse(v);return true}catch{return false}});if(!rows.length)return toast('This workspace backup has no app records. Restore it in Workspace → Data & backup.');if(!confirm('Restore the app records from this workspace backup? Existing local values may be replaced. Projects and Education progress are restored in Workspace.'))return;for(const [k,v] of rows)localStorage.setItem(k,v);toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)}
+const APP_BACKUP_KEYS=['mt.profile','mt.profile.v2','mt.route','mt.history','mt.consumption','mt.bunkHistory','mt.energyLog.v1','mt.settings','mt.theme','mt.favorites','mt.recent','mt.locale.v1','mt-supporter-theme-v1','mt-ship-library-v1','mt-presets-v1','mt-exam-history-v1','mt-voyage-scenarios-v1','mt-tank-sandbox-v1','mt-performance-lab-v1','mt-fault-trainer-v1','mt-system-explorer-v1','mt-stability-lab-v1','mt-formula-workbench-v1','mt-switchboard-trainer-v1','mt-study-notebook-v1','mt-decision-trainer-v1','mt-sketch-workshop-v1','mt.voyageConsumptionCurve.v1'];
+function restoreWorkspaceBackup(data){
+ const rows=Object.entries(data.entries).filter(([key])=>APP_BACKUP_KEYS.includes(key));
+ // Check every incoming app record, including the entire library, before writing any of them.
+ for(const row of rows){const [key,raw]=row;if(typeof raw!=='string'||raw.length>(key===K.sketchWorkshop?12*1024*1024:4e6)||(key===K.switchboardTrainer&&raw.length>50000))throw Error('Invalid backup record.');const value=JSON.parse(raw);if(key===K.shipLibrary)window.MT_WORKSPACE.validateShipLibrary(value);if(key===K.presets)window.MT_WORKSPACE.validatePresets(value);if(key===K.examHistory)window.MT_WORKSPACE.validateExamHistory(value);if(key===K.voyageScenarios)window.MT_WORKSPACE.validateVoyageScenarios(value);if(key===K.tankSandbox)window.MT_WORKSPACE.validateTankSandbox(value);if(key===K.performanceLab)window.MT_WORKSPACE.validatePerformanceLab(value);if(key===K.faultTrainer)window.MT_WORKSPACE.validateFaultTrainer(value);if(key===K.systemExplorer)window.MT_WORKSPACE.validateSystemExplorer(value);if(key===K.stabilityLab)window.MT_WORKSPACE.validateStabilityLab(value);if(key===K.formulaWorkbench)window.MT_WORKSPACE.validateFormulaWorkbench(value);if(key===K.switchboardTrainer)window.MT_WORKSPACE.validateSwitchboardTrainer(value);if(key===K.studyNotebook)row[1]=JSON.stringify(window.MT_WORKSPACE.validateStudyNotebook(value));if(key===K.decisionTrainer)row[1]=JSON.stringify(window.MT_WORKSPACE.validateDecisionTrainer(value,raw));if(key===K.sketchWorkshop)row[1]=JSON.stringify(window.MT_WORKSPACE.validateSketchWorkshop(value,raw));if(key==='mt.voyageConsumptionCurve.v1')window.MT_WORKSPACE.validateConsumptionCurve(value);}
+ if(!rows.length)return toast('This workspace backup has no app records. Restore it in Workspace → Data & backup.');if(!confirm('Restore the app records from this workspace backup? Existing local values may be replaced. Projects and Education progress are restored in Workspace.'))return;for(const [k,v] of rows)localStorage.setItem(k,v);toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
+}
 async function importDataBackup(file){
  if(window.MT_PLATFORM&&file.size>8*1024*1024)return toast('Backup exceeds the 8 MB app limit.');
  try{
@@ -1507,9 +1846,24 @@ async function importDataBackup(file){
   if(data.extraLocal?.educationRecords&&!window.MT_APP_EDUCATION_BACKUP)throw Error('Education backup validation unavailable.');
   window.MT_APP_EDUCATION_BACKUP?.validate(data.extraLocal?.educationRecords);
   if(!data||typeof data!=='object'||(!data.profile&&!data.consumption&&!data.bunkering&&!data.settings))return toast('This does not look like a Marine Tools backup.');
+  if(data.extraLocal?.decisionTrainer!=null)data.extraLocal.decisionTrainer=window.MT_WORKSPACE.validateDecisionTrainer(data.extraLocal.decisionTrainer);
+  if(data.extraLocal?.sketchWorkshop!=null)data.extraLocal.sketchWorkshop=window.MT_WORKSPACE.validateSketchWorkshop(data.extraLocal.sketchWorkshop);
+  if(data.extraLocal?.studyNotebook!=null)data.extraLocal.studyNotebook=window.MT_WORKSPACE.validateStudyNotebook(data.extraLocal.studyNotebook);
+  if(data.extraLocal?.switchboardTrainer!=null)window.MT_WORKSPACE.validateSwitchboardTrainer(data.extraLocal.switchboardTrainer);
+  if(data.extraLocal?.stabilityLab!=null)window.MT_WORKSPACE.validateStabilityLab(data.extraLocal.stabilityLab);
+  if(data.extraLocal?.formulaWorkbench!=null)window.MT_WORKSPACE.validateFormulaWorkbench(data.extraLocal.formulaWorkbench);
+  if(data.extraLocal?.systemExplorer!=null)window.MT_WORKSPACE.validateSystemExplorer(data.extraLocal.systemExplorer);
+  if(data.extraLocal?.faultTrainer!=null)window.MT_WORKSPACE.validateFaultTrainer(data.extraLocal.faultTrainer);
+  if(data.extraLocal?.performanceLab!=null)window.MT_WORKSPACE.validatePerformanceLab(data.extraLocal.performanceLab);
+  if(data.extraLocal?.tankSandbox!=null)window.MT_WORKSPACE.validateTankSandbox(data.extraLocal.tankSandbox);
+  if(data.extraLocal?.examHistory!=null)window.MT_WORKSPACE.validateExamHistory(data.extraLocal.examHistory);
+  if(data.extraLocal?.voyageScenarios!=null)window.MT_WORKSPACE.validateVoyageScenarios(data.extraLocal.voyageScenarios);
+  if(data.extraLocal?.consumptionCurve!=null)window.MT_WORKSPACE.validateConsumptionCurve(data.extraLocal.consumptionCurve);
+  if(data.extraLocal?.presets!=null)window.MT_WORKSPACE.validatePresets(data.extraLocal.presets);
+  if(data.extraLocal?.shipLibrary!=null)window.MT_WORKSPACE.validateShipLibrary(data.extraLocal.shipLibrary);
   if(!confirm('Restore this Marine Tools backup? Existing local values may be replaced.'))return;
   const mapping=[[K.profile,data.profile],[K.route,data.route],[K.lastAnalysis,data.lastAnalysis],[K.settings,data.settings],[K.theme,data.theme],[K.favorites,data.favorites],[K.recent,data.recent],[K.history,data.history],[K.consumption,data.consumption],[K.bunkHistory,data.bunkering],[K.weatherCache,data.weatherCache]];
-  for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
+  for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1'],['examHistory','mt-exam-history-v1'],['voyageScenarios','mt-voyage-scenarios-v1'],['tankSandbox','mt-tank-sandbox-v1'],['performanceLab','mt-performance-lab-v1'],['faultTrainer','mt-fault-trainer-v1'],['systemExplorer','mt-system-explorer-v1'],['stabilityLab','mt-stability-lab-v1'],['formulaWorkbench','mt-formula-workbench-v1'],['switchboardTrainer','mt-switchboard-trainer-v1'],['studyNotebook','mt-study-notebook-v1'],['decisionTrainer','mt-decision-trainer-v1'],['sketchWorkshop','mt-sketch-workshop-v1']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
   if(window.MT_PLATFORM&&data.extraLocal?.appToolDrafts!=null)store.set('mt.app.tool-drafts.v1',data.extraLocal.appToolDrafts);
   if(window.MT_APP_EDUCATION_BACKUP&&data.extraLocal?.educationRecords)window.MT_APP_EDUCATION_BACKUP.restore(data.extraLocal.educationRecords);
   toast('Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
@@ -1518,13 +1872,89 @@ async function importDataBackup(file){
 
 function renderSurvey(){$('#survey').innerHTML=pageTitle('Survey','Share what would make Marine Tools more useful in everyday work at sea.')+`<article class="panel survey-card"><img src="assets/logo-144.webp" alt="Marine Tools"><h2>Help shape Marine Tools</h2><p>Marine Tools is an independent project developed and maintained by one person. The short survey asks seafarers which calculations, planning aids and technical helpers are genuinely useful. It takes about 2–3 minutes and does not require your name, employer or vessel name.</p><a class="btn primary" href="${SURVEY_URL}" target="_blank" rel="noopener">Take the survey →</a></article>`}
 function renderSuggestions(){$('#suggestions').innerHTML=pageTitle('Suggestions','Suggest a new tool, improvement or report a problem.')+`<article class="panel survey-card"><div style="font-size:54px">✧</div><h2>Suggest something</h2><p>Ideas are welcome for practical calculations, planning aids, live maritime context and quick technical utilities. Click below to open a prepared email to Marine Tools.</p><a class="btn primary" href="${SUGGEST_URL}">Email a suggestion →</a><p class="helper" style="margin-top:12px">${CONTACT_EMAIL}</p></article>`}
+function renderChallenges(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount();
+ // Fallback if the early-access script did not load (for example offline before it was cached).
+ $('#challenges').innerHTML=pageTitle('Challenges','Maritime training, one short game at a time.')+'<p class="notice">Challenges could not load. Check your connection and reload the page.</p>';
+}
+
+function renderShips(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('ships');
+ $('#ships').innerHTML=pageTitle('Ship library','Saved ships and PDF vessel reports')+'<p class="notice">Ship library could not load. Check your connection and reload the page.</p>';
+}
+
+function renderFormulas(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('formulas');
+ $('#formulas').innerHTML=pageTitle('Formula sheets','Choose and print formulas from Marine Tools calculators.')+'<p class="notice">Formula sheets could not load. Check your connection and reload the page.</p>';
+}
+
+function renderExam(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('exam');
+ $('#exam').innerHTML=pageTitle('Exam training','Timed practice exams from the practice bank')+'<p class="notice">Exam training could not load. Check your connection and reload the page.</p>';
+}
+
+function renderScenarios(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('scenarios');
+ $('#scenarios').innerHTML=pageTitle('Voyage scenarios','Compare speeds and legs side by side')+'<p class="notice">Voyage scenarios could not load. Check your connection and reload the page.</p>';
+}
+
+function renderTanks(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('tanks');
+ $('#tanks').innerHTML=pageTitle('Tank and loading sandbox','Plan tank contents and transfers')+'<p class="notice">Tank sandbox could not load. Check your connection and reload the page.</p>';
+}
+
+function renderStability(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('stability');
+ $('#stability').innerHTML=pageTitle('Stability Lab','GZ curve, weight shifts and free surface, step by step')+'<p class="notice">Stability Lab could not load. Check your connection and reload the page.</p>';
+}
+
+function renderDecisions(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('decisions');
+ $('#decisions').innerHTML=pageTitle('Decision Trainer','What do you do now? Branching cases for engine room, electrical and bridge')+'<p class="notice">Decision Trainer could not load. Check your connection and reload the page.</p>';
+}
+
+function renderSketch(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('sketch');
+ $('#sketch').innerHTML=pageTitle('Sketch Workshop','Draw simple system sketches with marine symbols and export them')+'<p class="notice">Sketch Workshop could not load. Check your connection and reload the page.</p>';
+}
+
+function renderNotebook(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('notebook');
+ $('#notebook').innerHTML=pageTitle('Study Notebook','Your own notes linked to tools, calculations and formulas')+'<p class="notice">Study Notebook could not load. Check your connection and reload the page.</p>';
+}
+
+function renderSwitchboard(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('switchboard');
+ $('#switchboard').innerHTML=pageTitle('Switchboard Trainer','Single-line diagram, synchronising, blackout recovery and shore power')+'<p class="notice">Switchboard Trainer could not load. Check your connection and reload the page.</p>';
+}
+
+function renderWorkbench(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('workbench');
+ $('#workbench').innerHTML=pageTitle('Formula Workbench','Pick what to solve for and follow the units step by step')+'<p class="notice">Formula Workbench could not load. Check your connection and reload the page.</p>';
+}
+
+function renderSystems(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('systems');
+ $('#systems').innerHTML=pageTitle('System Explorer','Explore ship engine-room systems and follow the flow')+'<p class="notice">System Explorer could not load. Check your connection and reload the page.</p>';
+}
+
+function renderFaults(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('faults');
+ $('#faults').innerHTML=pageTitle('Electrical troubleshooting trainer','Practise safe fault-finding on shipboard circuits')+'<p class="notice">Fault trainer could not load. Check your connection and reload the page.</p>';
+}
+
+function renderPerformance(){
+ if(window.MT_EARLY_ACCESS)return window.MT_EARLY_ACCESS.mount('performance');
+ $('#performance').innerHTML=pageTitle('Engineering Performance Lab','Log engine readings and explore SFOC trends')+'<p class="notice">Performance Lab could not load. Check your connection and reload the page.</p>';
+}
+
 function renderSupport(){
  $('#support').innerHTML=pageTitle('Support Marine Tools','Voluntary support for an independently developed maritime toolbox.')+`
  <article class="panel survey-card">
    <div style="font-size:54px">☕</div>
    <h2>Support continued development</h2>
    <p>Marine Tools is independently developed and maintained. If the tools are useful to you, you can support continued development and help cover hosting, services and future improvements.</p>
-   <div class="notice" style="text-align:left;max-width:720px;margin:14px auto"><b>Marine Tools remains free to use.</b> Support is voluntary and does not unlock different calculation results, priority access or safety-related functionality.</div>
+   <div class="notice" style="text-align:left;max-width:720px;margin:14px auto"><b>Marine Tools remains free to use.</b> Calculators, results and safety-related functions are never locked. Supporters get early access to new parts for 8 weeks; after that they are free for everyone.</div>
    <a class="btn primary" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer">Support Marine Tools →</a>
    <p class="helper" style="margin-top:12px">Support is handled securely through Buy Me a Coffee.</p>
  </article>`;
@@ -1624,7 +2054,7 @@ function ukcVisual(depth,draft,squat,minUkc){const top=10,bottom=128,span=Math.m
  return '<svg viewBox="0 0 170 140" width="170" height="140" aria-hidden="true" focusable="false"><rect class="v-water" x="0" y="'+top+'" width="170" height="'+(sea-top).toFixed(1)+'"/><rect class="v-seabed" x="0" y="'+sea.toFixed(1)+'" width="170" height="'+(140-sea).toFixed(1)+'"/>'+(minUkc>0?'<rect class="v-minband" x="18" y="'+minY.toFixed(1)+'" width="84" height="'+(sea-minY).toFixed(1)+'"/>':'')+'<rect class="v-hullblock" x="30" y="2" width="60" height="'+(keel-2).toFixed(1)+'"/>'+(squat>0?'<rect class="v-squat" x="30" y="'+keel.toFixed(1)+'" width="60" height="'+(sq-keel).toFixed(1)+'"/>':'')+'<line class="v-ukc '+cls+'" x1="112" x2="112" y1="'+Math.min(sq,sea).toFixed(1)+'" y2="'+Math.max(sq,sea).toFixed(1)+'"/><text class="v-big" x="166" text-anchor="end" y="'+Math.max(top+14,Math.min((Math.min(sq,sea)+Math.max(sq,sea))/2+5,sea-6)).toFixed(1)+'">'+vNum(dyn,2)+' m</text></svg>'}
 // Stale results: an input edited after a calculation marks the card stale until the next result. Calculators that
 // recalculate on input publish a new result in the same task, so they never stay stale. Also marks invalid fields.
-const resultSeq=new WeakMap(),STALE_TEXT='Inputs changed. Calculate again to update the result.',NOT_CALC_INPUT='input[type="file"],[id$="Filter"],[id$="Notes"],.calc-work *';function cardOf(el){return el?.closest?.('.tool-card')}
+const resultSeq=new WeakMap(),STALE_TEXT='Inputs changed. Calculate again to update the result.',NOT_CALC_INPUT='input[type="file"],[id$="Filter"],[id$="Notes"],.calc-work *,.mt-presets *';function cardOf(el){return el?.closest?.('.tool-card')}
 function setStale(card,stale){if(!card||card.classList.contains('calc-stale')===stale)return;card.classList.toggle('calc-stale',stale);for(const r of card.querySelectorAll('.result')){const prev=r.previousElementSibling,note=prev?.classList.contains('result-stale-note')?prev:null;if(stale&&!note){const n=document.createElement('p');n.className='result-stale-note';n.setAttribute('role','status');n.textContent=mainTranslate(STALE_TEXT);r.before(n)}else if(!stale&&note)note.remove()}for(const b of card.querySelectorAll('.calc-work-csv,.calc-work-json,.calc-work-print'))b.disabled=stale}
 function isStale(card){return !!card?.classList.contains('calc-stale')}
 function describedBy(x,id,on){const ids=new Set((x.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));on?ids.add(id):ids.delete(id);ids.size?x.setAttribute('aria-describedby',[...ids].join(' ')):x.removeAttribute('aria-describedby')}
@@ -1638,6 +2068,6 @@ document.addEventListener('input',onCardEdit,true);document.addEventListener('ch
 let printCleanup=null;function printCalculation(card){if(!card)return;printCleanup?.();const meta=document.createElement('p');meta.className='print-meta';meta.textContent=mainMessage('Marine Tools {0} · {1} · printed {2}',[APP_VERSION,card.dataset.toolTitle||'',new Date().toISOString().replace('T',' ').slice(0,16)+' UTC']);card.prepend(meta);const opened=[...card.querySelectorAll('details:not([open])')];opened.forEach(d=>d.open=true);const hidden=[];for(let n=card;n&&n!==document.body;n=n.parentElement)for(const s of n.parentElement?.children||[])if(s!==n&&!s.classList.contains('print-hidden')){s.classList.add('print-hidden');hidden.push(s)}card.classList.add('print-target');document.body.classList.add('print-one-card');const evs=['afterprint','focus','pointermove','keydown'];const done=()=>{if(printCleanup!==done)return;printCleanup=null;meta.remove();opened.forEach(d=>d.open=false);hidden.forEach(s=>s.classList.remove('print-hidden'));card.classList.remove('print-target');document.body.classList.remove('print-one-card');evs.forEach(t=>window.removeEventListener(t,later,true))};const later=e=>{if(e.type==='afterprint'||!matchMedia('print').matches)done()};printCleanup=done;window.addEventListener('afterprint',later,true);window.print();setTimeout(()=>{if(printCleanup===done)evs.slice(1).forEach(t=>window.addEventListener(t,later,true))},0)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-function init(){renderHome();renderedPages.add('home');bindGlobal();initUsageAnalytics();syncFavoriteButtons();renderFavoriteHome();renderRecentHome();renderHistoryHome();updateHome();setTimeout(()=>{if(openRequestedTool())return;const requested=requestedInitialPage();if(requested&&requested!=='home')page(requested)},0)}
+function init(){window.MT_I18N?.ready?.then(toolSearchIndex);renderHome();renderedPages.add('home');bindGlobal();initUsageAnalytics();syncFavoriteButtons();renderFavoriteHome();renderRecentHome();renderHistoryHome();updateHome();setTimeout(()=>{if(openRequestedTool())return;const requested=requestedInitialPage();if(requested&&requested!=='home')page(requested)},0)}
 document.addEventListener('DOMContentLoaded',init);
 })();

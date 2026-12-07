@@ -67,6 +67,7 @@
 .mt-release-current{padding:15px;border:1px solid #24536d;border-radius:12px;background:#092336}
 .mt-release-current-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.mt-release-current h3{margin:0;font-size:17px}.mt-release-version{border:1px solid #2a607c;border-radius:999px;padding:4px 8px;color:#75d9fb;font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace}
 .mt-release-list{margin:12px 0 0;padding-left:19px;color:#bdd0dc}.mt-release-list li{margin:6px 0}
+.mt-release-support-link{display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-height:44px;margin-top:12px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .mt-release-history{margin-top:12px;border:1px solid #1d465e;border-radius:11px;background:#081e2d;overflow:hidden}.mt-release-history summary{cursor:pointer;padding:12px 14px;font-weight:700;color:#b9cfdb;list-style:none}.mt-release-history summary::-webkit-details-marker{display:none}.mt-release-history summary:after{content:'+';float:right;color:#6ed6f8;font-size:18px}.mt-release-history[open] summary:after{content:'–'}
 .mt-release-history-inner{padding:0 14px 13px;display:grid;gap:10px}.mt-release-item{padding-top:10px;border-top:1px solid #173d52}.mt-release-item:first-child{padding-top:0;border-top:0}.mt-release-item b{display:block}.mt-release-item small{color:#7898aa}.mt-release-item ul{margin:6px 0 0;padding-left:18px;color:#99b2c0;font-size:12px}
 .mt-release-actions{display:flex;justify-content:flex-end;margin-top:14px}.mt-release-actions .btn{min-width:100px}

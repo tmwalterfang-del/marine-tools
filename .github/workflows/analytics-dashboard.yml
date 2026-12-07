@@ -11,7 +11,9 @@ on:
       - 'voyage-estimate-v861.js'
       - 'voyage-planning-draft-v1.js'
       - 'index.html'
-      - 'tests/analytics-*'      - '.github/workflows/analytics-dashboard.yml'
+      - 'tests/analytics-*'
+      - 'tests/lib/trace-on-failure-20261206.cjs'
+      - '.github/workflows/analytics-dashboard.yml'
   push:
     branches: [main]
     paths:
@@ -26,6 +28,11 @@ on:
       - 'tests/analytics-*'
       - '.github/workflows/analytics-dashboard.yml'
 
+# A newer commit on the same pull request cancels the older, now outdated run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -34,8 +41,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Install DOM test dependency
@@ -56,7 +65,7 @@ jobs:
           node tests/qa-preview-isolation-20261016.mjs
           node tests/qa-release-metadata-20261018.mjs
       - name: Share the tested deployable bundle with browser jobs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: analytics-worker-build
           path: /tmp/analytics-worker/worker-v861-app-analytics.js
@@ -71,27 +80,43 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Install browser test runner
         run: npm install --prefix /tmp/analytics-browser --no-audit --no-fund playwright@1.65.1
       - name: Install rendering engine
-        run: node /tmp/analytics-browser/node_modules/playwright/cli.js install --with-deps ${{ matrix.browser }}
-      - uses: actions/download-artifact@v4
+        run: node /tmp/analytics-browser/node_modules/playwright/cli.js install --with-deps "$BROWSER"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: analytics-worker-build
           path: /tmp/analytics-worker
       - name: Dashboard browser acceptance with synthetic SQL
         env:
           NODE_PATH: /tmp/analytics-browser/node_modules
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
+          NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
           MT_ANALYTICS_WORKER_MODULE: /tmp/analytics-worker/worker-v861-app-analytics.js
-        run: node tests/analytics-dashboard-browser-20261021.cjs ${{ matrix.browser }}
+        run: node tests/analytics-dashboard-browser-20261021.cjs "$BROWSER"
       - name: Save fixture screenshots and results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: analytics-dashboard-${{ matrix.browser }}
           path: qa-education-${{ matrix.browser }}/analytics/
+
+      - name: Save Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-traces-analytics-${{ matrix.browser }}
+          path: qa-playwright-traces/
+          retention-days: 7
+          if-no-files-found: ignore

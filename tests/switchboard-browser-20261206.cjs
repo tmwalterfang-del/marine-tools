@@ -1,0 +1,3 @@
+/* Public player contract only. Switchboard Trainer content stays private. */
+const check=require('./lib/early-part-browser-20261205.cjs');
+check(process.argv[2]||'chromium',{id:'switchboard',title:'Switchboard Trainer',nb:'Tavletrener',summary:'Single-line diagram, synchronising, blackout recovery and shore power',nbSummary:'Enlinjeskjema, synkronisering, black-out og landstrøm',nbTeaser:'Øv på tavlebetjening, steg for steg.',key:'mt-switchboard-trainer-v1',backupName:'switchboardTrainer',sample:{v:1,exercises:[{id:'parallel',completions:1,completedAt:'2026-12-06T12:34:56.789Z',steps:4}]},backlink:'?page=electrical'}).catch(e=>{console.error(e);process.exitCode=1});

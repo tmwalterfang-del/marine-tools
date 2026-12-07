@@ -1,0 +1,3 @@
+/* Public player contract only. Stability Lab content stays private. */
+const check=require('./lib/early-part-browser-20261205.cjs');
+check(process.argv[2]||'chromium',{id:'stability',title:'Stability Lab',nb:'Stabilitetslab',summary:'GZ curve, weight shifts and free surface, step by step',nbSummary:'GZ-kurve, vektflytting og fri overflate, steg for steg',nbTeaser:'Utforsk stabilitet, steg for steg.',key:'mt-stability-lab-v1',backupName:'stabilityLab',sample:{v:1,part:'stability',example:'custom',ship:{name:'Mitt skip',delta:'5000',km:'8,5',kg:'6',bm:'3'},loads:[],tanks:[],box:{breadth:'20',depth:'12',draught:'5',angle:'10'}},backlink:'?page=vessel-calcs'}).catch(e=>{console.error(e);process.exitCode=1});
