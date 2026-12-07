@@ -20,7 +20,7 @@ const release=JSON.parse(fs.readFileSync(path.join(out,'release-v860.js'),'utf8'
 assert.doesNotMatch(JSON.stringify(release.history),/supporter|early.access/i,'Release history has no supporter promotion');
 assert.ok(release.history.some(r=>r.items.some(item=>item.includes('Safety learning'))),'Free safety release note remains');
 for(const forbidden of ['worker','tests','docs','.git','node_modules','wrangler.jsonc'])assert.ok(!fs.existsSync(path.join(out,forbidden)),forbidden+' must not enter the public app');
-const info=JSON.parse(fs.readFileSync(path.join(out,'build-info.json')));assert.deepEqual(info.targets,['android','windows','pwa']);assert.equal(info.educationBundled,true);assert.equal(info.productionApiEnabled,false);assert.equal(info.analyticsEnabled,false);
+const info=JSON.parse(fs.readFileSync(path.join(out,'build-info.json')));assert.deepEqual(info.targets,['android','windows','pwa']);assert.equal(info.educationBundled,true);assert.equal(info.productionApiEnabled,false);assert.equal(info.analyticsEnabled,true);
 assert.equal(info.earlyAccessFreeContent,true);
 assert.equal(info.earlyAccessContentEndpoint,'https://api.marinetools.app/api/supporter/content/<id>?lang=en|nb');
 assert.ok(fs.existsSync(path.join(out,'students/index.html')),'Education is included locally');
@@ -29,7 +29,7 @@ assert.ok(!fs.existsSync(path.join(out,'regulatory')),'Unfinished regulatory map
 assert.ok(fs.readFileSync(path.join(out,'glossary.html'),'utf8').includes('href="glossary/regulatory.css"')&&fs.existsSync(path.join(out,'glossary','regulatory.css')),'Glossary stylesheet is bundled');
 for(const f of ['app.js','sidebar-v858.js'])assert.ok(!/["']regulatory.html/.test(fs.readFileSync(path.join(out,f),'utf8')),f+' has no relative link to the website-only regulatory page');
 assert.ok(!fs.existsSync(path.join(out,'regulatory.html')),'Unfinished regulatory entry is not included');
-const html=fs.readFileSync(path.join(out,'index.html'),'utf8');assert.match(html,/app-preview\.js/);assert.match(html,/native-platform\.js/);assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/);assert.doesNotMatch(html,/script-src 'self' 'unsafe-inline'/);assert.match(html,/connect-src 'self'/);assert.doesNotMatch(html,/<script[^>]*src=["'](?:usage-analytics|analytics-v856)/);
+const html=fs.readFileSync(path.join(out,'index.html'),'utf8');assert.match(html,/app-preview\.js/);assert.match(html,/native-platform\.js/);assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/);assert.doesNotMatch(html,/script-src 'self' 'unsafe-inline'/);assert.match(html,/connect-src 'self'/);assert.match(html,/<script[^>]*src=["']usage-analytics.js/);assert.doesNotMatch(html,/<script[^>]*src=["'](?:analytics-v856)/);
 const connect=html.match(/connect-src ([^;]+)/)[1].split(/\s+/);
 assert.deepEqual(connect.filter(s=>/^https?:/.test(s)&&s!=='http://ipc.localhost'),['https://api.marinetools.app'],'Only the free-content API origin is added to connect-src');
 assert.deepEqual(connect,["'self'",'ipc:','http://ipc.localhost','https://api.marinetools.app']);
@@ -38,7 +38,7 @@ assert.match(html,/frame-src 'self';/,'No remote player frames');
 for(const name of ['app-free-parts.js','app-preview.js'])new vm.Script(fs.readFileSync(path.join(out,name),'utf8'),{filename:name});
 const preview={window:{},localStorage:{setItem(){},getItem(){return null}}};vm.runInNewContext(fs.readFileSync(path.join(out,'app-preview.js'),'utf8'),preview);
 assert.equal(preview.window.MT_APP_CONFIG.productionApiEnabled,false);
-assert.equal(preview.window.MT_APP_CONFIG.analyticsEnabled,false);
+assert.equal(preview.window.MT_APP_CONFIG.analyticsEnabled,true);assert.ok(fs.existsSync(path.join(out,'usage-analytics.js')),'consent-based usage analytics is shipped');{const pv=fs.readFileSync(path.join(out,'app-preview.js'),'utf8');assert.ok(!pv.includes("setItem('mt.analytics.exclude'"),'the app no longer forces analytics off');assert.ok(pv.includes("removeItem('mt.analytics.exclude')"),'old forced opt-out is cleared once')}
 assert.deepEqual(Array.from(preview.window.MT_APP_EXCLUDED_PAGES),['support']);
 assert.equal(preview.window.MT_APP_PARTS.length,16);
 const player=fs.readFileSync(path.join(out,'app-free-parts.js'),'utf8');

@@ -8,7 +8,7 @@ function updateAppLanguage(){
  if(b)b.setAttribute('aria-label',nb()?'Forrige verktøy':'Previous tool');
  if(install)install.textContent=nb()?'Installer app':'Install app';
  if(update)update.textContent=nb()?'Bruk oppdatering':'Apply update';
- const label=document.getElementById('mt-app-version');if(label)label.textContent=(nb()?'Åpen testing':'Open testing')+' '+window.MT_APP_CONFIG.version+' · '+window.MT_APP_CONFIG.buildNumber;
+ const label=document.getElementById('mt-app-version');if(label)label.textContent=(nb()?'Versjon ':'Version ')+window.MT_APP_CONFIG.version;
  const offline=document.querySelector('#offlineBanner span');if(offline)offline.textContent=nb()?'Kalkulatorer, Education og lagrede inndata er tilgjengelige uten nett. Live AIS og vær er ikke tilgjengelig.':'Local calculators, Education and saved inputs remain available offline. Live AIS and weather are unavailable.';
 }
 function status(message){const el=document.getElementById('mt-app-status');if(el)el.textContent=message;if(window.MT_APP_NAV&&typeof window.toast==='function')window.toast(message)}
@@ -35,7 +35,7 @@ function init(){
  const menu=document.getElementById('mobileMenu');if(menu)nav.prepend(menu);bar.prepend(nav);
  const title=bar.querySelector('.top-brand');title.className='top-brand mt-app-title';
  title.replaceChildren();const name=document.createElement('strong');name.textContent='Marine Tools';
- const version=document.createElement('small');version.id='mt-app-version';version.textContent=(window.MT_APP_CONFIG.channelLabel||'Preview')+' '+window.MT_APP_CONFIG.version+' · '+window.MT_APP_CONFIG.buildNumber;
+ const version=document.createElement('small');version.id='mt-app-version';version.textContent='Version '+window.MT_APP_CONFIG.version;
  title.append(name,version);
  const info=document.createElement('section');info.className='mt-app-info';info.setAttribute('aria-label','Application status');
  info.innerHTML='<span id="mt-app-status" role="status" aria-live="polite"></span><button id="mt-app-install" type="button" hidden>Install app</button><button id="mt-app-update" type="button" hidden>Apply update</button>';

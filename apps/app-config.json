@@ -10,7 +10,7 @@
   "urlScheme": "marinetools",
   "educationUrl": "https://feature-for-students-formula.marine-tools-frontend-preview.pages.dev/students/interactive.html",
   "productionApiEnabled": false,
-  "analyticsEnabled": false,
+  "analyticsEnabled": true,
   "android": {
     "minSdk": 24,
     "targetSdk": 36
@@ -32,6 +32,6 @@
   ],
   "privacyPolicyUrl": "https://www.marinetools.app/privacy",
   "appId": "com.marinetools.app",
-  "channelLabel": "Open testing",
+  "channelLabel": "Version",
   "androidPackageIdentityConfirmedByOwner": true
 }
