@@ -53,7 +53,7 @@ assert.doesNotMatch(js,/>Early access<|\(early access\)/i,'Restored home cards a
 for(const part of preview.window.MT_APP_PARTS.filter(p=>p.id!=='presets'))assert.ok(js.includes('href="?page='+part.id+'"'),'Original home reference card remains: '+part.id);
 const manifest=JSON.parse(fs.readFileSync(path.join(out,'manifest.webmanifest')));assert.equal(manifest.display,'standalone');for(const icon of manifest.icons)assert.ok(fs.existsSync(path.join(out,icon.src)));
 const config=JSON.parse(fs.readFileSync('apps/app-config.json'));
-assert.match(fs.readFileSync(path.join(out,'privacy-policy.js'),'utf8'),/does not enable app analytics/);
+assert.match(fs.readFileSync(path.join(out,'privacy-policy.js'),'utf8'),/Nothing is sent until you agree in the app/);
 assert.equal(fs.readFileSync(path.join(out,'privacy-policy.js'),'utf8'),fs.readFileSync('privacy-policy.js','utf8'),'App privacy content stays unchanged');
 assert.match(js,/window.MT_PRIVACY_POLICY/);
 const bridge=JSON.parse(fs.readFileSync('capacitor.config.json'));assert.equal(bridge.appId,config.appId||config.previewId);assert.equal(bridge.webDir,'app-dist');assert.ok(!bridge.server?.url,'No remote website is installed as the app UI');
