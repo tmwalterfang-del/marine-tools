@@ -2,6 +2,9 @@
 (() => {
 'use strict';
 const hosts=new Set(['marinetools.app','www.marinetools.app']);
+// The native apps (Capacitor on Android/iOS, Tauri on Windows) serve the same pages from a local origin.
+const nativeApp=()=>{try{return Boolean(window.Capacitor?.isNativePlatform?.()||window.__TAURI_INTERNALS__)}catch{return false}};
+const allowedHost=()=>hosts.has(location.hostname)||nativeApp();
 const key='mt.analytics.browser.v1',sessionKey='mt.analytics.visit.v1',consentKey='mt.analytics.consent.v1';
 const consentRevision='2026-11-22';
 const read=(store,k,f)=>{try{return JSON.parse(store.getItem(k))??f}catch{return f}};
@@ -11,7 +14,7 @@ const cleanHost=v=>String(v||'').toLowerCase().replace(/^www\./,'').replace(/[^a
 const pathOnly=()=>String(location.pathname||'/').replace(/[^a-z0-9/_ .-]/gi,'').slice(0,120)||'/';
 function consentStatus(){const row=read(localStorage,consentKey,null);if(row&&row.revision===consentRevision&&['granted','denied'].includes(row.status))return row.status;const legacy=read(localStorage,'mt.settings',{});return legacy?.usageAnalytics===false?'denied':'unset'}
 function settings(){return read(localStorage,'mt.settings',{})||{}}
-function enabled(){return hosts.has(location.hostname)&&consentStatus()==='granted'&&settings().usageAnalytics!==false&&localStorage.getItem('mt.analytics.exclude')!=='1'&&navigator.doNotTrack!=='1'&&!navigator.webdriver}
+function enabled(){return allowedHost()&&consentStatus()==='granted'&&settings().usageAnalytics!==false&&localStorage.getItem('mt.analytics.exclude')!=='1'&&navigator.doNotTrack!=='1'&&!navigator.webdriver}
 function clearIdentifiers(){
  for(const k of [key,'mt.analytics.lastVisit'])localStorage.removeItem(k);
  for(const k of [sessionKey,'mt.analytics.session'])sessionStorage.removeItem(k);
@@ -71,12 +74,12 @@ function context(){
 function page(){const p=location.pathname;return p.startsWith('/students')?'education':p.endsWith('/glossary.html')?'glossary':p.endsWith('/regulatory.html')?'regulatory':document.querySelector('.page.active')?.id||'home'}
 function send(event,tool='',pageId=page(),label=''){
  const meta=context();if(!meta||!navigator.onLine)return;
- fetch('https://api.marinetools.app/api/analytics/event',{method:'POST',headers:{'content-type':'text/plain;charset=UTF-8'},keepalive:true,cache:'no-store',body:JSON.stringify({event,page:pageId,tool,device:device(),version:window.__MARINE_TOOLS_RELEASE?.version||'8.9.0',label:label||document.getElementById(tool)?.closest('.tool-card')?.dataset.toolTitle||document.getElementById(tool)?.closest('.tool-card')?.querySelector('h3')?.textContent||'',...meta})}).catch(()=>{});
+ fetch('https://api.marinetools.app/api/analytics/event',{method:'POST',headers:{'content-type':'text/plain;charset=UTF-8'},keepalive:true,cache:'no-store',body:JSON.stringify({event,page:pageId,tool,device:device(),version:(window.MT_APP_CONFIG?.version&&nativeApp()?'app-'+window.MT_APP_CONFIG.version:window.__MARINE_TOOLS_RELEASE?.version)||'8.9.0',label:label||document.getElementById(tool)?.closest('.tool-card')?.dataset.toolTitle||document.getElementById(tool)?.closest('.tool-card')?.querySelector('h3')?.textContent||'',...meta})}).catch(()=>{});
 }
 function ensureVisit(){const meta=context();if(meta&&navigator.onLine&&seenVisit!==meta.session){seenVisit=meta.session;send('visit_started');if(meta.visitorKind==='returning')send('return_visit')}}
 function removeConsentUi(){document.getElementById('mt-analytics-consent')?.remove()}
 function showConsent(){
- if(!hosts.has(location.hostname)||consentStatus()!=='unset'||localStorage.getItem('mt.analytics.exclude')==='1'||navigator.doNotTrack==='1'||navigator.webdriver||document.getElementById('mt-analytics-consent'))return;
+ if(!allowedHost()||consentStatus()!=='unset'||localStorage.getItem('mt.analytics.exclude')==='1'||navigator.doNotTrack==='1'||navigator.webdriver||document.getElementById('mt-analytics-consent'))return;
  const style=document.createElement('style');style.id='mt-analytics-consent-style';style.textContent='.mt-analytics-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:100001;max-width:760px;margin:auto;padding:16px;border:1px solid #31566d;border-radius:14px;background:#071b29f7;color:#eef8fd;box-shadow:0 16px 50px #0009;font:14px/1.45 system-ui,sans-serif}.mt-analytics-consent h2{font-size:17px;margin:0 0 6px}.mt-analytics-consent p{margin:5px 0;color:#c3d7e2}.mt-analytics-consent .mt-consent-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mt-analytics-consent button,.mt-analytics-consent a{min-height:42px;padding:9px 13px;border-radius:9px;border:1px solid #3d667e;background:#0b2b40;color:#fff;font-weight:700;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.mt-analytics-consent button{flex:1 1 145px}.mt-analytics-consent a{font-weight:600}.mt-analytics-consent .mt-consent-close{position:absolute;right:8px;top:7px;min-height:32px;width:32px;padding:0;border:0;background:transparent;font-size:20px;flex:none}@media(max-width:360px){.mt-analytics-consent{left:6px;right:6px;bottom:6px;padding:13px}.mt-analytics-consent .mt-consent-actions{display:grid;grid-template-columns:1fr}}';
  document.head.append(style);
  const box=document.createElement('section');box.id='mt-analytics-consent';box.className='mt-analytics-consent';box.setAttribute('role','dialog');box.setAttribute('aria-labelledby','mt-consent-title');
