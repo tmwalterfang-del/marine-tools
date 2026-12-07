@@ -34,6 +34,13 @@ let browser;
  await page.click(card+' .mt-term[data-term="rob"]');await page.waitForTimeout(400);
  const nb=await page.evaluate(c=>({label:document.querySelector(c+' .tool-terms-label').textContent,link:document.querySelector(c+' .tool-term-pop a').textContent,term:document.querySelector(c+' .mt-term').textContent,fits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1}),card);
  assert.equal(nb.label,'Begreper:','row label translated');assert.equal(nb.link,'Mer i ordlisten →','link translated');assert.equal(nb.term,'ROB','term stays English');assert.ok(nb.fits,'no horizontal scroll at 320 px');
+ // The chips must not depend on whether the card was translated before or after it was decorated:
+ // a live language switch rebuilds them, and the GM card gets the same terms in en and nb.
+ await page.goto(base+'/?page=vessel-calcs');await page.waitForTimeout(1800);await close();
+ const gm='.tool-card[data-tool-title="GM with free-surface correction"]', terms=()=>page.$$eval(gm+' .mt-term',b=>b.map(x=>x.dataset.term));
+ const nbTerms=await terms();await page.evaluate(()=>window.MT_I18N.set('en'));await page.waitForTimeout(400);const enTerms=await terms();
+ await page.evaluate(()=>window.MT_I18N.set('nb'));await page.waitForTimeout(400);
+ assert.deepEqual(enTerms,['displacement','density-15'],'GM card terms in en');assert.deepEqual(nbTerms,enTerms,'same terms in nb');assert.deepEqual(await terms(),enTerms,'same terms after switching back');
  assert.deepEqual(errors,[],'no page errors');
  console.log(`glossary hints (${engine}): data in sync, labels untouched, explanation + glossary link, Escape, other pages, nb and 320 px OK`);
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.close()});
