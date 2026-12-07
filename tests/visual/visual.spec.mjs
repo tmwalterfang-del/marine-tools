@@ -89,7 +89,11 @@ for (const locale of ['en', 'nb']) {
       );
       const mask = [page.locator('#utcClock, #riDataAge, #wxStatus, time[datetime]')];
       if (target.card) {
-        await expect(page.locator(target.card)).toHaveScreenshot(`${target.name}-${locale}.png`, { mask });
+        await expect(page.locator(target.card)).toHaveScreenshot(`${target.name}-${locale}.png`, {
+          mask,
+          // The sticky top bar would otherwise be painted over the top of the scrolled-to card.
+          style: '.topbar { position: static !important; }',
+        });
       } else {
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await expect(page).toHaveScreenshot(`${target.name}-${locale}.png`, { fullPage: true, mask });
