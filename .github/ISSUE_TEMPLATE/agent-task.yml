@@ -1,0 +1,35 @@
+name: Agent task
+description: A task for the coding agents (Claude leads, Codex implements or checks). Public repository, so no internal plans, statistics or secrets.
+title: "[task] "
+labels: ["agent-task"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true when this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and limits
+      description: Files or areas that may change, and what must not be touched.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checks a reviewer can verify (tests, 320 px, nb strings, reference cases).
+    validations:
+      required: true
+  - type: dropdown
+    id: state
+    attributes:
+      label: State
+      options: [ready, in progress, blocked, done]
+      default: 0
+  - type: textarea
+    id: handoff
+    attributes:
+      label: Handoff notes
+      description: Filled in by the agents (start commit, branch, results, what is unverified).

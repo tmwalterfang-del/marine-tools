@@ -527,3 +527,27 @@ jobs:
           name: education-browser-${{ matrix.browser }}-${{ matrix.shard }}
           path: qa-education-${{ matrix.browser }}/
           if-no-files-found: warn
+
+  # When the nightly full run fails, open (or update) one issue so the failure is seen even when
+  # nobody is watching. It records which jobs failed and links the run; it never re-runs or merges.
+  nightly-failure-issue:
+    if: failure() && github.event_name == 'schedule'
+    needs: [worker-runtime, validate, education-browsers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - name: Open or update the nightly failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          failed="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion=="failure") | "- \(.name)"')"
+          body="$(printf 'Nightly full run failed on %s.\n\nFailed jobs:\n%s\n\nRun: %s\n\nRe-run the failed jobs once (traces are recorded on re-runs). If it passes, treat it as a flaky test and fix the wait; if it fails again, it is a regression.' "$(date -u +%Y-%m-%d)" "$failed" "$RUN_URL")"
+          gh label create nightly-failure --color b60205 --description "Nightly full CI run failed" 2>/dev/null || true
+          num="$(gh issue list --label nightly-failure --state open --limit 1 --json number --jq '.[0].number')"
+          if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "Nightly full CI run failed" --label nightly-failure --body "$body"; fi
