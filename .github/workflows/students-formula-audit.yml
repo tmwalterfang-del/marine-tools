@@ -4,6 +4,8 @@ on:
   push:
     branches: ['feature/for-students-formula-library-20261019']
   pull_request:
+    # labeled: adding the all-browsers label re-runs the PR with Firefox and WebKit too.
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'students/**'
       - 'tests/students-*.mjs'
@@ -130,6 +132,9 @@ on:
       - 'scripts/*regulatory*'
       - 'scripts/add-saba-bank.cjs'
   workflow_dispatch:
+  # Nightly full run on main: all three engines, so Firefox/WebKit-only regressions surface within a day.
+  schedule:
+    - cron: '17 2 * * *'
 
 permissions:
   contents: read
@@ -405,7 +410,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        # Pull requests test Chromium only (faster feedback); the nightly run, manual runs and PRs
+        # labelled all-browsers test all three engines.
+        browser: ${{ fromJSON((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'all-browsers')) && '["chromium"]' || '["chromium","firefox","webkit"]') }}
         shard: [education, site]
     env:
       BROWSER: ${{ matrix.browser }}
