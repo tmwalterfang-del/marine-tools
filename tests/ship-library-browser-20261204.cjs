@@ -34,7 +34,7 @@ let browser,releaseRequest;
  });
  await page.addInitScript(profile=>{
   if(window!==window.top)return;
-  localStorage.setItem('mt.lastSeenReleaseBuild','20261206-v8-17-1');localStorage.setItem('mt.settings',JSON.stringify({usageAnalytics:false}));
+  localStorage.setItem('mt.lastSeenReleaseBuild','20261207-v8-18-0');localStorage.setItem('mt.settings',JSON.stringify({usageAnalytics:false}));
   if(!localStorage.getItem('mt.profile'))localStorage.setItem('mt.profile',JSON.stringify(profile));
   window.contentFetches=[];window.cspViolations=[];
   document.addEventListener('securitypolicyviolation',event=>window.cspViolations.push(event.violatedDirective+' '+event.blockedURI));
