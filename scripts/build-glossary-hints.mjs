@@ -17,7 +17,7 @@ const MAP = [
  ['variation', [], ['variation', 'misvisning']], ['deviation', [], ['deviation', 'deviasjon']], ['gyro-error', [], ['gyro error', 'gyrofeil']],
  ['great-circle', [], ['great circle', 'storsirkel']], ['rhumb-line', [], ['rhumb', 'loksodrom']],
  ['encounter-period', [], ['encounter', 'møteperiode']], ['air-draft', [], ['air draft', 'air draught', 'seilingshøyde']],
- ['displacement', [], ['displacement', 'deplasement']], ['density-15', [], ['density', 'densitet']], ['sulphur', [], ['sulphur', 'sulfur', 'svovel']],
+ ['displacement', [], ['displacement', 'deplasement']], ['density-15', [], ['density', 'densitet', 'tetthet']], ['sulphur', [], ['sulphur', 'sulfur', 'svovel']],
  ['set-drift', [], ['set and drift', 'set & drift']], ['true-wind', [], ['true wind', 'sann vind']], ['apparent-wind', [], ['apparent wind', 'relativ vind']],
  ['load-margin', [], ['load margin', 'lastmargin']], ['imbalance', [], ['imbalance', 'ubalanse']], ['voltage-drop', [], ['voltage drop', 'spenningsfall']],
  ['scope', [], ['chain length', 'kjettinglengde']], ['swing-radius', [], ['swing', 'svai']], ['urea', [], ['urea']], ['transfer', [], ['transfer rate', 'pump rate', 'overføringsrate']],

@@ -50,5 +50,15 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
   var pending = 0;
   new MutationObserver(function () { if (pending) return; pending = setTimeout(function () { pending = 0; scan(); }, 120); }).observe(document.documentElement, {childList: true, subtree: true});
+  // The chips depend on the card text, which changes when the language changes. Rebuild them from the translated
+  // text (translate() runs before mt-locale-change), so the result does not depend on which happened first.
+  window.addEventListener('mt-locale-change', function () {
+    closeAll();
+    document.querySelectorAll('.tool-card[data-mt-terms]').forEach(function (card) {
+      card.querySelectorAll('.tool-terms').forEach(function (row) { row.remove(); });
+      delete card.dataset.mtTerms;
+    });
+    scan();
+  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
 })();
