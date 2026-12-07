@@ -10,6 +10,8 @@ const post=(body=payload,origin='https://www.marinetools.app',host='api.marineto
 check((await post()).status===202&&written.length===1,'new usage events are accepted on production');
 check(written[0].blobs[5]===uuid&&written[0].blobs[7]==='linkedin'&&written[0].blobs[11]==='linkedin.com'&&written[0].blobs[12]==='linkedin'&&written[0].blobs[14]==='launch-2026'&&written[0].blobs[15]==='/'&&!JSON.stringify(written).includes('secret')&&!JSON.stringify(written).includes('must not')&&!JSON.stringify(written).includes('999'),'storage uses explicit metadata allowlist, strips query strings and never stores input fields');
 check((await post(payload,'https://evil.invalid')).status===403&&written.length===1,'foreign origins cannot submit usage events');
+for(const o of ['https://localhost','capacitor://localhost','http://tauri.localhost']){const before=written.length;const r=await post({...payload,platform:o.startsWith('capacitor')?'ios':'android'},o);check(r.status===202&&written.length===before+1&&r.headers.get('access-control-allow-origin')===o,'app origin accepted: '+o)}
+written.length=1;
 check((await post({...payload,visitor:'email@example.com'})).status===400,'identities must be random UUIDs');
 check((await post(payload,'https://www.marinetools.app','qa.api.marinetools.app')).status===403&&written.length===1,'preview remains isolated even for new collector');
 const calls=[],data=await(await worker.fetch(new Request('https://api.marinetools.app/admin/api/analytics',{headers}),{ANALYTICS_SQL:fixtureBinding('normal',calls)},{})).json();
@@ -27,7 +29,7 @@ async function dom(url='https://www.marinetools.app/',settings={},flags={}){
  w.fetch=async(u,init)=>{if(String(u).includes('/api/analytics/event'))sent.push(JSON.parse(init.body));return new Response('{}',{headers:{'content-type':'application/json'}})};
  w.scrollTo=()=>{};Object.defineProperty(w.HTMLElement.prototype,'innerText',{get(){return this.textContent}});w.localStorage.setItem('mt.settings',JSON.stringify(settings));
  if(flags.consent!==false)w.localStorage.setItem('mt.analytics.consent.v1',JSON.stringify({status:'granted',revision:'2026-11-22',at:'2026-11-22T00:00:00.000Z'}));
- if(flags.dnt)Object.defineProperty(w.navigator,'doNotTrack',{value:'1'});if(flags.automation)Object.defineProperty(w.navigator,'webdriver',{value:true});w.eval(js);w.eval(fs.readFileSync(new URL('../navigation-math.js',import.meta.url),'utf8'));w.eval(fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'));await new Promise(r=>setTimeout(r,30));
+ if(flags.native){w.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'ios'};w.MT_APP_CONFIG={version:'0.6.0'}}if(flags.dnt)Object.defineProperty(w.navigator,'doNotTrack',{value:'1'});if(flags.automation)Object.defineProperty(w.navigator,'webdriver',{value:true});w.eval(js);w.eval(fs.readFileSync(new URL('../navigation-math.js',import.meta.url),'utf8'));w.eval(fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'));await new Promise(r=>setTimeout(r,30));
  return{d,w,sent,close:()=>w.close()};
 }
 const a=await dom();
@@ -75,4 +77,7 @@ check(eduEvents.some(x=>x.event==='education_filter'&&x.tool==='topic-filter-the
 edu.window.document.querySelector('summary').click();check(eduEvents.some(x=>x.event==='education_formula'&&x.tool==='heat-1'),'formula details record stable formula ID');
 edu.window.document.dispatchEvent(new edu.window.CustomEvent('mt-presentation-change',{detail:{presenting:true}}));check(eduEvents.some(x=>x.event==='education_presentation'),'presentation activation is recorded');
 edu.window.close();
+{const n=await dom('https://localhost/',{},{native:true});const v=n.sent.find(x=>x.event==='visit_started');check(v&&v.platform==='ios'&&v.version==='app-0.6.0','native app on a local origin sends usage with platform and app version');n.close();}
+{const n=await dom('https://localhost/');check(n.sent.length===0,'a plain local origin (not a native app) sends nothing');n.close();}
+{const n=await dom('https://localhost/',{},{native:true,consent:false});check(n.sent.length===0&&n.w.document.getElementById('mt-analytics-consent'),'native app asks for consent before sending');n.close();}
 console.log(JSON.stringify({result:'PASS',checks,scope:'New event collector, real calculator validation, storage exclusions and audience queries'}));

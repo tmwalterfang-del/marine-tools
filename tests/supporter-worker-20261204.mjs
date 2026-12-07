@@ -66,6 +66,11 @@ await t('early-access content needs a valid pass until freeFrom',async()=>{
   EARLY_ACCESS.challenges.freeFrom='2026-12-05T00:00:00Z';
   assert.equal((await get()).status,403,'before freeFrom');
   assert.equal((await get(undefined,Date.parse('2026-12-05T00:00:01Z'))).status,200,'free for everyone after freeFrom');
+  for(const o of ['https://localhost','capacitor://localhost','http://tauri.localhost']){
+   const app=(now)=>supporterApi(req('/api/supporter/content/challenges',{method:'GET',origin:o}),e,{now});
+   assert.equal((await app(NOW)).status,403,'app origin before freeFrom without pass: '+o);
+   const r=await app(Date.parse('2026-12-05T00:00:01Z'));assert.equal(r.status,200,'app origin after freeFrom: '+o);assert.equal(r.headers.get('access-control-allow-origin'),o);
+  }
   const foreign=await supporterApi(req('/api/supporter/content/challenges',{method:'GET',auth:'Bearer '+j.pass,origin:'https://evil.example'}),e,{now:NOW});assert.equal(foreign.status,403);
  }finally{EARLY_ACCESS.challenges.freeFrom=saved}});
 await t('ships uses its own release boundary and language KV keys',async()=>{

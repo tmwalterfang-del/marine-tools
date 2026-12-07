@@ -1,6 +1,8 @@
 const DATASET='events.analyticsEngine.marine_tools_usage';
 const EVENTS=new Set(['visit_started','return_visit','active_usage','tool_opened','calculation_attempt','calculation_succeeded','calculation_invalid','calculation_failed','result_copied','result_shared','result_exported','store_clicked','education_page','education_module','education_filter','education_formula','education_presentation','reference_page','feature_used','tool_feedback']);
-const ORIGINS=new Set(['https://marinetools.app','https://www.marinetools.app']);
+// Native app WebView origins (Capacitor Android, Capacitor iOS, Tauri on Windows). The apps ask for the same consent
+// as the website before sending; the platform is recorded as android/ios/windows-app.
+const ORIGINS=new Set(['https://marinetools.app','https://www.marinetools.app','https://localhost','capacitor://localhost','http://tauri.localhost','https://tauri.localhost']);
 const SOURCES=new Set(['direct','search','linkedin','facebook','reddit','instagram','x','youtube','email','qr','teaching','internal','other-campaign','other-referral']);
 const id=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v||'')?v:'';
 const name=v=>/^[a-z0-9_-]{1,80}$/i.test(v||'')?v:'';
