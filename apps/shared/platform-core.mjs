@@ -11,7 +11,9 @@ export function validateExport(name,text){
 }
 export function permittedUrl(raw){
  const url=new URL(raw);
- if(url.protocol==='https:'&&!url.username&&!url.password&&!['buymeacoffee.com','www.buymeacoffee.com','tally.so'].includes(url.hostname))return url.href;
+ // Block payment/donation hosts and their subdomains even for a restored or crafted link.
+ const blockedHost=/(?:^|\.)(?:[^.]*coffee\.com|polar\.sh|tally\.so)$/i.test(url.hostname);
+ if(url.protocol==='https:'&&!url.username&&!url.password&&!blockedHost)return url.href;
  if(url.protocol==='mailto:'&&url.pathname.toLowerCase()==='contact@marinetools.app')return url.href;
  throw Error('This link type is not supported by the app.');
 }

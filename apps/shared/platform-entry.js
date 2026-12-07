@@ -8,7 +8,8 @@ import {save} from '@tauri-apps/plugin-dialog';
 import {writeTextFile} from '@tauri-apps/plugin-fs';
 import {writeText} from '@tauri-apps/plugin-clipboard-manager';
 import {openUrl} from '@tauri-apps/plugin-opener';
-import {createPlatform,deepLinkPage,validateBackup} from './platform-core.mjs';
+import {createPlatform,deepLinkPage,validateBackup,pages} from './platform-core.mjs';
+for(const part of window.MT_APP_PARTS||[])if(part.id!=='presets')pages.add(part.id);
 window.MT_NATIVE_APP=Capacitor.isNativePlatform()||!!window.__TAURI_INTERNALS__;
 if(window.MT_NATIVE_APP&&'serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))).catch(()=>{});if('caches'in window)caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('marine-tools-app-preview-')).map(k=>caches.delete(k)))).catch(()=>{});}
 const report=message=>window.dispatchEvent(new CustomEvent('mt-app-status',{detail:{message}}));

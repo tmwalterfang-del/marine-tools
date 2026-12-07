@@ -64,6 +64,8 @@ on:
       - 'support-widget-v857.js'
       - 'usage-analytics.js'
       - 'scripts/stage-app.mjs'
+      - 'apps/shared/**'
+      - 'tests/app-*'
       - 'product-v860.js'
       - 'voyage-estimate-v861.js'
       - 'voyage-planning-draft-v1.js'

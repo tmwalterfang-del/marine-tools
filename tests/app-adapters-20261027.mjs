@@ -7,6 +7,7 @@ check(validateExport('measurements.csv','x,y').text,'x,y');
 assert.throws(()=>validateExport('big.json','x'.repeat(8*1024*1024+1)));checks++;
 for(const url of ['javascript:alert(1)','file:///etc/passwd','http://example.com','https://user:pw@example.com','mailto:other@example.com','https://buymeacoffee.com/marinetools','https://tally.so/r/5BWVZQ']){assert.throws(()=>permittedUrl(url));checks++}
 check(permittedUrl('https://marinetools.app/?page=privacy'),'https://marinetools.app/?page=privacy');
+for(const host of ['polar.sh','buy.polar.sh','checkout.polar.sh','www.buymeacoffee.com','buymeacoffee.com']){assert.throws(()=>permittedUrl('https://'+host+'/checkout'));checks++}
 check(deepLinkPage('marinetools-preview://tool/electrical'),'electrical');
 check(deepLinkPage('marinetools://tool/electrical','marinetools'),'electrical');
 check(deepLinkPage('marinetools-preview://tool/electrical','marinetools'),null);
