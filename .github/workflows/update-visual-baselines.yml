@@ -29,7 +29,7 @@ jobs:
         run: npm install --no-audit --no-fund --package-lock=false
       - name: Generate Linux Chromium baselines
         working-directory: tests/visual
-        run: npm test -- --update-snapshots
+        run: npm test -- --update-snapshots=all # "changed" (the default) keeps images that are within tolerance
       - name: Upload snapshot folders for review and commit
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

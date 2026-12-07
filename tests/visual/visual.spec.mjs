@@ -6,7 +6,7 @@
  * Generate baselines with the workflow_dispatch-only "Update visual baselines"
  * workflow on this branch. Download its visual-baselines-linux artifact and copy
  * visual.spec.mjs-snapshots/ into tests/visual/, review the PNGs, then commit them.
- * Local Linux generation uses: npm test -- --update-snapshots
+ * Local Linux generation uses: npm test -- --update-snapshots=all
  * Never generate/commit Windows or macOS baselines; font rendering differs.
  * Compare CI skips until visual.spec.mjs-snapshots/ exists. Once it exists,
  * missing images fail too. Failure artifacts contain the HTML report and diffs.
