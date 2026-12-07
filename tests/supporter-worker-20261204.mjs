@@ -18,7 +18,7 @@ let n=0;const t=async(name,fn)=>{resetThrottle();await fn();n++;console.log('ok'
 
 await t('valid key gives a pass that verifies',async()=>{calls=[];const r=await run(req('/api/supporter/activate',{body:{key:KEY}}));assert.equal(r.status,200);const j=await r.json();assert.equal(j.supporter,true);
  assert.equal(r.headers.get('access-control-allow-origin'),ORIGIN);assert.equal(r.headers.get('cache-control'),'no-store');
- assert.equal(calls.length,1);assert.equal(calls[0].url,'https://api.polar.sh/v1/license-keys/validate');assert.deepEqual(JSON.parse(calls[0].init.body),{key:KEY,organization_id:ORG});assert.equal(calls[0].init.headers.authorization,'Bearer test-token');
+ assert.equal(calls.length,1);assert.equal(calls[0].url,'https://api.polar.sh/v1/license-keys/validate');assert.deepEqual(JSON.parse(calls[0].init.body),{key:KEY,organization_id:ORG});assert.equal(calls[0].init.headers.authorization,'Bearer test-token');assert.equal(calls[0].init.headers['polar-version'],'2026-10');
  const [body,sig]=j.pass.split('.');const expect=createHmac('sha256',env.SUPPORTER_SIGNING_KEY).update(body).digest('base64url');assert.equal(sig,expect);
  const p=JSON.parse(Buffer.from(body,'base64url').toString());assert.equal(p.v,1);assert.equal(p.exp,NOW+7*864e5);assert.ok(!JSON.stringify(p).includes(KEY),'key not in pass');assert.equal(j.expires,new Date(p.exp).toISOString())});
 await t('pass expiry is capped by licence expiry',async()=>{const exp='2026-12-06T00:00:00Z';const j=await (await run(req('/api/supporter/activate',{body:{key:KEY}}),ls({...good,expires_at:exp}))).json();assert.equal(j.expires,new Date(exp).toISOString())});

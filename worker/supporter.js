@@ -44,9 +44,12 @@ export async function verifyPass(env,token,now=Date.now()){
  let p;try{p=JSON.parse(new TextDecoder().decode(fromB64u(body)))}catch{return null}
  if(!p||p.v!==1||typeof p.exp!=='number'||p.exp<=now)return null;return p}
 
+// Pin the Polar API version (Polar-Version header). Unpinned requests move to Polar's new default
+// version automatically (2027-01 from 2027-01-11), which may change responses.
+const POLAR_API_VERSION='2026-10';
 const polarBase=env=>env.POLAR_SANDBOX==='1'?'https://sandbox-api.polar.sh':'https://api.polar.sh';
 async function checkLicence(env,licence,fetchImpl,now){
- let res;try{res=await fetchImpl(polarBase(env)+'/v1/license-keys/validate',{method:'POST',headers:{accept:'application/json','content-type':'application/json',authorization:'Bearer '+env.POLAR_ACCESS_TOKEN},body:JSON.stringify({key:licence,organization_id:env.POLAR_ORG_ID})})}catch{return {state:'unavailable'}}
+ let res;try{res=await fetchImpl(polarBase(env)+'/v1/license-keys/validate',{method:'POST',headers:{accept:'application/json','content-type':'application/json',authorization:'Bearer '+env.POLAR_ACCESS_TOKEN,'polar-version':POLAR_API_VERSION},body:JSON.stringify({key:licence,organization_id:env.POLAR_ORG_ID})})}catch{return {state:'unavailable'}}
  if(res.status===404||res.status===422)return {state:'invalid'};
  if(res.status!==200)return {state:'unavailable'};
  let data;try{data=await res.json()}catch{return {state:'unavailable'}}
