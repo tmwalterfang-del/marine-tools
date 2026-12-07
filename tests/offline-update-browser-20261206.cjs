@@ -71,8 +71,8 @@ const server = http.createServer((req, res) => {
   console.log('PASS v2 takes over immediately (skipWaiting) and the old cache is removed');
   await context.setOffline(true); page = await context.newPage();
   await checkOffline(2);
-  // Known sw.js race (fix with the next CACHE bump): a fetch still in flight in the old worker can re-create its
-  // cache after activation deleted it. The page must still be served by v2, and v2 must exist.
+  // Open finding: the old version's cache can reappear after the update even with the caches.has() guard in sw.js;
+  // cause not yet found. The page must still be served by v2, and v2 must exist.
   const keys = await page.evaluate(() => caches.keys());
   assert(keys.includes(cacheName(2)), 'v2 cache exists after offline restart');
   assert.equal(await page.locator('meta[name="mt-qa-shell-version"]').getAttribute('content'), '2', 'offline restart is served by the v2 shell');
