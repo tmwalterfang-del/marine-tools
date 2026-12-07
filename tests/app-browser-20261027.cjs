@@ -68,7 +68,9 @@ const engine=process.argv[2]||'chromium',root=path.resolve('app-dist'),out=path.
  // Only this endpoint may use the production origin. All scenarios run in each
  // language, with dates fixed independently from the machine running the suite.
  for(const locale of ['en','nb'])for(const mode of ['upcoming','forbidden','html','network','http','offline']){
-  const freeContext=await browser.newContext({viewport:{width:320,height:740}}),freePage=await freeContext.newPage(),requests=[];
+  // WebKit: Playwright cannot intercept requests from a page controlled by a service worker, so the mocked API
+  // would be bypassed. Block the worker there; Chromium and Firefox keep it (cache assertions still run).
+  const freeContext=await browser.newContext({viewport:{width:320,height:740},...(engine==='webkit'?{serviceWorkers:'block'}:{})}),freePage=await freeContext.newPage(),requests=[];
   await freeContext.addInitScript(lang=>localStorage.setItem('mt.locale.v1',JSON.stringify(lang)),locale);
   await freePage.clock.setFixedTime(new Date(mode==='upcoming'?'2027-01-01T12:00:00Z':'2027-02-02T12:00:00Z'));
   const future='2028-03-15T12:00:00Z',marker='MT_FREE_HTML_MEMORY_ONLY_42';
@@ -84,7 +86,7 @@ const engine=process.argv[2]||'chromium',root=path.resolve('app-dist'),out=path.
   await freePage.locator('#mtReleaseDialog[open] #mtReleaseDone').click();
   const snapshot=()=>freePage.evaluate(async()=>({storage:{...localStorage},cache:await Promise.all((await caches.keys()).sort().map(async key=>({key,urls:(await(await caches.open(key)).keys()).map(r=>r.url)})))}));
   // Let the shell finish installation so cache comparisons include only content work.
-  await freePage.evaluate(()=>navigator.serviceWorker.ready);
+  if(engine!=='webkit')await freePage.evaluate(()=>navigator.serviceWorker.ready);
   const before=await snapshot();
   ok(await freePage.locator('#home .home-reference-card[data-app-part]').count()===15,locale+'/'+mode+' restores every original home part card');
   ok(await freePage.locator('#mtReleaseEarlyParts [data-app-part]').count()===16,locale+'/'+mode+' release list includes the complete catalogue, including setups');
