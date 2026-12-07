@@ -2,7 +2,7 @@ name: Website privacy review
 on:
   pull_request:
     branches: [main]
-    paths: ['privacy/**', 'privacy-policy.*', 'scripts/build-privacy.mjs', 'tests/privacy-main-browser.cjs', 'app.js', 'index.html', 'sw.js', '.github/workflows/privacy-main-review.yml', '.gitattributes']
+    paths: ['privacy/**', 'privacy-policy.*', 'scripts/build-privacy.mjs', 'tests/privacy-main-browser.cjs', 'app.js', 'index.html', 'sw.js', '.github/workflows/privacy-main-review.yml', '.gitattributes', 'tests/lib/trace-on-failure-20261206.cjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -24,12 +26,24 @@ jobs:
       - run: node scripts/build-privacy.mjs --check
       - run: node --check app.js && node --check sw.js && node --check privacy-policy.js
       - run: npm install --prefix .qa-deps/browser --no-audit --no-fund playwright@1.65.1
-      - run: node .qa-deps/browser/node_modules/playwright/cli.js install ${{ matrix.browser }}
-      - run: node tests/privacy-main-browser.cjs ${{ matrix.browser }}
+      - run: node .qa-deps/browser/node_modules/playwright/cli.js install $env:BROWSER
+      - run: node tests/privacy-main-browser.cjs $env:BROWSER
         env:
           NODE_PATH: .qa-deps/browser/node_modules
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
+          NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: website-privacy-${{ matrix.browser }}
           path: qa-privacy-main/
+
+      - name: Save Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-traces-privacy-${{ matrix.browser }}
+          path: qa-playwright-traces/
+          retention-days: 7
+          if-no-files-found: ignore

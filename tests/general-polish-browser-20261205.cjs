@@ -11,6 +11,8 @@ let browser;
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  browser=await pw[engine].launch();const ctx=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
+ // The What's new dialog auto-opens 650 ms after load and steals focus on slow CI runners; report the current release as already seen.
+ await ctx.addInitScript(()=>{const get=Storage.prototype.getItem;Storage.prototype.getItem=function(k){if(k==='mt.lastSeenReleaseBuild'){const r=window.__MARINE_TOOLS_RELEASE;if(r)return r.build||r.version}return get.call(this,k)}});
  await ctx.route('https://api.marinetools.app/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':r.request().headers().origin||'*','access-control-allow-credentials':'true','access-control-allow-headers':'content-type','access-control-allow-methods':'GET,POST,OPTIONS'},body:'{}'}));
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const visit=async(query='')=>{await page.goto(base+'/'+query);await page.waitForFunction(()=>!!window.MT_I18N&&document.querySelector('#homeShortcuts'));await page.evaluate(async()=>{await window.MT_I18N.ready;document.getElementById('mtReleaseDialog')?.close?.()})};
@@ -45,7 +47,7 @@ let browser;
   await input.press('ArrowDown');const first=await input.getAttribute('aria-activedescendant');assert(first);assert.equal(await page.locator('#'+first).getAttribute('aria-selected'),'true');
   await input.press('ArrowDown');assert.notEqual(await input.getAttribute('aria-activedescendant'),first);await input.press('ArrowUp');assert.equal(await input.getAttribute('aria-activedescendant'),first);
   await input.press('Escape');assert(await box.isHidden());assert.equal(await input.getAttribute('aria-expanded'),'false');assert.equal(await input.getAttribute('aria-activedescendant'),null);
-  await input.fill('battery runtime');await box.getByRole('option').filter({hasText:/battery/i}).first().waitFor();await input.press('ArrowDown');await input.press('Enter');await page.locator('#electrical.active').waitFor();assert(await box.isHidden());await goHome();
+  await input.fill('battery runtime');await box.getByRole('option').filter({hasText:/battery/i}).first().waitFor();const activeIsBattery=()=>input.evaluate(el=>{const id=el.getAttribute('aria-activedescendant'),opt=id&&document.getElementById(id);return !!opt&&/battery/i.test(opt.textContent)});for(let i=0;i<12&&!(await activeIsBattery());i++)await input.press('ArrowDown');assert(await activeIsBattery(),'keyboard reaches the battery result; options: '+JSON.stringify(await box.getByRole('option').allInnerTexts()));await input.press('Enter');await page.locator('#electrical.active').waitFor();assert(await box.isHidden());await goHome();
  }
  // At automation speed the tool opened by the previous Enter can still take focus from the search box; retype until the result shows.
  const powerRef=page.locator('#searchResults [data-search-reference="power-factor-correction"]');

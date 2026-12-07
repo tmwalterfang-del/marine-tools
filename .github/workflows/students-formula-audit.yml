@@ -88,6 +88,10 @@ on:
       - 'vendor/geographiclib-geodesic-2.2.0.min.js'
       - 'tests/main-calculator-nb-coverage-20261117.cjs'
       - 'tests/main-calculator-properties-20261117.cjs'
+      - 'tests/main-calculator-properties-calcs-20261206.cjs'
+      - 'tests/pseudo-locale-browser-20261206.cjs'
+      - 'tests/offline-update-browser-20261206.cjs'
+      - 'tests/trace-on-failure-20261206.cjs'
       - 'product-ux-20261031.js'
       - 'language-main-20261031.js'
       - 'calc-references-20261117.js'
@@ -227,10 +231,12 @@ jobs:
         run: node tests/students-explorers-20261020.mjs
       - name: Install DOM integration test dependency
         run: npm install --prefix /tmp/students-dom --no-audit --no-fund jsdom@26.1.0 fast-check@4.10.2
-      - name: Property-based checks (parser, WGS84, WMM2025; fast-check, fixed seed)
+      - name: Property-based checks (main calculators, parser, WGS84, WMM2025; fixed seeds)
         env:
           NODE_PATH: /tmp/students-dom/node_modules
-        run: node tests/main-calculator-properties-20261117.cjs
+        run: |
+          node tests/main-calculator-properties-20261117.cjs
+          node tests/main-calculator-properties-calcs-20261206.cjs
       - name: Units, compass and dock-water density reference cases
         env:
           NODE_PATH: /tmp/students-dom/node_modules
@@ -375,6 +381,8 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
         shard: [education, site]
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -385,78 +393,95 @@ jobs:
       - name: Install pinned browser test runner
         run: npm install --prefix /tmp/education-browser --no-audit --no-fund playwright@1.65.1 axe-core@4.11.1
       - name: Check the preinstalled rendering engine matches the runner
-        run: node /tmp/education-browser/node_modules/playwright/cli.js install ${{ matrix.browser }}
+        run: node /tmp/education-browser/node_modules/playwright/cli.js install "$BROWSER"
       - name: Education browser checks
         if: matrix.shard == 'education'
         env:
           NODE_PATH: /tmp/education-browser/node_modules
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
+          NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
         run: |
-          node tests/students-worked-examples-browser-20261027.cjs ${{ matrix.browser }}
-          node tests/students-model-practice-browser-20261030.cjs ${{ matrix.browser }}
-          node tests/students-learning-browser-20261030.cjs ${{ matrix.browser }}
-          node tests/students-discovery-cycle-browser-20261030.cjs ${{ matrix.browser }}
-          node tests/marine-systems-browser-20261102.cjs ${{ matrix.browser }}
-          node tests/students-analysis-browser-20261030.cjs ${{ matrix.browser }}
-          node tests/students-product-cleanup-browser-20261031.cjs ${{ matrix.browser }}
-          node tests/education-acceptance-20261021.cjs ${{ matrix.browser }}
-          node tests/education-responsive-20261020.cjs ${{ matrix.browser }}
-          node tests/students-mollier-process-browser-20261027.cjs ${{ matrix.browser }}
-          node tests/education-single-scroll-20261027.cjs ${{ matrix.browser }}
-          node tests/students-lessons-browser-20261127.cjs ${{ matrix.browser }}
+          node tests/students-worked-examples-browser-20261027.cjs "$BROWSER"
+          node tests/students-model-practice-browser-20261030.cjs "$BROWSER"
+          node tests/students-learning-browser-20261030.cjs "$BROWSER"
+          node tests/students-discovery-cycle-browser-20261030.cjs "$BROWSER"
+          node tests/marine-systems-browser-20261102.cjs "$BROWSER"
+          node tests/students-analysis-browser-20261030.cjs "$BROWSER"
+          node tests/students-product-cleanup-browser-20261031.cjs "$BROWSER"
+          node tests/education-acceptance-20261021.cjs "$BROWSER"
+          node tests/education-responsive-20261020.cjs "$BROWSER"
+          node tests/students-mollier-process-browser-20261027.cjs "$BROWSER"
+          node tests/education-single-scroll-20261027.cjs "$BROWSER"
+          node tests/students-lessons-browser-20261127.cjs "$BROWSER"
       - name: Main site, workspace and app browser checks
         if: matrix.shard == 'site'
         env:
           NODE_PATH: /tmp/education-browser/node_modules
+          # Traces slow every test, so record them only when a failed job is re-run.
+          PW_TRACE_DIR: ${{ github.run_attempt != '1' && 'qa-playwright-traces' || '' }}
+          NODE_OPTIONS: '--require "./tests/lib/trace-on-failure-20261206.cjs"'
         run: |
-          if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/site-discovery-browser.cjs; fi
-          if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/site-offline-browser.cjs; fi
-          node tests/supporter-browser-20261204.cjs ${{ matrix.browser }}
-          node tests/supporter-premium-browser-20261204.cjs ${{ matrix.browser }}
-          node tests/early-access-browser-20261204.cjs ${{ matrix.browser }}
-          node tests/ship-library-browser-20261204.cjs ${{ matrix.browser }}
-          node tests/presets-browser-20261205.cjs ${{ matrix.browser }}
-          node tests/formula-sheets-browser-20261205.cjs ${{ matrix.browser }}
-          node tests/exam-browser-20261205.cjs ${{ matrix.browser }}
-          node tests/scenarios-browser-20261205.cjs ${{ matrix.browser }}
-          node tests/tanks-browser-20261205.cjs ${{ matrix.browser }}
-          node tests/performance-browser-20261205.cjs ${{ matrix.browser }}
-          node tests/faults-browser-20261205.cjs ${{ matrix.browser }}
-          node tests/systems-browser-20261205.cjs ${{ matrix.browser }}
-          node tests/stability-browser-20261206.cjs ${{ matrix.browser }}
-          node tests/workbench-browser-20261206.cjs ${{ matrix.browser }}
-          node tests/switchboard-browser-20261206.cjs ${{ matrix.browser }}
-          node tests/notebook-browser-20261206.cjs ${{ matrix.browser }}
-          node tests/decisions-browser-20261206.cjs ${{ matrix.browser }}
-          node tests/sketch-browser-20261206.cjs ${{ matrix.browser }}
-          node tests/safety-learning-browser-20261206.cjs ${{ matrix.browser }}
-          node tests/main-numeric-input-browser-20261031.cjs ${{ matrix.browser }}
-          node tests/main-calculator-validation-browser-20261117.cjs ${{ matrix.browser }}
-          node tests/main-calculator-working-browser-20261117.cjs ${{ matrix.browser }}
-          node tests/main-calculator-route-dateline-20261117.cjs ${{ matrix.browser }}
-          node tests/main-tool-links-browser-20261127.cjs ${{ matrix.browser }}
+          if [ "$BROWSER" = "chromium" ]; then node tests/site-discovery-browser.cjs; fi
+          if [ "$BROWSER" = "chromium" ]; then node tests/site-offline-browser.cjs; fi
+          if [ "$BROWSER" = "chromium" ]; then node tests/trace-on-failure-20261206.cjs; fi
+          if [ "$BROWSER" = "chromium" ]; then node tests/offline-update-browser-20261206.cjs; fi
+          node tests/pseudo-locale-browser-20261206.cjs "$BROWSER"
+          node tests/supporter-browser-20261204.cjs "$BROWSER"
+          node tests/supporter-premium-browser-20261204.cjs "$BROWSER"
+          node tests/early-access-browser-20261204.cjs "$BROWSER"
+          node tests/ship-library-browser-20261204.cjs "$BROWSER"
+          node tests/presets-browser-20261205.cjs "$BROWSER"
+          node tests/formula-sheets-browser-20261205.cjs "$BROWSER"
+          node tests/exam-browser-20261205.cjs "$BROWSER"
+          node tests/scenarios-browser-20261205.cjs "$BROWSER"
+          node tests/tanks-browser-20261205.cjs "$BROWSER"
+          node tests/performance-browser-20261205.cjs "$BROWSER"
+          node tests/faults-browser-20261205.cjs "$BROWSER"
+          node tests/systems-browser-20261205.cjs "$BROWSER"
+          node tests/stability-browser-20261206.cjs "$BROWSER"
+          node tests/workbench-browser-20261206.cjs "$BROWSER"
+          node tests/switchboard-browser-20261206.cjs "$BROWSER"
+          node tests/notebook-browser-20261206.cjs "$BROWSER"
+          node tests/decisions-browser-20261206.cjs "$BROWSER"
+          node tests/sketch-browser-20261206.cjs "$BROWSER"
+          node tests/safety-learning-browser-20261206.cjs "$BROWSER"
+          node tests/main-numeric-input-browser-20261031.cjs "$BROWSER"
+          node tests/main-calculator-validation-browser-20261117.cjs "$BROWSER"
+          node tests/main-calculator-working-browser-20261117.cjs "$BROWSER"
+          node tests/main-calculator-route-dateline-20261117.cjs "$BROWSER"
+          node tests/main-tool-links-browser-20261127.cjs "$BROWSER"
           node tests/main-logo-weight-20261127.cjs
-          node tests/main-share-link-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/glossary-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/glossary-hints-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-home-roles-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-home-upgrade-browser-20261128.cjs ${{ matrix.browser }}
-          node tests/general-polish-browser-20261205.cjs ${{ matrix.browser }}
-          node tests/input-ranges-browser-20261206.cjs ${{ matrix.browser }}
-          node tests/main-next-steps-browser-20261128.cjs ${{ matrix.browser }}
-          node tests/main-visual-results-browser-20261129.cjs ${{ matrix.browser }}
-          node tests/site-security-policy-browser-20261128.cjs ${{ matrix.browser }}
-          node tests/main-guide-video-links-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-backup-compat-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-tool-feedback-print-browser-20261127.cjs ${{ matrix.browser }}
-          node tests/main-result-locale-browser-20261101.cjs ${{ matrix.browser }}
-          node tests/main-release-20261101.cjs ${{ matrix.browser }}
-          node tests/students-next-workspace-browser-20261030.cjs ${{ matrix.browser }}
-          if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/students-workspace-accessibility-20261030.cjs; fi
-          node tests/students-session-browser-20261027.cjs ${{ matrix.browser }}
-          node tests/app-browser-20261027.cjs ${{ matrix.browser }}
-          node tests/analytics-dashboard-browser-20261021.cjs ${{ matrix.browser }}
-          REGULATORY_BROWSER=${{ matrix.browser }} node tests/regulatory-browser.cjs
-          if [ "${{ matrix.browser }}" = "chromium" ]; then node tests/navigation-coordinate-layout.cjs; fi
+          node tests/main-share-link-browser-20261127.cjs "$BROWSER"
+          node tests/glossary-browser-20261127.cjs "$BROWSER"
+          node tests/glossary-hints-browser-20261127.cjs "$BROWSER"
+          node tests/main-home-roles-browser-20261127.cjs "$BROWSER"
+          node tests/main-home-upgrade-browser-20261128.cjs "$BROWSER"
+          node tests/general-polish-browser-20261205.cjs "$BROWSER"
+          node tests/input-ranges-browser-20261206.cjs "$BROWSER"
+          node tests/main-next-steps-browser-20261128.cjs "$BROWSER"
+          node tests/main-visual-results-browser-20261129.cjs "$BROWSER"
+          node tests/site-security-policy-browser-20261128.cjs "$BROWSER"
+          node tests/main-guide-video-links-browser-20261127.cjs "$BROWSER"
+          node tests/main-backup-compat-browser-20261127.cjs "$BROWSER"
+          node tests/main-tool-feedback-print-browser-20261127.cjs "$BROWSER"
+          node tests/main-result-locale-browser-20261101.cjs "$BROWSER"
+          node tests/main-release-20261101.cjs "$BROWSER"
+          node tests/students-next-workspace-browser-20261030.cjs "$BROWSER"
+          if [ "$BROWSER" = "chromium" ]; then node tests/students-workspace-accessibility-20261030.cjs; fi
+          node tests/students-session-browser-20261027.cjs "$BROWSER"
+          node tests/app-browser-20261027.cjs "$BROWSER"
+          node tests/analytics-dashboard-browser-20261021.cjs "$BROWSER"
+          REGULATORY_BROWSER="$BROWSER" node tests/regulatory-browser.cjs
+          if [ "$BROWSER" = "chromium" ]; then node tests/navigation-coordinate-layout.cjs; fi
+      - name: Save Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-traces-${{ matrix.browser }}-${{ matrix.shard }}
+          path: qa-playwright-traces/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Save screenshots, browser results and report exports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

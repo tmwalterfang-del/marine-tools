@@ -625,3 +625,6 @@ label{line-height:1.35}
 [data-theme="contrast"] #safety{--bg:#000;--bg2:#000;--panel:#000;--panel2:#111;--text:#fff;--line:#fff;--line2:#fff;--cyan:#ffed00;--red:#ffbdbd}
 @media(prefers-contrast:more){#safety{--text:#fff;--line:#fff;--line2:#fff;--cyan:#ffed00;--red:#ffbdbd}}
 @media(max-width:600px){.safety-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Long Norwegian compounds in home area buttons must wrap at 320 px (pseudo-locale test). */
+button.mt-icon-upgraded,button.mt-icon-upgraded *{min-width:0;overflow-wrap:anywhere;hyphens:auto}
