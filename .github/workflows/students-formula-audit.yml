@@ -90,6 +90,8 @@ on:
       - 'tests/main-calculator-nb-coverage-20261117.cjs'
       - 'tests/main-calculator-properties-20261117.cjs'
       - 'tests/main-calculator-properties-calcs-20261206.cjs'
+      - 'tests/oracle-export-20261207.cjs'
+      - 'tests/oracle-check-20261207.py'
       - 'tests/pseudo-locale-browser-20261206.cjs'
       - 'tests/offline-update-browser-20261206.cjs'
       - 'tests/trace-on-failure-20261206.cjs'
@@ -363,6 +365,13 @@ jobs:
           if-no-files-found: warn
       - name: Install symbolic mathematics test dependency
         run: python3 -m pip install sympy==1.14.0
+      - name: Independent Python library oracles (TEOS-10, WGS84 and units)
+        env:
+          ORACLE_OUTPUT: ${{ runner.temp }}/marine-tools-oracle-20261207.json
+        run: |
+          python3 -m pip install gsw==3.6.23 Pint==0.26.2 geographiclib==2.1
+          node tests/oracle-export-20261207.cjs "$ORACLE_OUTPUT"
+          python3 -P tests/oracle-check-20261207.py "$ORACLE_OUTPUT"
       - name: Independently check selected mathematical identities
         run: python3 tests/students-math-equations-20261020.py
       - name: Complete expression reference evidence and calculator regressions
