@@ -12,6 +12,7 @@ on:
       - 'tests/students-*.py'
       - 'tests/lib/**'
       - 'tests/fixtures/**'
+      - 'tests/visual/**'
       - 'scripts/generate-if97-reference-20261027.py'
       - 'tests/students-*.cjs'
       - 'tests/education-*.cjs'
@@ -112,6 +113,7 @@ on:
       - 'preview-server/**'
       - 'scripts/*20261030*'
       - '.github/workflows/students-formula-audit.yml'
+      - '.github/workflows/update-visual-baselines.yml'
       - 'regulatory/**'
       - 'regulatory.html'
       - 'assets/logo-144.webp'
@@ -145,6 +147,49 @@ permissions:
   contents: read
 
 jobs:
+  visual-320:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check for Linux visual baselines
+        id: baselines
+        shell: bash
+        run: |
+          if [ -d tests/visual/visual.spec.mjs-snapshots ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping visual comparison: no snapshot folder exists. Run Update visual baselines, then review and commit the Linux artifact."
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.baselines.outputs.present == 'true'
+        with:
+          node-version: '22'
+      - name: Install isolated visual test runner
+        if: steps.baselines.outputs.present == 'true'
+        working-directory: tests/visual
+        run: npm install --no-audit --no-fund --package-lock=false
+      - name: Compare Linux Chromium screenshots
+        if: steps.baselines.outputs.present == 'true'
+        working-directory: tests/visual
+        run: npm test
+      - name: Upload visual diff report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-diffs-linux
+          path: |
+            tests/visual/playwright-report/
+            tests/visual/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
   worker-runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -532,7 +577,7 @@ jobs:
   # nobody is watching. It records which jobs failed and links the run; it never re-runs or merges.
   nightly-failure-issue:
     if: failure() && github.event_name == 'schedule'
-    needs: [worker-runtime, validate, education-browsers]
+    needs: [worker-runtime, validate, education-browsers, visual-320]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
