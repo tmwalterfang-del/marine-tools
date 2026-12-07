@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths: ['privacy/**', 'privacy-policy.*', 'scripts/build-privacy.mjs', 'tests/privacy-main-browser.cjs', 'app.js', 'index.html', 'sw.js', '.github/workflows/privacy-main-review.yml', '.gitattributes', 'tests/lib/trace-on-failure-20261206.cjs']
   workflow_dispatch:
+# A newer commit on the same pull request cancels the older, now outdated run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 jobs:

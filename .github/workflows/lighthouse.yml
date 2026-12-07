@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths: ['index.html', '*.js', '*.css', 'vendor/**', 'lighthouserc.json', '.github/workflows/lighthouse.yml']
   workflow_dispatch:
+# A newer commit on the same pull request cancels the older, now outdated run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 jobs:
