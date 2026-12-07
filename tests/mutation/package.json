@@ -1,0 +1,14 @@
+{
+  "name": "marine-tools-calculator-mutation-tests",
+  "private": true,
+  "scripts": {
+    "mutation": "cd ../.. && node tests/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tests/mutation/stryker.config.cjs",
+    "mutation:dry-run": "npm run mutation -- --dryRunOnly"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "10.1.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
