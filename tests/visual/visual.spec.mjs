@@ -89,11 +89,11 @@ for (const locale of ['en', 'nb']) {
       );
       const mask = [page.locator('#utcClock, #riDataAge, #wxStatus, time[datetime]')];
       if (target.card) {
-        await expect(page.locator(target.card)).toHaveScreenshot(`${target.name}-${locale}.png`, {
-          mask,
-          // The sticky top bar would otherwise be painted over the top of the scrolled-to card.
-          style: '.topbar { position: static !important; }',
-        });
+        // Clip a full-page capture to the card from the top of the document, so the sticky
+        // top bar can never be painted over a scrolled-to card.
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        const clip = await page.locator(target.card).boundingBox();
+        await expect(page).toHaveScreenshot(`${target.name}-${locale}.png`, { fullPage: true, clip, mask });
       } else {
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await expect(page).toHaveScreenshot(`${target.name}-${locale}.png`, { fullPage: true, mask });
