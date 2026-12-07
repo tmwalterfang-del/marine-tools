@@ -82,6 +82,17 @@ for (const locale of ['en', 'nb']) {
         await Promise.all([...document.images].map(image => image.decode().catch(() => {})));
       }, locale);
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      // glossary-hints.js decorates each card once, from whatever text it has at that moment,
+      // which races with the language switch. Rebuild the term chips from the final text and
+      // wait for its 120 ms debounced scan, so the chips do not depend on timing.
+      await page.evaluate(() => {
+        document.querySelectorAll('.tool-card[data-mt-terms]').forEach(card => {
+          card.querySelectorAll('.tool-terms').forEach(row => row.remove());
+          card.removeAttribute('data-mt-terms');
+        });
+      });
+      await page.waitForFunction(() => document.querySelectorAll('.tool-card:not([data-mt-terms])').length === 0);
+      await page.waitForTimeout(300); // let a late scan triggered by the decoration itself settle
       await expect(page.locator('#mtReleaseDialog')).not.toBeVisible();
       // Idle health probes update the shared shell; await their settled mock state.
       await expect(page.locator('#apiText')).toHaveText(
@@ -89,7 +100,11 @@ for (const locale of ['en', 'nb']) {
       );
       const mask = [page.locator('#utcClock, #riDataAge, #wxStatus, time[datetime]')];
       if (target.card) {
-        await expect(page.locator(target.card)).toHaveScreenshot(`${target.name}-${locale}.png`, { mask });
+        // Clip a full-page capture to the card from the top of the document, so the sticky
+        // top bar can never be painted over a scrolled-to card.
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        const clip = await page.locator(target.card).boundingBox();
+        await expect(page).toHaveScreenshot(`${target.name}-${locale}.png`, { fullPage: true, clip, mask });
       } else {
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await expect(page).toHaveScreenshot(`${target.name}-${locale}.png`, { fullPage: true, mask });
