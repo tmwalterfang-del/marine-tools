@@ -14,7 +14,10 @@
  * https://polar.sh/docs/features/benefits/validate-license-keys
  */
 const PASS_DAYS=7;
-const ORIGINS=new Set(['https://marinetools.app','https://www.marinetools.app']);
+// The native apps' WebView origins (Capacitor Android, Capacitor iOS, Tauri on Windows). They only fetch parts that are
+// already free for everyone; content before freeFrom still needs a supporter pass, which the apps never hold.
+const APP_ORIGINS=['https://localhost','capacitor://localhost','http://tauri.localhost','https://tauri.localhost'];
+const ORIGINS=new Set(['https://marinetools.app','https://www.marinetools.app',...APP_ORIGINS]);
 const PREVIEW_ORIGIN=/^https:\/\/[a-z0-9-]+\.marine-tools-frontend-preview\.pages\.dev$/i;
 // Best-effort throttle per client IP and isolate, so scripted callers cannot use up Polar's
 // organisation rate limit (500 requests/minute). A Cloudflare rate-limiting rule can add a global limit.
