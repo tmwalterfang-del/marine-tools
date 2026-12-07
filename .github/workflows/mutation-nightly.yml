@@ -15,7 +15,7 @@ concurrency:
 jobs:
   mutation:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     # Informational only; never a pull-request or push gate.
     continue-on-error: true
     steps:

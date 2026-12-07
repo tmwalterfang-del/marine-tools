@@ -67,7 +67,7 @@ module.exports = {
   testRunner: 'command',
   commandRunner: { command: 'node tests/mutation/run-tests.cjs' },
   coverageAnalysis: 'off',
-  concurrency: 2,
+  concurrency: 4, // ubuntu-latest has 4 vCPUs; ~5900 mutants x ~3.6 s / 4 = ~1.5 h
   timeoutMS: 5000,
   timeoutFactor: 1.5,
   dryRunTimeoutMinutes: 2,
