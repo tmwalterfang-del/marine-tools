@@ -65,7 +65,7 @@ function renderRecent(){
   host.closest('.mt-sidebar-recent').hidden=!recent.length;if(!recent.length)return;
   recent.forEach(item=>{
     const b=document.createElement('button');b.type='button';b.className='nav-btn';b.append(iconSpan('recent'));
-    const copy=document.createElement('span');copy.className='mt-recent-copy';const title=document.createElement('b');title.textContent=item.title;const sub=document.createElement('small');sub.textContent=({fuel:'Fuel & Bunkering',engineering:'Engineering',electrical:'Electrical','vessel-calcs':'Vessel Calculations','energy-log':'Fuel & Energy Log','voyage-estimate':'Voyage Estimate',quick:'Quick Tools',weather:'Weather',navigation:'Navigation'})[item.page]||'Tools';copy.append(title,sub);b.append(copy);b.addEventListener('click',()=>openRecentTool(item));host.appendChild(b)
+    const copy=document.createElement('span');copy.className='mt-recent-copy';const title=document.createElement('b');title.textContent=item.title;const sub=document.createElement('small');sub.textContent=({fuel:'Fuel & Bunkering',engineering:'Engineering',electrical:'Electrical','vessel-calcs':'Vessel Calculations','energy-log':'Fuel & Energy Log','voyage-estimate':'Voyage Estimate','shift-calendar':'Shift Calendar',quick:'Quick Tools',weather:'Weather',navigation:'Navigation'})[item.page]||'Tools';copy.append(title,sub);b.append(copy);b.addEventListener('click',()=>openRecentTool(item));host.appendChild(b)
   })
 }
 function injectExtras(project){
@@ -83,7 +83,7 @@ function arrangeMenu(){
  const tools=group('mt-tool-group','Calculators'),voyage=group('mt-voyage-group','Voyage & weather'),learn=group('mt-learning-group','Look up & learn'),info=group('mt-information-group','Settings & information');
  const order=(host,nodes)=>{nodes=nodes.filter(Boolean);const now=[...host.children].filter(n=>nodes.includes(n));if(now.length!==nodes.length||now.some((n,i)=>n!==nodes[i]))nodes.forEach(n=>host.append(n));};
  const page=id=>nav.querySelector('.nav-btn[data-page="'+id+'"]');
- order(tools,['fuel','energy-log','engineering','electrical','vessel-calcs','quick'].map(page));
+ order(tools,['fuel','energy-log','engineering','electrical','vessel-calcs','quick','shift-calendar'].map(page));
  order(voyage,['voyage-estimate','navigation','weather','live-experimental'].map(page));
  for(const link of [...nav.querySelectorAll('a[href]')]){if(/downloads\.html|play\.google\.com/.test(link.getAttribute('href')))link.remove();}
  const navLink=(id,label,key)=>{let b=page(id);if(!b){b=document.createElement('button');b.type='button';b.className='nav-btn';b.dataset.page=id;b.append(iconSpan(key),document.createTextNode(label));}return b};

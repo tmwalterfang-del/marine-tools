@@ -68,7 +68,7 @@ let browser;
  const sb=await page.evaluate(()=>{const g=id=>[...document.querySelectorAll('#'+id+' > .nav-btn')].map(b=>b.dataset.page||b.getAttribute('href'));const nav=document.querySelector('.sidebar .nav-list');const fold=document.getElementById('mt-info-fold');
   return {tools:g('mt-tool-group'),voyage:g('mt-voyage-group'),learn:g('mt-learning-group'),foldOpen:fold?.open,foldItems:fold?[...fold.querySelectorAll('[data-page="profile"],[data-page="settings"],.nav-project')].length:0,fits:(()=>{const box=nav.getBoundingClientRect(),last=fold.querySelector("summary").getBoundingClientRect();return nav.scrollTop===0&&last.bottom<=box.bottom+1})(),
    eduIcon:document.querySelector('.sidebar a[href*="students"] .mt-nav-icon')?.dataset.mtIconKey||'education'}});
- assert.deepEqual(sb.tools,['fuel','energy-log','engineering','electrical','vessel-calcs','quick'],'calculator group');
+ assert.deepEqual(sb.tools,['fuel','energy-log','engineering','electrical','vessel-calcs','quick','shift-calendar'],'calculator group');
  assert.deepEqual(sb.voyage,['voyage-estimate','navigation','weather','live-experimental'],'voyage group');
  assert.deepEqual(sb.learn,['glossary-view','regulatory','/students/','workspace.html'],'look up & learn group');
  for(const r of sb.learn){if(['glossary-view','regulatory'].includes(r)){assert.equal(await page.locator('section.page#'+r).count(),1,'sidebar page exists: '+r);continue}const f=path.join(root,r.replace(/^\//,'').replace(/\/$/,'/index.html'));assert.ok(fs.existsSync(f),'sidebar link exists: '+r)}
