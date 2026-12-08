@@ -86,8 +86,8 @@ function arrangeMenu(){
  order(tools,['fuel','energy-log','engineering','electrical','vessel-calcs','quick'].map(page));
  order(voyage,['voyage-estimate','navigation','weather','live-experimental'].map(page));
  for(const link of [...nav.querySelectorAll('a[href]')]){if(/downloads\.html|play\.google\.com/.test(link.getAttribute('href')))link.remove();}
- const navLink=(href,label,key)=>{let a=nav.querySelector('a.nav-btn[data-mt-nav="'+href+'"]');if(!a){a=document.createElement('a');a.className='nav-btn';a.href=href;a.dataset.mtNav=href;a.append(iconSpan(key),document.createTextNode(label));}return a};
- order(learn,[navLink('glossary.html','Glossary','glossary'),navLink('regulatory.html','Regulations & ECA','regulatory'),nav.querySelector('a[href*="students"]'),nav.querySelector('a[href="workspace.html"]')]);
+ const navLink=(id,label,key)=>{let b=page(id);if(!b){b=document.createElement('button');b.type='button';b.className='nav-btn';b.dataset.page=id;b.append(iconSpan(key),document.createTextNode(label));}return b};
+ order(learn,[navLink('glossary-view','Glossary','glossary'),navLink('regulatory','Regulations & ECA','regulatory'),nav.querySelector('a[href*="students"]'),nav.querySelector('a[href="workspace.html"]')]);
  const edu=nav.querySelector('a[href*="students"]'),eduIcon=edu?.querySelector(':scope > span:first-child');if(eduIcon&&!edu.dataset.mtIcon){eduIcon.className='mt-nav-icon';eduIcon.innerHTML=svg(icons.education);edu.dataset.mtIcon='1';}
  const label=info.querySelector('.nav-label');if(label)label.hidden=true;
  let fold=document.getElementById('mt-info-fold');
