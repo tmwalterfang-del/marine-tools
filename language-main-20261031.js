@@ -4,6 +4,19 @@ window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CAT
   "Shift Calendar": "Turnuskalender",
   "Download calendar (.ics)": "Last ned kalender (.ics)",
   "Download PDF": "Last ned PDF",
+  "PDF style": "PDF-stil",
+  "Classic": "Klassisk",
+  "Year overview": "Årsoversikt",
+  "Black and white": "Sort/hvitt",
+  "Sidebar": "Sidestolpe",
+  "Company name (optional)": "Firmanavn (valgfritt)",
+  "Used for this PDF only. Not saved or included in backups.": "Brukes bare i denne PDF-en. Lagres ikke og tas ikke med i sikkerhetskopier.",
+  "Year overview always exports 12 months from the first month.": "Årsoversikten eksporterer alltid 12 måneder fra første måned.",
+  "Company": "Firma",
+  "Cycle": "Syklus",
+  "Days on": "Dager på",
+  "Days off": "Fridager",
+  "Planning aid, not an official roster": "Planleggingshjelp, ikke offisiell vaktplan",
   "Print": "Skriv ut",
   "PDF exported.": "PDF eksportert.",
   "Calendar exported.": "Kalender eksportert.",
@@ -542,6 +555,7 @@ window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CAT
   "More in the glossary →": "Mer i ordlisten →",
   "Maritime glossary and abbreviations →": "Maritim ordliste og forkortelser →",
   "Glossary": "Ordliste",
+  "The reference opens below inside Marine Tools.": "Oppslagsverket åpnes nedenfor inne i Marine Tools.",
   "Start with your job, direct tool links & lessons for teachers": "Start med jobben din, direkte verktøylenker og timer for lærere",
   "Start with your job: the home page groups the tools by task – bunkering, passage planning, the electrical watch, an ECA, stability, the shore office and teaching.": "Start med jobben din: forsiden samler verktøyene etter oppgave – bunkring, seilasplanlegging, elektrovakten, ECA, stabilitet, landkontoret og undervisning.",
   "Every calculator has its own link, and guide links can fill in the example values from the Marine Tools videos (nothing is saved).": "Hver kalkulator har sin egen lenke, og lenker fra guidene kan fylle inn eksempelverdiene fra Marine Tools-videoene (ingenting lagres).",
@@ -2909,4 +2923,11 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  'Marine Tools is now available for iPhone and iPad in the App Store, alongside Android on Google Play.':'Marine Tools er nå tilgjengelig for iPhone og iPad i App Store, i tillegg til Android på Google Play.',
  'The home page links to both app stores.':'Startsiden har lenker til begge appbutikkene.',
  'The apps ask before sending optional, anonymous usage statistics; you can change this in Settings.':'Appene spør før de sender valgfri, anonym bruksstatistikk; du kan endre dette i Innstillinger.'
+});
+/* Release 8.20.0. */
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "Shift calendar & references inside the app":"Turnuskalender og oppslag inne i appen",
+ "New: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.":"Nytt: Turnuskalender – sett opp turnusen din, for eksempel 2/2 dager eller 1/1/1/3 uker, se arbeidsdager og timer måned for måned, og ha flere turnuser lagret på denne enheten.",
+ "Download your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.":"Last ned turnusen som PDF i fire utseender – Klassisk, Årsoversikt, Sort/hvitt eller Sidestolpe – med valgfritt firmanavn, eller som kalenderfil (.ics) til telefonen.",
+ "Regulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand.":"Regelverk & ECA og Ordliste åpnes nå inne i Marine Tools, med menyen tilgjengelig."
 });

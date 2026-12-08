@@ -153,6 +153,13 @@ let browser;
     await page.setViewportSize({width,height:800}); await page.waitForFunction(w => innerWidth === w && matchMedia('(min-width:360px)').matches === (w >= 360), width);
     await page.evaluate(locale=>MT_I18N.set(locale),locale);
     assert.equal(await page.locator('#sc-save').innerText(),locale==='nb'?'Lagre turnus':'Save rotation');
+    assert.equal(await page.locator('label[for="sc-pdf-style"]').innerText(),locale==='nb'?'PDF-stil':'PDF style');
+    assert.equal(await page.locator('label[for="sc-pdf-company"]').innerText(),locale==='nb'?'Firmanavn (valgfritt)':'Company name (optional)');
+    assert.deepEqual(await page.locator('#sc-pdf-style option').allTextContents(),locale==='nb'?['Klassisk','Årsoversikt','Sort/hvitt','Sidestolpe']:['Classic','Year overview','Black and white','Sidebar']);
+    await page.selectOption('#sc-pdf-style','year');await page.fill('#sc-pdf-company','M'.repeat(60));
+    for(const selector of ['#sc-pdf-style','#sc-pdf-company','#sc-pdf','#sc-pdf-company-hint','#sc-pdf-year-hint']) {
+      assert.ok(await page.locator(selector).evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&(el.tagName==='INPUT'||el.scrollWidth<=el.clientWidth);}),locale+' '+selector+' fits '+width);
+    }
     assert.equal(await page.locator('#sc-editor-details>summary').innerText(),locale==='nb'?'Rediger turnus':'Edit rotation');
     assert.match(await page.locator('#sc-period').innerText(),locale==='nb'?/01\.01\.2027.*31\.01\.2027/:/1 Jan 2027.*31 Jan 2027/);
     await page.click('[data-sc-date="2027-01-05"]');
@@ -195,6 +202,7 @@ let browser;
   await fill('#sc-hours-0','11,5');await save();
   await page.clock.setFixedTime(new Date('2026-12-08T12:00:00Z'));
   const calendarDownloads=[];
+  await page.selectOption('#sc-pdf-style','classic');await page.fill('#sc-pdf-company','Ephemeral Sjø AS');
   for(const locale of ['en','nb']) {
     await page.evaluate(locale=>MT_I18N.set(locale),locale);
     const downloadPromise=page.waitForEvent('download');await page.click('#sc-ics');const download=await downloadPromise;
@@ -210,6 +218,9 @@ let browser;
     assert.equal(pdfBytes.subarray(0,4).toString(),'%PDF');assert.match(pdfBytes.toString('latin1'),/%%EOF\n$/);
     await page.waitForFunction(()=>/PDF (exported|eksportert)\./.test(document.querySelector('#sc-status').textContent));
     assert.match(pdfBytes.toString('latin1'),/\/Subtype \/Image.*\/DCTDecode/,'real canvas JPEG is embedded');
+    assert.ok(pdfBytes.toString('latin1').includes('Ephemeral Sj\xf8 AS'),'company reaches real downloaded PDF');
+    assert.equal(await page.locator('#sc-pdf-style').inputValue(),'classic');
+    assert.equal(await page.locator('#sc-pdf-company').inputValue(),'Ephemeral Sjø AS');
     await page.click('#sc-print');
     await page.emulateMedia({media:'print'});
     const layout=page.locator('#sc-print-layout');
@@ -226,6 +237,23 @@ let browser;
     await page.emulateMedia({media:'screen'});
   }
   assert.equal(calendarDownloads[0],calendarDownloads[1],'language switching preserves calendar export bytes');
+  for(const style of ['year','mono','sidebar']) {
+    await page.selectOption('#sc-pdf-style',style);
+    const pending=page.waitForEvent('download');await page.click('#sc-pdf');const file=await pending;
+    const pdf=fs.readFileSync(await file.path()).toString('latin1');
+    assert.equal([...pdf.matchAll(/\/Type \/Page\b/g)].length,1,style+' download page count');
+    assert.ok(pdf.includes('Ephemeral Sj\xf8 AS'),style+' download company');
+  }
+  assert.ok(await page.evaluate(()=>Object.values(localStorage).every(v=>!v.includes('Ephemeral')&&!v.includes('pdfStyle'))),'export inputs never persist');
+  // Inspect the actual mono canvas: white background and grayscale logo pixels.
+  await page.selectOption('#sc-pdf-style','mono');
+  await page.evaluate(()=>{
+    const encode=HTMLCanvasElement.prototype.toBlob;
+    window.__monoCanvas=null;
+    HTMLCanvasElement.prototype.toBlob=function(...args){const pixels=this.getContext('2d').getImageData(0,0,this.width,this.height).data;window.__monoCanvas={corner:Array.from(pixels.slice(0,4)),gray:true};for(let i=0;i<pixels.length;i+=4)if(pixels[i]!==pixels[i+1]||pixels[i+1]!==pixels[i+2])window.__monoCanvas.gray=false;return encode.apply(this,args);};
+  });
+  const monoPending=page.waitForEvent('download');await page.click('#sc-pdf');await monoPending;
+  assert.deepEqual(await page.evaluate(()=>window.__monoCanvas),{corner:[255,255,255,255],gray:true});
   assert.equal(await page.evaluate(()=>window.__printed),2,'print calls window.print');
   await page.evaluate(()=>{
     window.__nativeSaves=[];window.__downloadAnchors=0;

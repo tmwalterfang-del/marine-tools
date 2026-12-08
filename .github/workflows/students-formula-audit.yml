@@ -26,6 +26,10 @@ on:
       - 'language-*20261031.js'
       - 'product-*20261031.*'
       - 'sidebar-v858.js'
+      - 'reference-embed.js'
+      - 'styles.css'
+      - 'tests/in-app-reference-browser-20261208.cjs'
+      - 'tests/app-package-20261027.mjs'
       - 'tests/marine-systems-*'
       - 'tests/site-discovery-browser.cjs'
       - 'tests/site-offline-browser.cjs'
@@ -572,6 +576,7 @@ jobs:
           node tests/main-tool-links-browser-20261127.cjs "$BROWSER"
           node tests/main-logo-weight-20261127.cjs
           node tests/main-share-link-browser-20261127.cjs "$BROWSER"
+          node tests/in-app-reference-browser-20261208.cjs "$BROWSER"
           node tests/glossary-browser-20261127.cjs "$BROWSER"
           node tests/glossary-hints-browser-20261127.cjs "$BROWSER"
           node tests/main-home-roles-browser-20261127.cjs "$BROWSER"

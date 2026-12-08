@@ -664,3 +664,6 @@ input, select, textarea { background-color:#061c2c; border-color:#28536a; }
 .voyage-findings { border-left:3px solid #28c4f4; }
 @media screen and (min-width:1001px) { .map-column { position:sticky; top:12px; } }
 @media print { .map-column { position:static; } }
+
+/* Embedded references use the Marine Tools header and language control. */
+.mt-reference-embed .top{display:none}

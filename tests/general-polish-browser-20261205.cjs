@@ -58,7 +58,7 @@ let browser;
  assert(await page.locator('[data-tool-title="Power factor correction"] .search-formula-reference[open]').isVisible(),'reference opens without a calculation');
  // openTool focuses/scrolls the card on a short timer; let it settle so it cannot blur the next search box.
  await page.waitForTimeout(800);
- await visit();await page.fill('#homeToolSearch','BOP');assert.equal(await page.locator('.home-search-glossary').getAttribute('href'),'glossary.html?q=BOP');await page.press('#homeToolSearch','Enter');await page.waitForURL('**/glossary.html?q=BOP');
+ await visit();await page.fill('#homeToolSearch','BOP');assert.equal(await page.locator('.home-search-glossary').getAttribute('href'),'glossary.html?q=BOP');await page.press('#homeToolSearch','Enter');await page.waitForURL('**/#glossary-view?q=BOP');assert.equal(await page.locator('#glossary-view iframe').getAttribute('src'),base+'/glossary.html?embed=1&q=BOP');
 
  // Keyboard pin, reorder and unpin persist using the original favourite format.
  await visit();await keyboardClick(page.locator('#homeShortcuts [data-home-action="pin"]').first());assert.equal((await favorites()).length,1);

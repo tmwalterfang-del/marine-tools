@@ -111,6 +111,25 @@ assert.equal(d.querySelector('#sc-pdf').textContent,'Last ned PDF');
 assert.equal(d.querySelector('#sc-print').textContent,'Skriv ut');
 assert.ok(d.querySelector('#sc-pdf').classList.contains('primary'));
 assert.ok(d.querySelector('#sc-print').classList.contains('ghost'));
+assert.equal(d.querySelector('#sc-pdf-style').value,'classic');
+assert.equal(d.querySelector('label[for="sc-pdf-style"]').textContent,'PDF-stil');
+assert.equal(d.querySelector('label[for="sc-pdf-company"]').textContent,'Firmanavn (valgfritt)');
+assert.deepEqual([...d.querySelectorAll('#sc-pdf-style option')].map(o=>o.textContent),['Klassisk','Årsoversikt','Sort/hvitt','Sidestolpe']);
+assert.equal(d.querySelector('#sc-pdf-company').maxLength,60);
+assert.equal(d.querySelector('#sc-pdf-company').getAttribute('aria-describedby'),'sc-pdf-company-hint');
+assert.match(d.querySelector('#sc-pdf-company-hint').textContent,/Lagres ikke/);
+const writes=[],storageSet=w.Storage.prototype.setItem;
+w.Storage.prototype.setItem=function(key,value){writes.push([key,value]);return storageSet.call(this,key,value);};
+const pdfOptions=[],originalPdf=w.MT_SHIFT_PDF.toPdf;
+w.MT_SHIFT_PDF.toPdf=options=>{pdfOptions.push(options);return originalPdf(options);};
+fill('#sc-pdf-company','Ephemeral Sjø AS');change('#sc-pdf-style','sidebar');
+const beforeOptions=w.localStorage.getItem(KEY);
+w.MT_I18N.locale='en';w.dispatchEvent(new w.Event('mt-locale-change'));
+assert.equal(d.querySelector('#sc-pdf-company').value,'Ephemeral Sjø AS','locale redraw preserves export input');
+assert.equal(d.querySelector('#sc-pdf-style').value,'sidebar');
+assert.equal(w.localStorage.getItem(KEY),beforeOptions,'export options never trigger storage writes');
+assert.equal(writes.length,0);
+w.MT_I18N.locale='nb';w.dispatchEvent(new w.Event('mt-locale-change'));
 // Image load failure uses a valid PDF without a logo; actual click + async save completion.
 w.Image=class {set src(value){assert.equal(value,'assets/logo-144.webp');w.queueMicrotask(()=>this.onerror());}};
 const exportClick=async selector=>{
@@ -123,6 +142,17 @@ const pdfBuffer=await new Promise((resolve,reject)=>{const reader=new w.FileRead
 const pdf=Buffer.from(pdfBuffer).toString('latin1');
 assert.ok(pdf.startsWith('%PDF-1.4'));assert.ok(pdf.endsWith('%%EOF\n'));assert.doesNotMatch(pdf,/\/Subtype \/Image/);
 assert.equal(d.querySelector('#sc-status').textContent,'PDF eksportert.');
+assert.equal(pdfOptions.at(-1).style,'sidebar');assert.equal(pdfOptions.at(-1).company,'Ephemeral Sjø AS');
+assert.ok(pdf.includes('Ephemeral Sj\xf8 AS'));
+for(const style of ['classic','year','mono','sidebar']) {
+  change('#sc-pdf-style',style);await exportClick('#sc-pdf');
+  assert.equal(pdfOptions.at(-1).style,style);assert.equal(pdfOptions.at(-1).company,'Ephemeral Sjø AS');
+}
+assert.ok(writes.every(([key,value])=>!String(value).includes('Ephemeral')&&!String(value).includes('pdfStyle')),'no export presentation in any localStorage writes');
+assert.ok(!JSON.stringify([...Array(w.localStorage.length)].map((_,i)=>w.localStorage.getItem(w.localStorage.key(i)))).includes('Ephemeral'));
+w.Storage.prototype.setItem=storageSet;
+render();assert.equal(d.querySelector('#sc-pdf-style').value,'sidebar','last style survives remount in memory');
+assert.equal(d.querySelector('#sc-pdf-company').value,'','company is not retained across remounts');
 // Native saves use the platform hooks exclusively, with raw bytes/text and exact MIME types.
 let savedPdf,savedIcs;w.MT_NATIVE_APP=true;
 w.MT_PLATFORM={saveBytes:async(...args)=>{savedPdf=args;},saveText:async(...args)=>{savedIcs=args;}};
@@ -160,8 +190,10 @@ w.HTMLCanvasElement.prototype.getContext=function(type){
 w.HTMLCanvasElement.prototype.toBlob=function(callback,type){assert.equal(type,'image/jpeg');callback(new w.Blob([new w.Uint8Array(jpegBytes)],{type}));};
 w.MT_PLATFORM.saveBytes=async(...args)=>{savedPdf=args;};
 await exportClick('#sc-pdf');
-assert.deepEqual(canvasCalls,['#061c2f',[0,0,144,144],[0,0,144,144]]);
+assert.deepEqual(canvasCalls,['#061724',[0,0,144,144],[0,0,144,144]]);
 assert.match(Buffer.from(savedPdf[1]).toString('latin1'),/\/Subtype \/Image.*\/DCTDecode/);
+canvasCalls.length=0;change('#sc-pdf-style','mono');await exportClick('#sc-pdf');
+assert.deepEqual(canvasCalls,['#ffffff',[0,0,144,144],[0,0,144,144]]);
 w.HTMLCanvasElement.prototype.toBlob=()=>{throw new Error('Canvas unavailable');};
 await exportClick('#sc-pdf');
 assert.doesNotMatch(Buffer.from(savedPdf[1]).toString('latin1'),/\/Subtype \/Image/);

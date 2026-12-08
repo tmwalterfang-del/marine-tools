@@ -16,8 +16,11 @@
   };
   const displayDate = iso => dayFormats[locale()].format(new Date(iso + 'T00:00:00Z'));
   const colour = token => (Object.prototype.hasOwnProperty.call(PALETTE,token) ? PALETTE[token] : PALETTE.grey)[1];
+  const PDF_STYLES = {classic:'Classic',year:'Year overview',mono:'Black and white',sidebar:'Sidebar'};
+  // Export presentation is session-only. Never attach these values to rotation/store data.
+  let pdfStyle = 'classic';
   // A missing/unsupported image or canvas must never prevent a calendar export.
-  function pdfLogo() {
+  function pdfLogo(style) {
     return new Promise(resolve => {
       let finished=false;
       const done=value=>{if(!finished){finished=true;root.clearTimeout(timer);resolve(value);}};
@@ -29,7 +32,10 @@
           try {
             const canvas=document.createElement('canvas');canvas.width=144;canvas.height=144;
             const context=canvas.getContext('2d');if(!context){done(null);return;}
-            context.fillStyle='#061c2f';context.fillRect(0,0,144,144);context.drawImage(image,0,0,144,144);
+            context.fillStyle=style==='mono'?'#ffffff':'#061724';context.fillRect(0,0,144,144);
+            context.drawImage(image,0,0,144,144);
+            // Canvas filters are missing in WebKit (Safari/iOS), so convert pixels directly.
+            if(style==='mono'){const data=context.getImageData(0,0,144,144),p=data.data;for(let i=0;i<p.length;i+=4){const y=Math.round(.299*p[i]+.587*p[i+1]+.114*p[i+2]);p[i]=p[i+1]=p[i+2]=y;}context.putImageData(data,0,0);}
             canvas.toBlob(blob=>{
               try {
                 if(!blob||blob.type!=='image/jpeg'){done(null);return;}
@@ -50,7 +56,7 @@
     root.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function exportName(r, from, extension) {
-    const slug=r.title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,60)||'rotation';
+    const slug=r.title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,80)||'rotation';
     return 'marine-tools-shift-'+slug+'-'+from.slice(0,7)+'.'+extension;
   }
   const button = (id, text, attrs = '') => '<button type="button" class="btn" id="' + id + '" ' + attrs + '>' + esc(T(text)) + '</button>';
@@ -66,6 +72,7 @@
     let state = store.load(), drafts = new Map(), viewMonth = '', months = 1, selectedDay = null, overrideDraft = null;
     let confirming = false, status = '', invalid = new Map(), selectedTemplate = '28/28', editorOpen = false;
     const custom = {pattern:'', unit:'weeks', hours:'12'};
+    let pdfCompany = '';
     const active = () => state.rotations.find(r => r.id === state.active);
     function draft() {
       const r = active(); if (!r) return null;
@@ -192,7 +199,10 @@
         (r?calendar():'') + overrideHtml() + (r?editorHtml(edit):'') + '<p id="sc-status" role="status">' + esc(T(status)) + '</p></div>';
       printLayout();
       const output=host.querySelector('.sc-controls');
-      if(output)output.insertAdjacentHTML('beforeend','<div class="sc-actions sc-export">'+button('sc-pdf','Download PDF')+button('sc-ics','Download calendar (.ics)')+(!root.MT_PLATFORM&&!root.MT_NATIVE_APP?button('sc-print','Print'):'')+'</div>');
+      if(output)output.insertAdjacentHTML('beforeend',
+        '<div class="sc-pdf-options"><div><label for="sc-pdf-style">'+esc(T('PDF style'))+'</label><select id="sc-pdf-style" aria-describedby="sc-pdf-year-hint">'+Object.entries(PDF_STYLES).map(([value,label])=>'<option value="'+value+'"'+(pdfStyle===value?' selected':'')+'>'+esc(T(label))+'</option>').join('')+'</select><small id="sc-pdf-year-hint">'+esc(T('Year overview always exports 12 months from the first month.'))+'</small></div>'+
+        '<div><label for="sc-pdf-company">'+esc(T('Company name (optional)'))+'</label><input id="sc-pdf-company" type="text" maxlength="60" autocomplete="off" value="'+esc(pdfCompany)+'" aria-describedby="sc-pdf-company-hint"><small id="sc-pdf-company-hint">'+esc(T('Used for this PDF only. Not saved or included in backups.'))+'</small></div></div>'+
+        '<div class="sc-actions sc-export">'+button('sc-pdf','Download PDF')+button('sc-ics','Download calendar (.ics)')+(!root.MT_PLATFORM&&!root.MT_NATIVE_APP?button('sc-print','Print'):'')+'</div>');
       host.querySelector('#sc-pdf')?.classList.add('primary');
       host.querySelector('#sc-print')?.classList.add('ghost');
       bind();
@@ -200,6 +210,8 @@
     }
     function bind() {
       const on = (id, action) => { const el=host.querySelector('#'+id);if(el)el.onclick=action; };
+      const style=host.querySelector('#sc-pdf-style');if(style)style.onchange=()=>{pdfStyle=style.value;};
+      const company=host.querySelector('#sc-pdf-company');if(company)company.oninput=()=>{pdfCompany=company.value;};
       on('sc-backup',()=>root.__marineToolsExportData());
       const template=host.querySelector('#sc-template');template.value=selectedTemplate;template.onchange=()=>{
         const wasCustom=selectedTemplate==='custom';
@@ -211,20 +223,19 @@
       const unit=host.querySelector('#sc-pattern-unit');if(unit)unit.onchange=()=>custom.unit=unit.value;
       const hours=host.querySelector('#sc-pattern-hours');if(hours)hours.oninput=()=>custom.hours=hours.value;
       on('sc-print',()=>{
-        if(root.MT_PLATFORM)return;
         if(!saveRotation())return;
         try {root.print();}catch(error){status='Printing is not available in this browser.';draw();}
       });
       const exportStatus=message=>{status=message;host.querySelector('#sc-status').textContent=T(status);};
       on('sc-pdf',async()=>{
         if(!saveRotation())return;
-        const r=clone(active()),range=period(),count=months,language=locale();
-        const strings=Object.fromEntries(['Period','Legend','days','Before start','Start date','Period total','Mon','Tue','Wed','Thu','Fri','Sat','Sun',NOTE].map(s=>[s,T(s)]));
+        const r=clone(active()),range=period(),count=months,language=locale(),style=pdfStyle,company=pdfCompany;
+        const strings=Object.fromEntries(['Shift Calendar','Company','Cycle','Hours','Days on','Days off','Period','Legend','day','days','Before start','Start date','Period total','Mon','Tue','Wed','Thu','Fri','Sat','Sun','Planning aid, not an official roster',NOTE].map(s=>[s,T(s)]));
         try {
-          const logoJpeg=await pdfLogo();
-          const bytes=root.MT_SHIFT_PDF.toPdf({rotation:r,fromIso:range.from,toIsoInclusive:range.to,months:count,locale:language,strings,logoJpeg,logoSize:{width:144,height:144}});
+          const logoJpeg=await pdfLogo(style);
+          const bytes=root.MT_SHIFT_PDF.toPdf({rotation:r,fromIso:range.from,toIsoInclusive:range.to,months:count,locale:language,style,company,strings,logoJpeg,logoSize:{width:144,height:144}});
           const name=exportName(r,range.from,'pdf');
-          if(root.MT_PLATFORM){const result=await root.MT_PLATFORM.saveBytes(name,bytes,'application/pdf');if(result?.cancelled)return;}
+          if(typeof root.MT_PLATFORM?.saveBytes==='function')await root.MT_PLATFORM.saveBytes(name,bytes,'application/pdf');
           else download(name,bytes,'application/pdf');
           exportStatus('PDF exported.');
         }catch(error){exportStatus('PDF could not be exported. Please try again.');}
@@ -234,7 +245,7 @@
         const r=active(), range=period(), stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
         try {
           const text=root.MT_SHIFT_ICS.toIcs(r,range.from,range.to,stamp),name=exportName(r,range.from,'ics');
-          if(root.MT_PLATFORM){const result=await root.MT_PLATFORM.saveText(name,text,'text/calendar');if(result?.cancelled)return;}
+          if(typeof root.MT_PLATFORM?.saveText==='function')await root.MT_PLATFORM.saveText(name,text,'text/calendar');
           else download(name,text,'text/calendar;charset=utf-8');
           exportStatus('Calendar exported.');
         }catch(error){exportStatus('Calendar could not be exported. Please try again.');}

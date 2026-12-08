@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const API=/\.chatgpt\.site$/i.test(location.hostname)?'/live-api':/(?:\.pages\.dev|\.chatgpt\.site)$/i.test(location.hostname)?'https://feature-qa-integrated-preview-20261015.api.marinetools.app':'https://api.marinetools.app';
-const APP_VERSION='8.19.0';
+const APP_VERSION='8.20.0';
 const SURVEY_URL='https://tally.so/r/5BWVZQ';
 const SUGGEST_URL='mailto:contact@marinetools.app?subject=Marine%20Tools%20suggestion&body=Hi%2C%0A%0AI%20have%20a%20suggestion%20for%20Marine%20Tools.%0A%0AArea%20/%20tool%3A%0ASuggestion%20or%20problem%3A%0AWhat%20would%20make%20this%20better%3A%0AOptional%20context%3A%0A%0ARegards%2C%0A';
 const SUPPORT_URL='https://buymeacoffee.com/marinetools';
@@ -232,13 +232,70 @@ function loadLeaflet(){
 }
 function loadSupportWidget(){if(bmcLoaded||document.querySelector('script[data-name="BMC-Widget"]'))return;bmcLoaded=true;const s=document.createElement('script');s.src='https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js';s.async=true;s.dataset.name='BMC-Widget';s.dataset.cfasync='false';s.dataset.id='marinetools';s.dataset.description='Support Marine Tools on Buy Me a Coffee';s.dataset.message='Enjoying Marine Tools? Support continued development and help keep the tools free.';s.dataset.color='#159fe4';s.dataset.position='Right';s.dataset.x_margin='18';s.dataset.y_margin='18';document.body.appendChild(s)}
 function scheduleIdle(fn,timeout=2500){if('requestIdleCallback'in window)requestIdleCallback(fn,{timeout});else setTimeout(fn,timeout)}
-const PAGE_RENDERERS={'home':renderHome,'safety':renderSafety,'challenges':renderChallenges,'ships':renderShips,'formulas':renderFormulas,'exam':renderExam,'scenarios':renderScenarios,'tanks':renderTanks,'performance':renderPerformance,'faults':renderFaults,'systems':renderSystems,'stability':renderStability,'workbench':renderWorkbench,'switchboard':renderSwitchboard,'notebook':renderNotebook,'decisions':renderDecisions,'sketch':renderSketch,'live-experimental':renderLiveExperimental,'route-intelligence':renderRouteIntelligence,'navigation':renderNavigation,'weather':renderWeather,'fuel':renderFuel,'vessel-calcs':renderVessel,'voyage-estimate':renderVoyageEstimate,'shift-calendar':renderShiftCalendar,'voyage-planning-lab':renderVoyagePlanningDraft,'engineering':renderEngineering,'electrical':renderElectrical,'quick':renderQuick,'profile':renderProfile,'settings':renderSettings,'survey':renderSurvey,'suggestions':renderSuggestions,'support':renderSupport,'contact':renderContact,'about':renderAbout,'privacy':renderPrivacy};
+const REFERENCE_PAGES={'regulatory':['regulatory.html','Regulations & ECA'],'glossary-view':['glossary.html','Glossary']};
+let referenceResizeObserver=null;
+function referenceHashPage(){return location.hash.slice(1).split('?')[0]}
+function referenceSource(id){
+ const url=new URL(REFERENCE_PAGES[id][0],location.href),params=new URLSearchParams(location.hash.split('?')[1]||'');
+ url.searchParams.set('embed','1');if(params.has('q'))url.searchParams.set('q',params.get('q'));
+ url.hash=params.get('entry')||'';return url.href;
+}
+function sizeReferenceFrame(){
+ const frame=document.querySelector('.page.active .reference-frame');
+ if(frame)frame.style.height=Math.max(0,innerHeight-(frame.getBoundingClientRect().top+scrollY))+'px';
+}
+function renderReference(id){
+ const root=document.getElementById(id);if(root.querySelector('iframe'))return;
+ if(!referenceResizeObserver&&typeof ResizeObserver==='function'){
+  referenceResizeObserver=new ResizeObserver(sizeReferenceFrame);
+  for(const element of document.querySelectorAll('.topbar,#offlineBanner'))referenceResizeObserver.observe(element);
+ }
+ root.classList.add('reference-page');root.dataset.noTranslate='';
+ // Screen-reader heading and status text (also gives the page a text alternative to the frame).
+ const heading=document.createElement('h1');heading.className='sr-only reference-heading';heading.textContent=mainTranslate(REFERENCE_PAGES[id][1]);
+ const hint=document.createElement('p');hint.className='sr-only reference-hint';hint.textContent=mainTranslate('The reference opens below inside Marine Tools.');root.append(heading,hint);
+ const frame=document.createElement('iframe');frame.className='reference-frame';
+ frame.title=mainTranslate(REFERENCE_PAGES[id][1]);frame.dataset.locale=mainLocale();
+ root.append(frame);frame.addEventListener('load',sizeReferenceFrame);
+}
+function syncReference(id,refresh=false){
+ const frame=document.querySelector('#'+id+' .reference-frame');if(!frame)return;
+ // Explicit links reset glossary filters and let the planner consume a new route transfer.
+ // Replacing a reused frame's document avoids extra iframe entries in browser Back/Forward.
+ if(frame.dataset.stale&&frame.dataset.source&&!refresh&&frame.dataset.source===referenceSource(id)){delete frame.dataset.stale;frame.contentWindow.location.reload();sizeReferenceFrame();return}delete frame.dataset.stale;const source=referenceSource(id);if(refresh||frame.dataset.source!==source){const mounted=!!frame.dataset.source;frame.dataset.source=source;if(mounted)frame.contentWindow.location.replace(source);else frame.src=source}
+ sizeReferenceFrame();
+}
+function openReferenceHref(href){
+ const url=new URL(href,location.href),id=Object.keys(REFERENCE_PAGES).find(key=>url.origin===location.origin&&url.pathname===new URL(REFERENCE_PAGES[key][0],location.href).pathname);
+ if(!id)return false;
+ const params=new URLSearchParams();if(url.searchParams.has('q'))params.set('q',url.searchParams.get('q'));
+ if(url.hash)params.set('entry',decodeURIComponent(url.hash.slice(1)));
+ const target=new URL(location.href);target.search='';target.hash=id+(params.size?'?'+params:'');
+ if(target.href!==location.href)history.pushState(null,'',target);page(id,true);return true;
+}
+window.addEventListener('resize',sizeReferenceFrame);
+window.addEventListener('mt-locale-change',()=>{
+ for(const [id,config] of Object.entries(REFERENCE_PAGES)){
+  const frame=document.querySelector('#'+id+' .reference-frame');if(!frame)continue;
+  frame.title=mainTranslate(config[1]);
+  const root=document.getElementById(id),heading=root.querySelector('.reference-heading'),hint=root.querySelector('.reference-hint');if(heading)heading.textContent=mainTranslate(config[1]);if(hint)hint.textContent=mainTranslate('The reference opens below inside Marine Tools.');if(frame.dataset.locale===mainLocale())continue;
+  frame.dataset.locale=mainLocale();
+  // Preserve the current tab/entry/query, including navigation made inside the frame.
+  // Hidden frames reload when shown again (some engines skip reloads of hidden frames).
+  if(document.getElementById(id).classList.contains('active'))frame.contentWindow.location.reload();else frame.dataset.stale='1';
+ }
+});
+window.addEventListener('hashchange',()=>{const id=requestedInitialPage();if(id)page(id)});
+const PAGE_RENDERERS={'regulatory':()=>renderReference('regulatory'),'glossary-view':()=>renderReference('glossary-view'),'home':renderHome,'safety':renderSafety,'challenges':renderChallenges,'ships':renderShips,'formulas':renderFormulas,'exam':renderExam,'scenarios':renderScenarios,'tanks':renderTanks,'performance':renderPerformance,'faults':renderFaults,'systems':renderSystems,'stability':renderStability,'workbench':renderWorkbench,'switchboard':renderSwitchboard,'notebook':renderNotebook,'decisions':renderDecisions,'sketch':renderSketch,'live-experimental':renderLiveExperimental,'route-intelligence':renderRouteIntelligence,'navigation':renderNavigation,'weather':renderWeather,'fuel':renderFuel,'vessel-calcs':renderVessel,'voyage-estimate':renderVoyageEstimate,'shift-calendar':renderShiftCalendar,'voyage-planning-lab':renderVoyagePlanningDraft,'engineering':renderEngineering,'electrical':renderElectrical,'quick':renderQuick,'profile':renderProfile,'settings':renderSettings,'survey':renderSurvey,'suggestions':renderSuggestions,'support':renderSupport,'contact':renderContact,'about':renderAbout,'privacy':renderPrivacy};
 function ensurePage(id){if(renderedPages.has(id))return;const fn=PAGE_RENDERERS[id];if(fn){fn();mountPresets(id);renderedPages.add(id);syncFavoriteButtons()}}
-function page(id){syncPersistedProfile();ensurePage(id);document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const project=$('.nav-project');if(project&&['survey','suggestions','support','contact','about','privacy'].includes(id))project.open=true;$('#sidebar').classList.remove('open');const mb=$('#mobileMenu');if(mb)mb.setAttribute('aria-expanded','false');if(id==='route-intelligence')loadLeaflet().then(()=>setTimeout(initRouteMap,40)).catch(()=>toast('Map library could not be loaded.'));if(id==='support')loadSupportWidget();if(id==='settings')renderSettings();analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'})}
+function page(id,refreshReference=false){
+ if((REFERENCE_PAGES[id]||REFERENCE_PAGES[referenceHashPage()])&&referenceHashPage()!==id){const url=new URL(location.href);url.search='';url.hash=id;history.pushState(null,'',url)}
+ document.body.classList.toggle('reference-open',!!REFERENCE_PAGES[id]);
+ syncPersistedProfile();ensurePage(id);document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.page===id));const project=$('.nav-project');if(project&&['survey','suggestions','support','contact','about','privacy'].includes(id))project.open=true;$('#sidebar').classList.remove('open');const mb=$('#mobileMenu');if(mb)mb.setAttribute('aria-expanded','false');if(id==='route-intelligence')loadLeaflet().then(()=>setTimeout(initRouteMap,40)).catch(()=>toast('Map library could not be loaded.'));if(id==='support')loadSupportWidget();if(id==='settings')renderSettings();if(REFERENCE_PAGES[id])syncReference(id,refreshReference);analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'})}
 window.__marineToolsOpenPage=page;
 function requestedInitialPage(){
  const q=new URLSearchParams(location.search).get('page');
- const h=decodeURIComponent((location.hash||'').replace(/^#/,'')).replace(/^page=/,'');
+ const h=decodeURIComponent((location.hash||'').replace(/^#/,'')).replace(/^page=/,'').split('?')[0];
  const id=(q||h||'').trim();
  return id&&document.getElementById(id)&&PAGE_RENDERERS[id]?id:'';
 }
@@ -666,7 +723,7 @@ function searchMatch(x,q){
  });
 }
 function searchTarget(x){if(x.reference)return 'data-search-reference="'+esc(x.reference)+'" data-go="'+x.page+'" data-tool-target="'+esc(x.title)+'"';return x.href?`data-search-href="${esc(x.href)}"`:`data-go="${x.page}"${x.tool?` data-tool-target="${esc(x.tool)}"`:''}`}
-function openSearchHit(x){if(x.reference){openTool(x.page,x.tool);showFormulaReference(x.reference);return}if(x.href)location.href=x.href;else openTool(x.page,x.tool)}
+function openSearchHit(x){if(x.reference){openTool(x.page,x.tool);showFormulaReference(x.reference);return}if(x.href){if(!openReferenceHref(x.href))location.href=x.href;}else openTool(x.page,x.tool)}
 
 function toolSearchScore(x,q){
  const title=searchNormal(x.label||x.title),text=toolSearchText(x);q=searchNormal(q);let score=0;
@@ -875,6 +932,8 @@ window.addEventListener('storage',e=>{if([K.favorites,K.recent,K.profile,HOME_LA
 
 function bindGlobal(){
  document.addEventListener('click',e=>{
+ const anchor=e.target.closest('a[href]');
+ if(anchor&&!e.defaultPrevented&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&!anchor.hasAttribute('download')&&(!anchor.target||anchor.target==='_self')&&openReferenceHref(anchor.href)){e.preventDefault();return}
  const homeAction=e.target.closest('[data-home-action]');if(homeAction){homeShortcutAction(homeAction);return}
  const copy=e.target.closest('.copy-result');if(copy){copyResult(copy);return}
  const share=e.target.closest('.share-result');if(share){shareResult(share);return}
@@ -883,7 +942,7 @@ function bindGlobal(){
  const fav=e.target.closest('.fav-toggle');
  if(fav){e.preventDefault();e.stopPropagation();const pg=fav.closest('.page')?.id||'home';toggleFavorite(fav.dataset.favTitle,pg);return}
  const ref=e.target.closest('[data-search-reference]');if(ref){openSearchHit({reference:ref.dataset.searchReference,page:ref.dataset.go,tool:ref.dataset.toolTarget});return}
- const link=e.target.closest('[data-search-href]');if(link){location.href=link.dataset.searchHref;return}const g=e.target.closest('[data-go]');if(g){openTool(g.dataset.go,g.dataset.toolTarget||'');return}
+ const link=e.target.closest('[data-search-href]');if(link){e.preventDefault();if(!openReferenceHref(link.dataset.searchHref))location.href=link.dataset.searchHref;return}const g=e.target.closest('[data-go]');if(g){openTool(g.dataset.go,g.dataset.toolTarget||'');return}
  const n=e.target.closest('.nav-btn[data-page]');if(n)page(n.dataset.page)
 });
  const projectNav=$('.nav-project'),navList=$('.nav-list');
