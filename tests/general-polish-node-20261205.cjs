@@ -30,6 +30,8 @@ assert.equal(JSON.stringify(window.MT_DISCOVERY_DATA.glossary.map(x=>x[0])),JSON
  for(const p of ['language-common-20261031.js','language-main-20261031.js','i18n-20261030.js','students/interactive-catalogue-20261030.js','main-discovery-data-20261205.js','glossary/glossary-hints-data.js','calc-references-20261117.js','navigation-math.js','voyage-estimate-v861.js','voyage-planning-draft-v1.js','app.js'])w.eval(read(p));
  d.dispatchEvent(new w.Event('DOMContentLoaded'));await w.MT_I18N.ready;
  const search=(id,q)=>{const input=d.getElementById(id);input.value=q;input.dispatchEvent(new w.Event('input',{bubbles:true}));return d.getElementById(input.getAttribute('aria-controls'))};
+ let calendar=search('homeToolSearch','Shift Calendar').querySelector('[data-tool-target="Shift Calendar"]');assert(calendar,'calendar in English discovery');
+ assert.equal(d.querySelector('#homePinTool option[value="shift-calendar"]').textContent,'Shift Calendar','calendar available in shortcut picker');
  let box=search('homeToolSearch','pump');assert(box.querySelector('[role="group"][aria-labelledby$="Tools"]'));assert(box.querySelector('[role="group"][aria-labelledby$="Learn"]'));assert(box.querySelector('[role="group"][aria-labelledby$="Glossary"]'));
  assert([...box.querySelectorAll('b')].some(n=>n.textContent==='Pump & system curves'),'Norwegian alias/English model search');
  search('homeToolSearch','refrigeraton');assert([...box.querySelectorAll('b')].some(n=>n.textContent==='Refrigeration p–h cycle'),'existing typo tolerance');
@@ -46,6 +48,8 @@ assert.equal(JSON.stringify(window.MT_DISCOVERY_DATA.glossary.map(x=>x[0])),JSON
  d.querySelector('[data-home-action="hide"]').click();assert.deepEqual(JSON.parse(w.localStorage.getItem('mt-home-layout-v1')),{hidden:true});assert(d.getElementById('homeShortcutsShow'));d.getElementById('homeShortcutsShow').click();
  w.localStorage.setItem('mt.profile',JSON.stringify({name:'Private vessel Ægir'}));w.dispatchEvent(new w.Event('mt-profile-saved'));await w.MT_I18N.set('nb');assert.match(d.getElementById('homeShortcuts').textContent,/Dine snarveier/);assert.match(d.getElementById('homeShortcuts').textContent,/Private vessel Ægir/);assert.equal(w.MT_I18N.t('Learn'),'Lær');assert.equal(w.MT_I18N.t('Practise'),'Øv');assert.equal(w.MT_I18N.t('Unpin'),'Løsne');
  assert.match(d.querySelector('[data-fav-title="Motor current"]').getAttribute('aria-label'),/^Fest /,'calculator pin label follows Norwegian');
+ calendar=search('homeToolSearch','turnuskalender').querySelector('[data-tool-target="Shift Calendar"]');assert(calendar,'calendar in Norwegian discovery');assert.match(calendar.textContent,/Turnuskalender/);
+ assert.equal(d.querySelector('#homePinTool option[value="shift-calendar"]').textContent,'Turnuskalender','calendar shortcut translated, stable ID');
  box=search('homeToolSearch','fribord');assert([...box.querySelectorAll('b')].some(n=>n.textContent==='Fribord'),'Norwegian glossary term');
  box=search('globalSearch','stabilitet');assert(box.querySelector('[aria-labelledby$="Learn"]'),'Norwegian Education topics');
  assert.deepEqual(errors,[],'DOM errors');console.log(`PASS: ${Object.keys(map).length} next-step mappings, all glossary/formula targets, grouped search, keyboard, Norwegian and local shortcuts (DOM only)`);
