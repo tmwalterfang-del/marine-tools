@@ -554,6 +554,7 @@ window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CAT
   "More in the glossary →": "Mer i ordlisten →",
   "Maritime glossary and abbreviations →": "Maritim ordliste og forkortelser →",
   "Glossary": "Ordliste",
+  "The reference opens below inside Marine Tools.": "Oppslagsverket åpnes nedenfor inne i Marine Tools.",
   "Start with your job, direct tool links & lessons for teachers": "Start med jobben din, direkte verktøylenker og timer for lærere",
   "Start with your job: the home page groups the tools by task – bunkering, passage planning, the electrical watch, an ECA, stability, the shore office and teaching.": "Start med jobben din: forsiden samler verktøyene etter oppgave – bunkring, seilasplanlegging, elektrovakten, ECA, stabilitet, landkontoret og undervisning.",
   "Every calculator has its own link, and guide links can fill in the example values from the Marine Tools videos (nothing is saved).": "Hver kalkulator har sin egen lenke, og lenker fra guidene kan fylle inn eksempelverdiene fra Marine Tools-videoene (ingenting lagres).",
