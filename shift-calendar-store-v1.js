@@ -108,6 +108,6 @@
     if (state.active === id) state.active = state.rotations.length ? state.rotations[0].id : null;
   }
   function setActive(state, id) { if (find(state, id)) state.active = id; }
-  return { load: load, save: save, addRotation: addRotation, duplicate: duplicate,
+  return { validateState: valid, load: load, save: save, addRotation: addRotation, duplicate: duplicate,
     rename: rename, remove: remove, setActive: setActive, TEMPLATES: TEMPLATES };
 }));

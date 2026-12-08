@@ -177,7 +177,7 @@
         const first=monthOffset(0);
         months=Math.min(months,(9999-first.year)*12+13-first.month);
       }
-      host.innerHTML = '<div class="sc-planner"><h1>' + esc(T('Shift Calendar')) + '</h1><p id="sc-note">' + esc(T(NOTE)) + '</p><div class="sc-panel sc-picker">' +
+      host.innerHTML = '<div class="sc-planner"><h1>' + esc(T('Shift Calendar')) + '</h1><p id="sc-note">' + esc(T(NOTE)) + '</p><p id="sc-backup-help" class="helper">' + esc(T('Saved on this device only. Use Settings → Download backup to keep or move your rotations.')) + '</p><div class="sc-actions">' + button('sc-backup','Back up now') + '</div><div class="sc-panel sc-picker">' +
         (r?'<div><label for="sc-active">' + esc(T('Saved rotations')) + '</label><select id="sc-active">' + state.rotations.map(item => '<option value="' + esc(item.id) + '"' + (item.id===state.active?' selected':'') + '>' + esc(item.title) + '</option>').join('') + '</select></div>':'<p id="sc-empty">' + esc(T('No saved rotations. Add a template to get started.')) + '</p>') +
         '<div class="sc-template"><div><label for="sc-template">' + esc(T('Rotation template')) + '</label><select id="sc-template">' + Object.keys(store.TEMPLATES).map(name => '<option>' + name + '</option>').join('') + '</select></div>' + button('sc-add','Add rotation') + '</div>' +
         (r?'<div class="sc-actions">' + button('sc-duplicate','Duplicate rotation') + button('sc-rename','Rename rotation') + button('sc-delete','Delete rotation') + '</div>':'') +
@@ -193,6 +193,7 @@
     }
     function bind() {
       const on = (id, action) => { const el=host.querySelector('#'+id);if(el)el.onclick=action; };
+      on('sc-backup',()=>root.__marineToolsExportData());
       const template=host.querySelector('#sc-template');template.value=selectedTemplate;template.onchange=()=>selectedTemplate=template.value;
       on('sc-print',()=>{
         if(!saveRotation())return;
