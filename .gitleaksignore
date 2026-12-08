@@ -5,3 +5,5 @@ tests/fixtures/students-full-review-context-20261030.json:generic-api-key:6161
 0874753cd5dd79d2764219e32c1aa0dfba16e55f:tests/supporter-worker-20261204.mjs:generic-api-key:11
 0874753cd5dd79d2764219e32c1aa0dfba16e55f:tests/supporter-worker-20261204.mjs:generic-api-key:8
 0874753cd5dd79d2764219e32c1aa0dfba16e55f:tests/supporter-browser-20261204.cjs:generic-api-key:5
+# Run-time generated ECDSA test key in the App Store analytics test (PR #143); the PEM armour is assembled at run time from the next commit:
+f3c4ae0918e483b313dc596dd46c5f14d9fa7d9f:tests/analytics-store-20261122.mjs:private-key:22

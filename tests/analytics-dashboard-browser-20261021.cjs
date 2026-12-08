@@ -1,7 +1,7 @@
 // Actual rendering engines, synthetic SQL fixtures, all external traffic blocked.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),pw=require('playwright');
 const engine=process.argv[2]||'chromium',out=path.resolve('qa-education-'+engine,'analytics');fs.mkdirSync(out,{recursive:true});
-let browser,mode='normal',requests=0,hold=false,releaseOld;const errors=[],checks=[];
+let browser,mode='normal',storeMode='normal',requests=0,hold=false,releaseOld;const errors=[],checks=[];
 function check(ok,label){checks.push({ok:!!ok,label});assert.ok(ok,label)}
 (async()=>{
  const {fixtureHtml,fixtureResponse,storeFixtureResponse}=await import('./analytics-fixture-20261021.mjs'),html=await fixtureHtml();
@@ -9,7 +9,7 @@ function check(ok,label){checks.push({ok:!!ok,label});assert.ok(ok,label)}
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());if(u.origin!=='https://dashboard.example.invalid')return route.abort();
   if(u.pathname==='/admin/analytics')return route.fulfill({status:200,contentType:'text/html',body:html});
-  if(u.pathname==='/admin/api/store-analytics'){const r=await storeFixtureResponse(u.searchParams.get('range')||'24h');return route.fulfill({status:r.status,contentType:'application/json',body:await r.text()})}
+  if(u.pathname==='/admin/api/store-analytics'){const r=await storeFixtureResponse(u.searchParams.get('range')||'24h'),data=await r.json();if(storeMode==='denied')return route.fulfill({status:401,contentType:'application/json',body:'{}'});if(storeMode==='not-configured')data.providers.appStore={status:'not-configured'};if(storeMode==='error')data.providers.appStore={status:'error',error:'Provider authentication or permission check failed.'};return route.fulfill({status:r.status,contentType:'application/json',body:JSON.stringify(data)})}
   if(u.pathname!=='/admin/api/analytics')return route.fulfill({status:404,body:''});
   requests++;const kind=mode,range=u.searchParams.get('range');if(hold&&range==='7d'){hold=false;await new Promise(resolve=>{releaseOld=resolve})}
   if(kind==='network')return route.abort();
@@ -28,12 +28,15 @@ function check(ok,label){checks.push({ok:!!ok,label});assert.ok(ok,label)}
  check((await text('mtUsageCards')).includes('Estimated browsers')&&(await text('mtUsageCards')).includes('8')&&(await text('mtUsageTools')).includes('Three-phase power')&&(await text('mtUsageSources')).includes('linkedin')&&(await text('mtUsageCampaigns')).includes('launch-2026')&&(await text('mtUsageCountries')).includes('NO'),'audience, readable tool reach and sources render from shared response');
  check((await text('mtUsageFeedback')).includes('Three-phase power')&&(await text('mtUsageFeedback')).includes('71 %')&&(await text('mtUsageFeedback')).includes('Result looks wrong (2)')&&!(await text('mtUsageFeedback')).includes('script'),'tool feedback table shows helpful share and the most common reason');
  check((await text('mtGoogleCards')).includes('42')&&(await text('mtGoogleCards')).includes('25.00%')&&(await text('mtGoogleCountries')).includes('NO')&&(await text('mtGoogleTraffic')).includes('Google Play search')&&(await text('mtMicrosoftCards')).includes('18')&&(await text('mtMicrosoftCards')).includes('4.75')&&(await text('mtMicrosoftMarkets')).includes('NO'),'Google Play and Microsoft Store aggregates render from isolated synthetic provider fixture');
+ check((await text('mtAppleCards')).includes('14')&&(await text('mtAppleCards')).includes('21')&&(await text('mtAppleCards')).includes('30')&&(await text('mtAppleCountries')).includes('NO')&&(await text('mtAppleTimeline')).includes('Missing / late (zero)')&&(await text('mtAppleStatus')).includes('following day'),'Apple totals, countries, daily timeline and report lag render from synthetic gzip aggregates');
  check((await text('v860Offline'))==='—'&&(await page.locator('#mtV860Product').textContent()).includes('Calculation clicks'),'honest click and offline labels');
  check((await text('searches'))==='3'&&(await text('mtRuntimeSmokeBody')).includes('ERROR'),'complete search schema and actual scheduled failure are rendered');
  await page.screenshot({path:path.join(out,'dashboard-desktop.png'),fullPage:true});
- for(const [width,height]of [[390,844],[844,390],[1440,900]]){await page.setViewportSize({width,height});await page.waitForTimeout(180);check(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'dashboard fits '+width+'x'+height);if(width===390)await page.screenshot({path:path.join(out,'dashboard-mobile.png'),fullPage:true})}
+ for(const [width,height]of [[320,844],[390,844],[844,390],[1440,900]]){await page.setViewportSize({width,height});await page.waitForTimeout(180);check(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'dashboard fits '+width+'x'+height);if(width===390)await page.screenshot({path:path.join(out,'dashboard-mobile.png'),fullPage:true})}
  for(const range of ['7d','30d','90d']){await page.locator('[data-range="'+range+'"]').click();await loaded();await appsLoaded(range);check((await text('mtAnalyticsLoadState')).includes(range),'range '+range+' loads')}
  check(requests===4,'one request per range selection');
+ for(const kind of ['not-configured','error','denied']){storeMode=kind;await page.locator('#refresh').click();await loaded();await appsLoaded(kind==='denied'?null:'90d');check((await text('mtAppleCards')).includes(kind==='not-configured'?'Not configured':kind==='error'?'authentication':'Unavailable')&&!(await text('mtAppleTimeline')).includes('2026-11-20'),'Apple '+kind+' clears stale store metrics and daily rows');}
+ storeMode='normal';await page.locator('#refresh').click();await loaded();await appsLoaded('90d');check((await text('mtAppleCards')).includes('14'),'Apple metrics recover on refresh');
  mode='failure';await page.locator('#refresh').click();await loaded();check((await text('sessions'))==='—'&&(await text('v860Calc'))==='—'&&(await text('mtTechState'))==='Unavailable'&&await page.locator('#chart svg').count()===0,'full failure clears stale metrics and plot');
  check((await text('mtUsageCards')).includes('unavailable')&&!(await text('mtUsageTools')).includes('Three-phase power'),'failed refresh clears new audience metrics');
  check((await text('mtTechLatestError'))==='Last error unavailable'&&(await text('updated')).startsWith('Last successful load '),'historical timestamps are not presented as current after failure');
