@@ -56,7 +56,7 @@
     root.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function exportName(r, from, extension) {
-    const slug=r.title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,80)||'rotation';
+    const slug=r.title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,60)||'rotation';
     return 'marine-tools-shift-'+slug+'-'+from.slice(0,7)+'.'+extension;
   }
   const button = (id, text, attrs = '') => '<button type="button" class="btn" id="' + id + '" ' + attrs + '>' + esc(T(text)) + '</button>';
@@ -223,6 +223,7 @@
       const unit=host.querySelector('#sc-pattern-unit');if(unit)unit.onchange=()=>custom.unit=unit.value;
       const hours=host.querySelector('#sc-pattern-hours');if(hours)hours.oninput=()=>custom.hours=hours.value;
       on('sc-print',()=>{
+        if(root.MT_PLATFORM)return;
         if(!saveRotation())return;
         try {root.print();}catch(error){status='Printing is not available in this browser.';draw();}
       });
@@ -235,7 +236,7 @@
           const logoJpeg=await pdfLogo(style);
           const bytes=root.MT_SHIFT_PDF.toPdf({rotation:r,fromIso:range.from,toIsoInclusive:range.to,months:count,locale:language,style,company,strings,logoJpeg,logoSize:{width:144,height:144}});
           const name=exportName(r,range.from,'pdf');
-          if(typeof root.MT_PLATFORM?.saveBytes==='function')await root.MT_PLATFORM.saveBytes(name,bytes,'application/pdf');
+          if(root.MT_PLATFORM){const result=await root.MT_PLATFORM.saveBytes(name,bytes,'application/pdf');if(result?.cancelled)return;}
           else download(name,bytes,'application/pdf');
           exportStatus('PDF exported.');
         }catch(error){exportStatus('PDF could not be exported. Please try again.');}
@@ -245,7 +246,7 @@
         const r=active(), range=period(), stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
         try {
           const text=root.MT_SHIFT_ICS.toIcs(r,range.from,range.to,stamp),name=exportName(r,range.from,'ics');
-          if(typeof root.MT_PLATFORM?.saveText==='function')await root.MT_PLATFORM.saveText(name,text,'text/calendar');
+          if(root.MT_PLATFORM){const result=await root.MT_PLATFORM.saveText(name,text,'text/calendar');if(result?.cancelled)return;}
           else download(name,text,'text/calendar;charset=utf-8');
           exportStatus('Calendar exported.');
         }catch(error){exportStatus('Calendar could not be exported. Please try again.');}
