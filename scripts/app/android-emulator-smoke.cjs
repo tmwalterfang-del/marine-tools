@@ -35,6 +35,9 @@ const watchdog=setTimeout(()=>{fs.writeFileSync('app-artifacts/android/timeout.j
    checkpoint('build 4 upgraded to build '+expectedBuild+' using the same test key; input preserved without uninstall');
    await page.locator('#airMargin').fill('1');await page.locator('#airMargin').dispatchEvent('change');await page.evaluate(()=>MT_APP_DRAFTS.flush());
   }
+  // First run shows the optional analytics choice over the bottom of the screen; it must be answerable, then it must get out of the way.
+  const consent=page.locator('#mt-analytics-consent');
+  if(await consent.isVisible().catch(()=>false)){const reject=consent.locator('[data-consent="denied"]');await reject.click({trial:true});await reject.click();await consent.waitFor({state:'detached'});checkpoint('analytics choice shown on first run and answered (rejected)')}
   await page.evaluate(()=>{MT_APP_NAV.go('vessel-calcs');window.scrollTo({top:0,behavior:'instant'})});await page.locator('#calcAirDraft').click();assert.match(await page.locator('#resAirDraft').textContent(),/3.20 m/);
   const layouts=[];
   for(const rotation of [0,1,0]){
