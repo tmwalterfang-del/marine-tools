@@ -265,6 +265,60 @@ let browser;
   assert.deepEqual(created.rotations.find(r=>r.id===created.active).blocks.map(b=>b.label),['På jobb','Fri']);
   await page.click('#sc-add');created=await state();
   assert.deepEqual(created.rotations.find(r=>r.id===created.active).blocks.map(b=>b.label),['On duty','Off']);
+  // The custom form, its errors and the generated block editor fit a 320 px viewport.
+  await page.setViewportSize({width:320,height:800});
+  for (const locale of ['en','nb']) {
+    const nb=locale==='nb', on=nb?'På jobb':'On duty', off=nb?'Fri':'Off';
+    await page.evaluate(({locale,key})=>{
+      MT_I18N.set(locale);localStorage.removeItem(key);
+      __marineToolsShiftCalendar.render(document.querySelector('#shift-calendar'));
+    },{locale,key:KEY});
+    assert.equal(await page.locator('#sc-custom-pattern').count(),0);
+    await page.selectOption('#sc-template','custom');
+    assert.equal(await page.locator('#sc-template option[value="custom"]').innerText(),nb?'Egendefinert mønster':'Custom pattern');
+    assert.equal(await page.locator('#sc-pattern').getAttribute('placeholder'),nb?'2/2 eller 1/1/1/3':'2/2 or 1/1/1/3');
+    assert.equal(await page.locator('#sc-pattern-unit').inputValue(),'weeks');
+    assert.equal(await page.locator('#sc-pattern-hours').inputValue(),'12');
+    await page.fill('#sc-pattern','53/1');await page.click('#sc-add');
+    assert.equal(await state(),null);
+    assert.equal(await page.locator('#sc-pattern').getAttribute('aria-invalid'),'true');
+    assert.equal(await page.locator('#sc-pattern').getAttribute('aria-describedby'),'sc-pattern-error');
+    assert.equal(await page.locator('#sc-pattern-error').innerText(),nb?'Skriv 2–12 heltall fra 1 til 52, atskilt med / eller -.':'Enter 2–12 whole numbers from 1 to 52, separated by / or -.');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),locale+' custom error fits 320');
+    assert.ok(await page.locator('#shift-calendar').evaluate(el=>el.scrollWidth<=el.clientWidth),locale+' custom form fits 320');
+    await page.fill('#sc-pattern','1/1/1/3');await page.fill('#sc-pattern-hours','');await page.click('#sc-add');
+    assert.equal(await page.locator('#sc-pattern-hours').getAttribute('aria-invalid'),'true');
+    assert.equal(await state(),null,'blank custom hours do not create a rotation');
+    await page.fill('#sc-pattern-hours','11,5');await page.click('#sc-add');
+    assert.equal(await page.locator('#sc-editor-details').evaluate(el=>el.open),true);
+    let r=(await state()).rotations[0];
+    assert.equal(r.title,nb?'1/1/1/3 uker':'1/1/1/3 weeks');
+    assert.deepEqual(r.blocks,[
+      {label:on,days:7,hoursPerDay:11.5,colour:'blue'},
+      {label:off,days:7,hoursPerDay:0,colour:'light'},
+      {label:on,days:7,hoursPerDay:11.5,colour:'blue'},
+      {label:off,days:21,hoursPerDay:0,colour:'light'}
+    ]);
+    assert.equal(await page.locator('.sc-block').count(),4);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),locale+' custom editor fits 320');
+    assert.ok(await page.locator('#shift-calendar').evaluate(el=>el.scrollWidth<=el.clientWidth),locale+' custom blocks fit 320');
+    await fill('#sc-start','2027-01-04');await save();
+    for (const [date,label] of [['2027-01-10',on],['2027-01-11',off],['2027-01-18',on],['2027-01-25',off]]) {
+      assert.equal(await page.locator('[data-sc-date="'+date+'"] span').innerText(),label);
+    }
+    await page.selectOption('#sc-pattern-unit','days');await page.fill('#sc-pattern',' 2 - 2 ');await page.click('#sc-add');
+    r=(await state()).rotations[1];
+    assert.equal(r.title,nb?'2/2 dager':'2/2 days');
+    assert.deepEqual(r.blocks.map(b=>b.days),[2,2]);
+    await fill('#sc-start','2027-01-01');await save();
+    assert.equal(await page.locator('[data-sc-date="2027-01-05"] span').innerText(),on);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),locale+' days pattern fits 320');
+    const customAxe=await page.evaluate(async()=> (await axe.run(document.querySelector('#shift-calendar'))).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id));
+    assert.deepEqual(customAxe,[],locale+' custom pattern axe serious/critical');
+  }
+  assert.deepEqual(await page.evaluate(()=>window.__beacons),[],'custom patterns send no beacons');
+  assert.deepEqual(await page.evaluate(()=>window.__analytics),[],'custom patterns send no analytics');
+  assert.deepEqual(requests,[],'custom patterns send no rotation requests');
   assert.deepEqual(errors, [], 'no runtime errors');
-  console.log('PASS shift-calendar-browser (' + engine + '): CRUD, validation, overrides, persistence, totals, corruptStorage, longLabels320 en/nb/print, PDF layout, ICS download, axe, privacy');
+  console.log('PASS shift-calendar-browser (' + engine + '): CRUD, custom patterns320 en/nb, validation, overrides, persistence, totals, corruptStorage, longLabels320 en/nb/print, PDF layout, ICS download, axe, privacy');
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(async () => { await browser?.close(); await new Promise(r => server.close(r)); });

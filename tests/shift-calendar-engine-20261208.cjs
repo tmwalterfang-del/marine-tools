@@ -3,6 +3,50 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const engine = require('../shift-calendar-engine-v1.js');
+const store = require('../shift-calendar-store-v1.js');
+// Hand-worked references, exact integer days/hours (tolerance 0).
+// Valid input: 2–12 blocks, 1–52 weeks or 1–365 days; weeks = 7 days.
+function customRotation(pattern, unit, startDate, hours = 12) {
+  const state = {version:1,active:null,rotations:[]};
+  const source = store.customTemplate(pattern, unit, hours);
+  assert.ok(source);
+  store.addRotation(state, {...source, title:pattern, startDate});
+  return state.rotations[0];
+}
+const massterly = customRotation('1/1/1/3', 'weeks', '2027-01-04');
+// 7 On + 7 Off + 7 On + 21 Off = 42 days. Jan 4 + 42 = Feb 15.
+assert.deepEqual(massterly.blocks.map(b => b.days), [7,7,7,21]);
+assert.deepEqual(engine.occurrences(massterly, '2027-01-04', '2027-02-15'), [
+  {label:'On duty',startIso:'2027-01-04',endIsoExclusive:'2027-01-11'},
+  {label:'Off',startIso:'2027-01-11',endIsoExclusive:'2027-01-18'},
+  {label:'On duty',startIso:'2027-01-18',endIsoExclusive:'2027-01-25'},
+  {label:'Off',startIso:'2027-01-25',endIsoExclusive:'2027-02-15'},
+  {label:'On duty',startIso:'2027-02-15',endIsoExclusive:'2027-02-16'}
+]);
+for (const [date, blockIndex] of [
+  ['2027-01-04',0],['2027-01-10',0],['2027-01-11',1],['2027-01-17',1],
+  ['2027-01-18',2],['2027-01-24',2],['2027-01-25',3],['2027-02-14',3],['2027-02-15',0]
+]) assert.equal(engine.dayInfo(massterly, date).blockIndex, blockIndex, date);
+assert.deepEqual(engine.totals(massterly, '2027-01-04', '2027-02-14'), {
+  hours:168, byLabel:{'On duty':{days:14,hours:168},Off:{days:28,hours:0}}
+}); // 14 * 12 = 168 working hours in one full cycle.
+const twoDays = customRotation('2/2', 'days', '2027-01-01', 11.5);
+assert.deepEqual(['2027-01-01','2027-01-02','2027-01-03','2027-01-04','2027-01-05'].map(date => engine.dayInfo(twoDays,date).hours), [11.5,11.5,0,0,11.5]);
+assert.equal(engine.totals(twoDays,'2027-01-01','2027-01-04').hours,23); // 2 * 11.5.
+assert.deepEqual(store.customTemplate(' 1 / 1 - 1 / 3 ', 'weeks', 12), store.customTemplate('1/1/1/3','weeks',12));
+for (const pattern of ['', '0/2', '1/a', '3', Array(13).fill('1').join('/'), '53/1',
+  '-1/2','1.5/2','1,5/2','1e1/2','1//2','1/2/','1 2','1+2','Infinity/2']) {
+  assert.equal(store.customTemplate(pattern,'weeks',12),null,pattern);
+}
+assert.equal(store.customTemplate('366/1','days',12),null);
+assert.equal(store.customTemplate('1/1','months',12),null);
+for (const hours of [NaN,Infinity,-1,null,'12']) assert.equal(store.customTemplate('1/1','days',hours),null);
+assert.deepEqual(store.customTemplate('1/2/3','days',0).blocks.map(b=>b.hoursPerDay),[0,0,0]);
+for (const [unit,count,total] of [['weeks',52,4368],['days',365,4380]]) {
+  const r = customRotation(Array(12).fill(count).join('/'), unit, '2027-01-01');
+  assert.deepEqual(engine.validate(r),[]);
+  assert.equal(r.blocks.reduce((sum,b)=>sum+b.days,0),total);
+}
 const rotation = {
   title: '28/28', startDate: '2027-01-04',
   blocks: [

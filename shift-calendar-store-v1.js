@@ -7,9 +7,9 @@
   'use strict';
   var KEY = 'mt.shiftCalendar.v1', sequence = 0;
   // Semantic palette tokens; presentation maps these to accessible colours.
-  function template(days) {
+  function template(days, hoursPerDay) {
     return { blocks: days.map(function (n, i) {
-      return { labelKey: i % 2 ? 'Off' : 'On duty', days: n, hoursPerDay: i % 2 ? 0 : 12, colour: i % 2 ? 'light' : 'blue' };
+      return { labelKey: i % 2 ? 'Off' : 'On duty', days: n, hoursPerDay: i % 2 ? 0 : (hoursPerDay === undefined ? 12 : hoursPerDay), colour: i % 2 ? 'light' : 'blue' };
     }) };
   }
   var TEMPLATES = {
@@ -17,6 +17,17 @@
     '14/21': template([14, 21]), '21/21': template([21, 21]),
     '2-2-3': template([2, 2, 3, 2, 2, 3])
   };
+  // Custom input becomes ordinary blocks; no pattern metadata is stored.
+  function customTemplate(pattern, unit, hoursPerDay) {
+    if (typeof pattern !== 'string' || !/^\s*\d+(?:\s*[/-]\s*\d+){1,11}\s*$/.test(pattern) ||
+        (unit !== 'weeks' && unit !== 'days')) return null;
+    var counts = pattern.trim().split(/\s*[/-]\s*/).map(Number), limit = unit === 'weeks' ? 52 : 365;
+    if (counts.some(function (n) { return !Number.isSafeInteger(n) || n < 1 || n > limit; })) return null;
+    var result = template(counts.map(function (n) { return n * (unit === 'weeks' ? 7 : 1); }), hoursPerDay);
+    // Use the engine's validation, including its safe-integer cycle limit.
+    if (engine.validate({ title: 'Custom pattern', startDate: '2000-01-01', blocks: result.blocks }).length) return null;
+    return result;
+  }
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
   function empty() { return { version: 1, active: null, rotations: [] }; }
   function valid(state) {
@@ -109,5 +120,5 @@
   }
   function setActive(state, id) { if (find(state, id)) state.active = id; }
   return { validateState: valid, load: load, save: save, addRotation: addRotation, duplicate: duplicate,
-    rename: rename, remove: remove, setActive: setActive, TEMPLATES: TEMPLATES };
+    rename: rename, remove: remove, setActive: setActive, TEMPLATES: TEMPLATES, customTemplate: customTemplate };
 }));
