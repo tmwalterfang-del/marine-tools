@@ -2815,3 +2815,10 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  "Take your uncertainty or signs of fatigue seriously. Talk to the master/OOW about how you feel and follow your company SMS.": "Ta usikkerheten eller tegn på utmattelse på alvor. Snakk med skipsføreren/vakthavende offiser om hvordan du føler deg, og følg rederiets sikkerhetsstyringssystem."
 });
 window.MT_LOCALE_CATALOGUES.main.templates.push({en:'Sleep you recalled: {0} h. How restorative did it feel?',nb:'Søvn du husker: {0} t. Hvor uthvilende opplevde du den?'});
+/* Release 8.19.0. */
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ 'Marine Tools on iPhone and iPad':'Marine Tools på iPhone og iPad',
+ 'Marine Tools is now available for iPhone and iPad in the App Store, alongside Android on Google Play.':'Marine Tools er nå tilgjengelig for iPhone og iPad i App Store, i tillegg til Android på Google Play.',
+ 'The home page links to both app stores.':'Startsiden har lenker til begge appbutikkene.',
+ 'The apps ask before sending optional, anonymous usage statistics; you can change this in Settings.':'Appene spør før de sender valgfri, anonym bruksstatistikk; du kan endre dette i Innstillinger.'
+});

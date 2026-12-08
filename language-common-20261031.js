@@ -37,3 +37,10 @@ Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
 Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
  "Invalid Sketch Workshop backup. Existing sketches were kept.": "Ugyldig sikkerhetskopi av skisseverkstedet. Eksisterende skisser ble beholdt."
 });
+/* Website app-store links. */
+Object.assign(window.MT_LOCALE_CATALOGUES.common.strings,{
+ 'Get the app':'Hent appen',
+ 'Same free calculators, works offline.':'Samme gratis kalkulatorer, virker uten nett.',
+ 'Android app – Google Play':'Android-app – Google Play',
+ 'iPhone & iPad app – App Store':'iPhone- og iPad-app – App Store'
+});

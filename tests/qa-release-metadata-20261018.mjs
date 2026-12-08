@@ -13,19 +13,19 @@ check('Release readable',response.status===200);
 check('Version matches actual Worker chain',release.version===api.version);
 check('Build matches actual Worker chain',release.build===api.build);
 check('Date matches actual Worker chain',release.released===api.released);
-check('Public release version',release.version==='8.18.0');
-check('Public release build and date',release.build==='20261207-v8-18-0'&&release.released==='2026-12-07');
+check('Public release version',release.version==='8.19.0');
+check('Public release build and date',release.build==='20261208-v8-19-0'&&release.released==='2026-12-08');
 check('App export version matches',read('app.js').includes("const APP_VERSION='"+release.version+"'"));
 check('HTML meta version matches',read('index.html').includes('name="application-version" content="'+release.version+'"'));
 check('Dialog fallback matches',read('whats-new-v861.js').includes("version:'"+release.version+"',released:'"+release.released+"',build:'"+release.build+"'"));
 check('Latest history is current',release.history[0].version===release.version&&release.history[0].date===release.released);
-check('Public release title',release.history[0].title==='Safety learning & more ways to practise'&&release.history[1].title==='Input checks & supporter link');
-check('Previous public releases retained',release.history[1].version==='8.17.1'&&release.history[1].date==='2026-12-06'&&release.history[2].version==='8.17.0'&&release.history[2].date==='2026-12-05'&&release.history[3].version==='8.16.0'&&release.history[3].date==='2026-12-04'&&release.history[4].version==='8.15.0'&&release.history[4].date==='2026-11-29');
+check('Public release title',release.history[0].title==='Marine Tools on iPhone and iPad'&&release.history[0].supporter===false&&release.history[1].title==='Safety learning & more ways to practise');
+check('Previous public releases retained',release.history[1].version==='8.18.0'&&release.history[1].date==='2026-12-07'&&release.history[2].version==='8.17.1'&&release.history[2].date==='2026-12-06'&&release.history[3].version==='8.17.0'&&release.history[3].date==='2026-12-05'&&release.history[4].version==='8.16.0'&&release.history[4].date==='2026-12-04'&&release.history[5].version==='8.15.0'&&release.history[5].date==='2026-11-29');
 assert.deepEqual(Array.from(release.history.filter(entry=>entry.supporter===true),entry=>entry.version),['8.18.0','8.17.1','8.17.0','8.16.0']);
 check('Four supporter releases are marked',release.history.filter(entry=>entry.supporter===true).length===4);
 check('No full AIS acceptance claimed',!release.history[0].items.some(x=>/fully tested|certified|live CPA verified/i.test(x)));
 for(const file of ['release-v860.js','app.js','whats-new-v861.js','input-ranges-20261206.js'])check('Asset rotated '+file,read('index.html').includes(file+'?v='+release.build));
-check('Cache rotated',read('sw.js').includes('marine-tools-education-20261207-v1'));
+check('Cache rotated',read('sw.js').includes('marine-tools-education-20261208-v1'));
 // Exercise the active dialog renderer without a browser or DOM dependency.
 // Keep initialization deferred, and expose its real historyHtml closure only in this VM.
 const catalogueContext={window:{}};
@@ -39,7 +39,7 @@ for(const locale of ['en','nb']){
  uiContext.window.MT_I18N={t:text=>locale==='nb'?nb[text]||text:text};
  const markup=uiContext.renderReleaseHistory(),entries=markup.split(/<div class="mt-release-(?:current|item)">/).slice(1);
  check('All release entries rendered '+locale,entries.length===release.history.length);
- check('8.18.0 is rendered first '+locale,entries[0].includes('v8.18.0')&&entries[0].includes('Safety learning &amp; more ways to practise'));
+ check('8.19.0 is rendered first '+locale,entries[0].includes('v8.19.0')&&entries[0].includes('Marine Tools on iPhone and iPad'));
  check('Exactly four supporter links '+locale,(markup.match(/class="btn primary mt-release-support-link"/g)||[]).length===4);
  for(const [index,entry] of release.history.entries()){
   const links=Array.from(entries[index].matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g));
