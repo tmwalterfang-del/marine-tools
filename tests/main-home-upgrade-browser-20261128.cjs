@@ -60,7 +60,7 @@ let browser;
  assert.ok(await page.locator('#homeToolResults button').count()>0,'tools still listed first');
  assert.equal(await page.locator('#homeToolResults .home-search-glossary').count(),1,'glossary row also offered for tool matches');
  await page.fill('#homeToolSearch','BOP');await page.press('#homeToolSearch','Enter');
- await page.waitForURL('**/glossary.html?q=BOP');
+ await page.waitForURL('**/#glossary-view?q=BOP');assert.equal(await page.locator('#glossary-view iframe').getAttribute('src'),base+'/glossary.html?embed=1&q=BOP');
 
  // Sidebar: grouped menu with glossary and regulations, settings folded, everything visible on a 1366×768 laptop.
  await page.setViewportSize({width:1366,height:768});await page.goto(base+'/');await page.waitForTimeout(900);
@@ -70,8 +70,8 @@ let browser;
    eduIcon:document.querySelector('.sidebar a[href*="students"] .mt-nav-icon')?.dataset.mtIconKey||'education'}});
  assert.deepEqual(sb.tools,['fuel','energy-log','engineering','electrical','vessel-calcs','quick'],'calculator group');
  assert.deepEqual(sb.voyage,['voyage-estimate','navigation','weather','live-experimental'],'voyage group');
- assert.deepEqual(sb.learn,['glossary.html','regulatory.html','/students/','workspace.html'],'look up & learn group');
- for(const r of sb.learn){const f=path.join(root,r.replace(/^\//,'').replace(/\/$/,'/index.html'));assert.ok(fs.existsSync(f),'sidebar link exists: '+r)}
+ assert.deepEqual(sb.learn,['glossary-view','regulatory','/students/','workspace.html'],'look up & learn group');
+ for(const r of sb.learn){if(['glossary-view','regulatory'].includes(r)){assert.equal(await page.locator('section.page#'+r).count(),1,'sidebar page exists: '+r);continue}const f=path.join(root,r.replace(/^\//,'').replace(/\/$/,'/index.html'));assert.ok(fs.existsSync(f),'sidebar link exists: '+r)}
  assert.equal(sb.foldOpen,false,'settings & information folded by default');assert.equal(sb.foldItems,3,'profile, settings and project inside the fold');
  assert.ok(sb.fits,'whole menu (up to Settings & information) fits 1366×768 without scrolling; recent tools may follow below');assert.notEqual(sb.eduIcon,'custom','education has its own icon');
  await page.locator('#mt-info-fold > summary').click();
