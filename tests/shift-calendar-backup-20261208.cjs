@@ -58,5 +58,14 @@ let dom;
  w.MT_I18N.locale='nb';w.dispatchEvent(new w.Event('mt-locale-change'));
  assert.equal(d.getElementById('sc-backup-help').textContent,'Lagres bare på denne enheten. Bruk Innstillinger → Last ned sikkerhetskopi for å ta vare på eller flytte turnusene.');
  assert.equal(d.getElementById('sc-backup').textContent,'Ta sikkerhetskopi nå');
+ // Exercise the real Settings backup exporter while the PDF inputs contain private text.
+ s.setItem(KEY,saved);w.__marineToolsShiftCalendar.render(d.getElementById('shift-calendar'));
+ const company=d.getElementById('sc-pdf-company'),style=d.getElementById('sc-pdf-style');
+ company.value='Ephemeral company never backed up';company.dispatchEvent(new w.Event('input'));
+ style.value='sidebar';style.dispatchEvent(new w.Event('change'));
+ const withOptions=await exported();
+ assert.deepEqual(withOptions.extraLocal.shiftCalendar,value,'export controls do not reshape backup data');
+ assert.ok(!JSON.stringify(withOptions).includes('Ephemeral company'),'company absent from real backup');
+ assert.ok(!JSON.stringify(withOptions).includes('pdfStyle'),'PDF style absent from backup');
  assert.deepEqual(errors,[]);console.log('PASS shift-calendar-backup: export, both restore formats, invalid/legacy preservation, helper locales and backup button');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>dom?.window.close());
