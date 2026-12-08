@@ -251,6 +251,9 @@ function renderReference(id){
   for(const element of document.querySelectorAll('.topbar,#offlineBanner'))referenceResizeObserver.observe(element);
  }
  root.classList.add('reference-page');root.dataset.noTranslate='';
+ // Screen-reader heading and status text (also gives the page a text alternative to the frame).
+ const heading=document.createElement('h1');heading.className='sr-only reference-heading';heading.textContent=mainTranslate(REFERENCE_PAGES[id][1]);
+ const hint=document.createElement('p');hint.className='sr-only reference-hint';hint.textContent=mainTranslate('The reference opens below inside Marine Tools.');root.append(heading,hint);
  const frame=document.createElement('iframe');frame.className='reference-frame';
  frame.title=mainTranslate(REFERENCE_PAGES[id][1]);frame.dataset.locale=mainLocale();
  root.append(frame);frame.addEventListener('load',sizeReferenceFrame);
@@ -274,7 +277,8 @@ window.addEventListener('resize',sizeReferenceFrame);
 window.addEventListener('mt-locale-change',()=>{
  for(const [id,config] of Object.entries(REFERENCE_PAGES)){
   const frame=document.querySelector('#'+id+' .reference-frame');if(!frame)continue;
-  frame.title=mainTranslate(config[1]);if(frame.dataset.locale===mainLocale())continue;
+  frame.title=mainTranslate(config[1]);
+  const root=document.getElementById(id),heading=root.querySelector('.reference-heading'),hint=root.querySelector('.reference-hint');if(heading)heading.textContent=mainTranslate(config[1]);if(hint)hint.textContent=mainTranslate('The reference opens below inside Marine Tools.');if(frame.dataset.locale===mainLocale())continue;
   frame.dataset.locale=mainLocale();
   // Preserve the current tab/entry/query, including navigation made inside the frame.
   // Hidden frames reload when shown again (some engines skip reloads of hidden frames).
