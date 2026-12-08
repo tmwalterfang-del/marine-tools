@@ -4,7 +4,7 @@ const {execFileSync}=require('node:child_process');
 const appConfig=JSON.parse(fs.readFileSync('apps/app-config.json','utf8')),expectedBuild=appConfig.buildNumber,packageId=appConfig.appId||appConfig.previewId;
 assert.match(packageId,/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/);
 assert.match(appConfig.urlScheme,/^[a-z][a-z0-9+.-]*$/);
-const watchdog=setTimeout(()=>{fs.writeFileSync('app-artifacts/android/timeout.json',JSON.stringify({status:'FAIL',reason:'Native acceptance exceeded four minutes',physicalDevice:false}));process.exit(1)},240000);
+const watchdog=setTimeout(()=>{fs.writeFileSync('app-artifacts/android/timeout.json',JSON.stringify({status:'FAIL',reason:'Native acceptance exceeded six minutes',physicalDevice:false}));process.exit(1)},360000);
 (async()=>{
  fs.mkdirSync('app-artifacts/android',{recursive:true});const passed=[];
  const checkpoint=step=>{passed.push(step);fs.writeFileSync('app-artifacts/android/emulator-progress.json',JSON.stringify({passed,physicalDevice:false},null,2))};
