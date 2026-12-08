@@ -25,10 +25,34 @@ for (const [name, days] of Object.entries({ '28/28': [28, 28], '14/14': [14, 14]
   const templateId = store.addRotation(state, store.TEMPLATES[name]);
   const r = state.rotations.find(r => r.id === templateId);
   assert.deepEqual(r.blocks.map(b => b.days), days);
-  assert.deepEqual(r.blocks.map(b => b.label), days.map((_, i) => i % 2 ? 'Off' : 'On'));
+  assert.deepEqual(r.blocks.map(b => b.label), days.map((_, i) => i % 2 ? 'Off' : 'On duty'));
   assert.deepEqual(r.blocks.map(b => b.hoursPerDay), days.map((_, i) => i % 2 ? 0 : 12));
   assert.ok(r.blocks.every(b => typeof b.colour === 'string' && b.colour));
   assert.deepEqual(engine.validate(r), []);
+}
+// Templates contain keys only; a caller resolves defaults at creation, with no DOM/i18n dependency.
+{
+  const templatesBefore = JSON.stringify(store.TEMPLATES), local = empty();
+  for (const source of [undefined, ...Object.keys(store.TEMPLATES), ...Object.values(store.TEMPLATES)]) {
+    const keys = [];
+    const id = store.addRotation(local, source, key => {keys.push(key);return key === 'On duty' ? 'På jobb' : 'Fri';});
+    const rotation = local.rotations.find(r => r.id === id);
+    assert.deepEqual(keys, rotation.blocks.map((_, i) => i % 2 ? 'Off' : 'On duty'));
+    assert.deepEqual(rotation.blocks.map(b => b.label), rotation.blocks.map((_, i) => i % 2 ? 'Fri' : 'På jobb'));
+    assert.ok(rotation.blocks.every(b => !('labelKey' in b)), 'saved data contains resolved labels only');
+    assert.deepEqual(engine.validate(rotation), []);
+  }
+  const original = local.rotations[0];
+  original.blocks[0].label = 'My watch';
+  const duplicate = store.duplicate(local, original.id);
+  assert.deepEqual(local.rotations.find(r => r.id === duplicate).blocks, original.blocks, 'duplicates preserve literal labels');
+  const custom = store.addRotation(local, original, () => {throw new Error('User labels must not be translated');});
+  assert.deepEqual(local.rotations.find(r => r.id === custom).blocks, original.blocks);
+  assert.equal(JSON.stringify(store.TEMPLATES), templatesBefore, 'templates are never mutated');
+  assert.ok(Object.values(store.TEMPLATES).every(t => t.blocks.every(b => b.labelKey && !('label' in b))));
+  const beforeInvalid = JSON.stringify(local);
+  for (const bad of [{}, {blocks:null}, {blocks:[null]}]) assert.equal(store.addRotation(local,bad),null);
+  assert.equal(JSON.stringify(local),beforeInvalid,'invalid custom templates leave state intact');
 }
 state.rotations[0].overrides['2027-01-04'] = { hours: 4, note: 'Personal note' };
 const copyId = store.duplicate(state, id);

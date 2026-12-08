@@ -9,7 +9,7 @@
   // Semantic palette tokens; presentation maps these to accessible colours.
   function template(days) {
     return { blocks: days.map(function (n, i) {
-      return { label: i % 2 ? 'Off' : 'On', days: n, hoursPerDay: i % 2 ? 0 : 12, colour: i % 2 ? 'grey' : 'blue' };
+      return { labelKey: i % 2 ? 'Off' : 'On duty', days: n, hoursPerDay: i % 2 ? 0 : 12, colour: i % 2 ? 'grey' : 'blue' };
     }) };
   }
   var TEMPLATES = {
@@ -69,10 +69,17 @@
     return id;
   }
   function find(state, id) { return state.rotations.find(function (r) { return r.id === id; }); }
-  function addRotation(state, source) {
+  function addRotation(state, source, resolveLabel) {
     var name = typeof source === 'string' ? source : Object.keys(TEMPLATES).find(function (key) { return TEMPLATES[key] === source; });
     var selected = typeof source === 'string' ? TEMPLATES[source] : source;
     var rotation = clone(selected || TEMPLATES['28/28']);
+    // Resolve template defaults once. Saved labels (including duplicate/custom labels)
+    // are user data and must never follow later UI language changes.
+    if (Array.isArray(rotation.blocks)) rotation.blocks.forEach(function (block) {
+      if (!block || typeof block.labelKey !== 'string') return;
+      block.label = typeof resolveLabel === 'function' ? resolveLabel(block.labelKey) : block.labelKey;
+      delete block.labelKey;
+    });
     rotation.id = newId(state);
     rotation.title = rotation.title || name || '28/28';
     // Default to the device's current calendar date; engine arithmetic remains UTC-only.
