@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const API=/\.chatgpt\.site$/i.test(location.hostname)?'/live-api':/(?:\.pages\.dev|\.chatgpt\.site)$/i.test(location.hostname)?'https://feature-qa-integrated-preview-20261015.api.marinetools.app':'https://api.marinetools.app';
-const APP_VERSION='8.18.0';
+const APP_VERSION='8.19.0';
 const SURVEY_URL='https://tally.so/r/5BWVZQ';
 const SUGGEST_URL='mailto:contact@marinetools.app?subject=Marine%20Tools%20suggestion&body=Hi%2C%0A%0AI%20have%20a%20suggestion%20for%20Marine%20Tools.%0A%0AArea%20/%20tool%3A%0ASuggestion%20or%20problem%3A%0AWhat%20would%20make%20this%20better%3A%0AOptional%20context%3A%0A%0ARegards%2C%0A';
 const SUPPORT_URL='https://buymeacoffee.com/marinetools';
@@ -1061,7 +1061,14 @@ function renderHome(){
        <article class="panel"><div class="panel-head"><div><h3>Calculation history</h3><small>Last 20 calculations · local only</small></div><button class="btn mini" id="clearHistoryHome">Clear</button></div><div class="panel-body history-list" id="historyHome"></div></article>
      </div>
    </div>
- </details>`);
+ </details>
+ ${window.MT_APP_CONFIG||window.MT_APP_PREVIEW||document.documentElement.classList.contains('native-platform')||document.body.classList.contains('native-platform')?'':`<section id="homeGetApp" class="panel home-get-app" aria-labelledby="homeGetAppTitle">
+   <div class="panel-head"><div><h2 id="homeGetAppTitle">Get the app</h2><p>Same free calculators, works offline.</p></div></div>
+   <div class="panel-body home-get-app-links">
+     <a class="btn" href="https://play.google.com/store/apps/details?id=com.marinetools.app" target="_blank" rel="noopener">Android app – Google Play</a>
+     <a class="btn" href="https://apps.apple.com/app/id6844198075" target="_blank" rel="noopener">iPhone &amp; iPad app – App Store</a>
+   </div>
+ </section>`}`);
  const homeCustom=$('.home-custom-link a');if(homeCustom)homeCustom.href=CUSTOM_TOOL_URL;
 
  const homeSearch=$('#homeToolSearch'),results=$('#homeToolResults');

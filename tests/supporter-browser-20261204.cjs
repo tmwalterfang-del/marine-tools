@@ -49,7 +49,7 @@ let browser;
   catch(error){if(selected!=='pending')throw error} // Removal may already have aborted this request.
  });
  await page.addInitScript(()=>{
-  localStorage.setItem('mt.lastSeenReleaseBuild','20261207-v8-18-0');
+  localStorage.setItem('mt.lastSeenReleaseBuild','20261208-v8-19-0');
   localStorage.setItem('mt.settings',JSON.stringify({usageAnalytics:false}));
  });
  const ready=async()=>{
