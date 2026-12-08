@@ -65,6 +65,7 @@
     host.setAttribute('data-no-translate', '');
     let state = store.load(), drafts = new Map(), viewMonth = '', months = 1, selectedDay = null, overrideDraft = null;
     let confirming = false, status = '', invalid = new Map(), selectedTemplate = '28/28', editorOpen = false;
+    const custom = {pattern:'', unit:'weeks', hours:'12'};
     const active = () => state.rotations.find(r => r.id === state.active);
     function draft() {
       const r = active(); if (!r) return null;
@@ -170,6 +171,12 @@
           iconButton('sc-up-'+i,'Move up','↑','data-sc-up="'+i+'"'+(i===0?' disabled':'')) + iconButton('sc-down-'+i,'Move down','↓','data-sc-down="'+i+'"'+(i===edit.blocks.length-1?' disabled':'')) + iconButton('sc-remove-'+i,'Remove block','×','data-sc-remove-block="'+i+'"'+(edit.blocks.length===1?' disabled':'')) + '</div></fieldset>'
         ).join('') + '</div><div class="sc-actions">' + button('sc-block-add','Add block') + '<button class="btn" id="sc-save" type="submit">' + esc(T('Save rotation')) + '</button></div></form></details>';
     }
+    function customPatternHtml() {
+      if (selectedTemplate !== 'custom') return '';
+      return '<div id="sc-custom-pattern" class="sc-custom-pattern"><div>' + field('sc-pattern','Pattern',custom.pattern,'type="text" placeholder="' + esc(T('2/2 or 1/1/1/3')) + '"') + '</div>' +
+        '<div><label for="sc-pattern-unit">' + esc(T('Pattern unit')) + '</label><select id="sc-pattern-unit"><option value="weeks"' + (custom.unit==='weeks'?' selected':'') + '>' + esc(T('Weeks')) + '</option><option value="days"' + (custom.unit==='days'?' selected':'') + '>' + esc(T('Days')) + '</option></select></div>' +
+        '<div>' + field('sc-pattern-hours','Hours per working day',custom.hours,'type="text" inputmode="decimal"') + '</div></div>';
+    }
     function draw() {
       const r = active(), edit = draft();
       if (r && !viewMonth) viewMonth=r.startDate.slice(0,7);
@@ -179,7 +186,7 @@
       }
       host.innerHTML = '<div class="sc-planner"><h1>' + esc(T('Shift Calendar')) + '</h1><p id="sc-note">' + esc(T(NOTE)) + '</p><p id="sc-backup-help" class="helper">' + esc(T('Saved on this device only. Use Settings → Download backup to keep or move your rotations.')) + '</p><div class="sc-actions">' + button('sc-backup','Back up now') + '</div><div class="sc-panel sc-picker">' +
         (r?'<div><label for="sc-active">' + esc(T('Saved rotations')) + '</label><select id="sc-active">' + state.rotations.map(item => '<option value="' + esc(item.id) + '"' + (item.id===state.active?' selected':'') + '>' + esc(item.title) + '</option>').join('') + '</select></div>':'<p id="sc-empty">' + esc(T('No saved rotations. Add a template to get started.')) + '</p>') +
-        '<div class="sc-template"><div><label for="sc-template">' + esc(T('Rotation template')) + '</label><select id="sc-template">' + Object.keys(store.TEMPLATES).map(name => '<option>' + name + '</option>').join('') + '</select></div>' + button('sc-add','Add rotation') + '</div>' +
+        '<div class="sc-template"><div><label for="sc-template">' + esc(T('Rotation template')) + '</label><select id="sc-template">' + Object.keys(store.TEMPLATES).map(name => '<option>' + name + '</option>').join('') + '<option value="custom">' + esc(T('Custom pattern')) + '</option></select></div>' + customPatternHtml() + button('sc-add','Add rotation') + '</div>' +
         (r?'<div class="sc-actions">' + button('sc-duplicate','Duplicate rotation') + button('sc-rename','Rename rotation') + button('sc-delete','Delete rotation') + '</div>':'') +
         (confirming?'<div role="group" aria-label="' + esc(T('Delete this rotation?')) + '"><p>' + esc(T('Delete this rotation?')) + '</p><b>' + esc(r.title) + '</b><div class="sc-actions">' + button('sc-confirm-delete','Delete permanently') + button('sc-cancel-delete','Cancel') + '</div></div>':'') + '</div>' +
         (r?calendar():'') + overrideHtml() + (r?editorHtml(edit):'') + '<p id="sc-status" role="status">' + esc(T(status)) + '</p></div>';
@@ -194,7 +201,15 @@
     function bind() {
       const on = (id, action) => { const el=host.querySelector('#'+id);if(el)el.onclick=action; };
       on('sc-backup',()=>root.__marineToolsExportData());
-      const template=host.querySelector('#sc-template');template.value=selectedTemplate;template.onchange=()=>selectedTemplate=template.value;
+      const template=host.querySelector('#sc-template');template.value=selectedTemplate;template.onchange=()=>{
+        const wasCustom=selectedTemplate==='custom';
+        selectedTemplate=template.value;
+        ['sc-pattern','sc-pattern-hours'].forEach(id=>invalid.delete(id));
+        if(wasCustom||selectedTemplate==='custom'){draw();host.querySelector('#sc-template').focus();}
+      };
+      const pattern=host.querySelector('#sc-pattern');if(pattern)pattern.oninput=()=>custom.pattern=pattern.value;
+      const unit=host.querySelector('#sc-pattern-unit');if(unit)unit.onchange=()=>custom.unit=unit.value;
+      const hours=host.querySelector('#sc-pattern-hours');if(hours)hours.oninput=()=>custom.hours=hours.value;
       on('sc-print',()=>{
         if(root.MT_PLATFORM)return;
         if(!saveRotation())return;
@@ -224,7 +239,22 @@
           exportStatus('Calendar exported.');
         }catch(error){exportStatus('Calendar could not be exported. Please try again.');}
       });
-      on('sc-add', () => {store.addRotation(state,host.querySelector('#sc-template').value,T);editorOpen=true;viewMonth='';selectedDay=null;confirming=false;invalid.clear();persist();draw();host.querySelector('#sc-title')?.focus();});
+      on('sc-add', () => {
+        let source=selectedTemplate;
+        if(selectedTemplate==='custom') {
+          clearErrors();
+          const hoursPerDay=numeric('sc-pattern-hours',false);
+          // Validate the pattern separately so both fields can report errors together.
+          source=store.customTemplate(custom.pattern,custom.unit,hoursPerDay===null?12:hoursPerDay);
+          if(!source)error('sc-pattern',custom.unit==='weeks'?
+            'Enter 2–12 whole numbers from 1 to 52, separated by / or -.':
+            'Enter 2–12 whole numbers from 1 to 365, separated by / or -.');
+          if(invalid.size){host.querySelector('[aria-invalid="true"]')?.focus();return;}
+          source.title=source.blocks.map(b=>b.days/(custom.unit==='weeks'?7:1)).join('/')+' '+T(custom.unit==='weeks'?'weeks':'days');
+        }
+        if(!store.addRotation(state,source,T))return;
+        editorOpen=true;viewMonth='';selectedDay=null;confirming=false;invalid.clear();persist();draw();host.querySelector('#sc-title')?.focus();
+      });
       const picker=host.querySelector('#sc-active');if(picker)picker.onchange=()=>{store.setActive(state,picker.value);editorOpen=false;viewMonth='';selectedDay=null;confirming=false;invalid.clear();persist();draw();host.querySelector('#sc-active').focus();};
       on('sc-duplicate',()=>{store.duplicate(state,state.active);editorOpen=true;viewMonth='';selectedDay=null;confirming=false;invalid.clear();persist();draw();host.querySelector('#sc-title').focus();});
       on('sc-rename',()=>{editorOpen=true;draw();host.querySelector('#sc-title').focus();host.querySelector('#sc-title').select();});

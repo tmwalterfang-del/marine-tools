@@ -105,6 +105,8 @@ on:
       - 'tests/trace-on-failure-20261206.cjs'
       - 'product-ux-20261031.js'
       - 'language-main-20261031.js'
+      - 'shift-calendar*'
+      - 'tests/shift-calendar-*.cjs'
       - 'calc-references-20261117.js'
       - 'tests/main-calculator-validation-browser-20261117.cjs'
       - 'tests/main-calculator-working-browser-20261117.cjs'
@@ -316,6 +318,14 @@ jobs:
         run: |
           node tests/main-calculator-properties-20261117.cjs
           node tests/main-calculator-properties-calcs-20261206.cjs
+      - name: Shift calendar references, storage, exports and DOM integration
+        env:
+          NODE_PATH: /tmp/students-dom/node_modules
+        run: |
+          for test in tests/shift-calendar-*.cjs; do
+            case "$test" in *-browser-*) continue ;; esac
+            node "$test"
+          done
       - name: Units, compass and dock-water density reference cases
         env:
           NODE_PATH: /tmp/students-dom/node_modules
@@ -554,6 +564,7 @@ jobs:
           node tests/decisions-browser-20261206.cjs "$BROWSER"
           node tests/sketch-browser-20261206.cjs "$BROWSER"
           node tests/safety-learning-browser-20261206.cjs "$BROWSER"
+          node tests/shift-calendar-browser-20261208.cjs "$BROWSER"
           node tests/main-numeric-input-browser-20261031.cjs "$BROWSER"
           node tests/main-calculator-validation-browser-20261117.cjs "$BROWSER"
           node tests/main-calculator-working-browser-20261117.cjs "$BROWSER"

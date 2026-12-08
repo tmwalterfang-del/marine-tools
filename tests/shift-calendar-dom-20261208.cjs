@@ -193,5 +193,74 @@ assert.match(d.querySelector('.sc-print-legend').textContent,/4 Jan 2027/);
 click('#sc-duplicate');assert.deepEqual(state().rotations[1].blocks.map(b=>b.label),['På jobb','Fri']);
 click('#sc-add');assert.deepEqual(state().rotations[2].blocks.map(b=>b.label),['On duty','Off']);
 assert.ok(dateFormats.length>0 && dateFormats.every(f=>f.options.timeZone==='UTC'),'every displayed date explicitly uses UTC');
-dom.window.close();console.log('PASS shift-calendar-dom: UI behavior, validation, storage, localization, quota, safe user text (no layout claims)');
+// Custom patterns use the normal block editor and persist only the existing format.
+for (const locale of ['en','nb']) {
+  const nb=locale==='nb';
+  w.MT_I18N.locale=locale;w.localStorage.removeItem(KEY);render();
+  assert.equal(d.querySelector('#sc-custom-pattern'),null);
+  assert.equal(d.querySelector('#sc-template option[value="custom"]').textContent,nb?'Egendefinert mønster':'Custom pattern');
+  change('#sc-template','custom');
+  assert.equal(d.querySelector('label[for="sc-pattern"]').textContent,nb?'Mønster':'Pattern');
+  assert.equal(d.querySelector('#sc-pattern').placeholder,nb?'2/2 eller 1/1/1/3':'2/2 or 1/1/1/3');
+  assert.equal(d.querySelector('#sc-pattern-unit').value,'weeks');
+  assert.deepEqual([...d.querySelectorAll('#sc-pattern-unit option')].map(o=>o.textContent),nb?['Uker','Dager']:['Weeks','Days']);
+  assert.equal(d.querySelector('label[for="sc-pattern-hours"]').textContent,nb?'Timer per arbeidsdag':'Hours per working day');
+  assert.equal(d.querySelector('#sc-pattern-hours').value,'12');
+  for (const pattern of ['', '0/2', '1/a', '3', Array(13).fill('1').join('/'), '53/1']) {
+    fill('#sc-pattern',pattern);click('#sc-add');
+    assert.equal(w.localStorage.getItem(KEY),null,'invalid pattern creates no rotation');
+    assert.equal(d.querySelector('#sc-pattern').getAttribute('aria-invalid'),'true');
+    assert.equal(d.activeElement.id,'sc-pattern');
+    assert.equal(d.querySelector('#sc-pattern').getAttribute('aria-describedby'),'sc-pattern-error');
+    assert.equal(d.querySelector('#sc-pattern-error').textContent,nb?'Skriv 2–12 heltall fra 1 til 52, atskilt med / eller -.':'Enter 2–12 whole numbers from 1 to 52, separated by / or -.');
+  }
+  fill('#sc-pattern','1/1/1/3');fill('#sc-pattern-hours','');click('#sc-add');
+  assert.equal(w.localStorage.getItem(KEY),null,'blank hours create no rotation');
+  assert.equal(d.querySelector('#sc-pattern-hours').getAttribute('aria-invalid'),'true');
+  assert.equal(d.querySelector('#sc-pattern-hours').getAttribute('aria-describedby'),'sc-pattern-hours-error');
+  assert.equal(d.querySelector('#sc-pattern-hours-error').textContent,nb?'Skriv et gyldig antall timer (null eller mer). Et tomt felt er ikke null.':'Enter valid hours (zero or more). A blank is not zero.');
+  fill('#sc-pattern-hours','12');click('#sc-add');
+  const r=state().rotations[0], on=nb?'På jobb':'On duty', off=nb?'Fri':'Off';
+  assert.equal(r.title,nb?'1/1/1/3 uker':'1/1/1/3 weeks');
+  assert.deepEqual(r.blocks,[
+    {label:on,days:7,hoursPerDay:12,colour:'blue'},
+    {label:off,days:7,hoursPerDay:0,colour:'light'},
+    {label:on,days:7,hoursPerDay:12,colour:'blue'},
+    {label:off,days:21,hoursPerDay:0,colour:'light'}
+  ]);
+  assert.deepEqual(Object.keys(r).sort(),['blocks','id','overrides','startDate','title']);
+  assert.equal(d.querySelector('#sc-editor-details').open,true);
+  assert.equal(d.querySelectorAll('.sc-block').length,4);
+  assert.equal(d.activeElement.id,'sc-title');
+  fill('#sc-start','2027-01-04');fill('#sc-label-0','My watch');click('#sc-save');
+  assert.equal(state().rotations[0].blocks[0].label,'My watch','generated blocks can be fine-tuned');
+  const before=w.localStorage.getItem(KEY);
+  change('#sc-pattern-unit','days');fill('#sc-pattern','366/1');click('#sc-add');
+  assert.equal(w.localStorage.getItem(KEY),before,'invalid input preserves saved rotations');
+  assert.equal(d.querySelector('#sc-pattern-error').textContent,nb?'Skriv 2–12 heltall fra 1 til 365, atskilt med / eller -.':'Enter 2–12 whole numbers from 1 to 365, separated by / or -.');
+  // Pending custom input, errors and focus survive locale redraws without writes.
+  fill('#sc-pattern-hours','11,5');d.querySelector('#sc-pattern').focus();
+  w.MT_I18N.locale=nb?'en':'nb';w.dispatchEvent(new w.Event('mt-locale-change'));
+  assert.equal(d.querySelector('#sc-template').value,'custom');
+  assert.equal(d.querySelector('#sc-pattern').value,'366/1');
+  assert.equal(d.querySelector('#sc-pattern-unit').value,'days');
+  assert.equal(d.querySelector('#sc-pattern-hours').value,'11,5');
+  assert.equal(d.activeElement.id,'sc-pattern');
+  assert.equal(d.querySelector('#sc-pattern-error').textContent,nb?'Enter 2–12 whole numbers from 1 to 365, separated by / or -.':'Skriv 2–12 heltall fra 1 til 365, atskilt med / eller -.');
+  assert.equal(w.localStorage.getItem(KEY),before);
+  w.MT_I18N.locale=locale;w.dispatchEvent(new w.Event('mt-locale-change'));
+  change('#sc-template','28/28');assert.equal(d.querySelector('#sc-custom-pattern'),null);
+  change('#sc-template','custom');assert.equal(d.querySelector('#sc-pattern-hours').value,'11,5');
+  fill('#sc-pattern',' 2 - 2 ');click('#sc-add');
+  const days=state().rotations[1];
+  assert.equal(days.title,nb?'2/2 dager':'2/2 days');
+  assert.deepEqual(days.blocks,[{label:on,days:2,hoursPerDay:11.5,colour:'blue'},{label:off,days:2,hoursPerDay:0,colour:'light'}]);
+  fill('#sc-start','2027-01-01');click('#sc-save');
+  assert.equal(d.querySelector('[data-sc-date="2027-01-05"] span').textContent,on);
+  const saved=w.localStorage.getItem(KEY);
+  w.MT_I18N.locale=nb?'en':'nb';w.dispatchEvent(new w.Event('mt-locale-change'));
+  assert.equal(w.localStorage.getItem(KEY),saved,'custom titles and default labels stay literal after creation');
+}
+
+dom.window.close();console.log('PASS shift-calendar-dom: UI behavior, custom patterns en/nb, validation, storage, localization, quota, safe user text (no layout claims)');
 })().catch(error=>{console.error(error);process.exitCode=1;});
