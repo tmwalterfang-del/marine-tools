@@ -31,6 +31,7 @@
 .sc-weekdays, .sc-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .sc-weekdays span {text-align:center;font-size:.75rem;overflow-wrap:anywhere}
 .sc-day {position:relative;background:var(--sc-colour);color:#fff;border:1px solid #fff6;border-radius:4px;min-height:64px;width:100%;padding:3px 2px;font:inherit;text-align:left;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.sc-day[data-colour=light] {color:#0b1a26;border-color:#0b1a2633}
 .sc-day b {display:block;font-size:.8rem}
 .sc-day span {display:block;font-size:.65rem;line-height:1.2;overflow-wrap:anywhere}
 .sc-day small {font-weight:bold}

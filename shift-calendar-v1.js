@@ -4,7 +4,7 @@
   const engine = root.MT_SHIFT_ENGINE, store = root.MT_SHIFT_STORE;
   const NOTE = 'Planning aid – not an official hours or rest-hour record.';
   // White text on every palette colour exceeds WCAG AA 4.5:1 (also on paper).
-  const PALETTE = {blue:['Blue','#175a8a'],grey:['Grey','#475569'],green:['Green','#23633e'],purple:['Purple','#69418c'],red:['Red','#963b41'],brown:['Brown','#795322']};
+  const PALETTE = {blue:['Blue','#175a8a'],light:['Light grey','#d5dde6'],grey:['Grey','#475569'],green:['Green','#23633e'],purple:['Purple','#69418c'],red:['Red','#963b41'],brown:['Brown','#795322']};
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clone = value => JSON.parse(JSON.stringify(value));
   const T = s => root.MT_I18N?.t(s) || s;
@@ -16,6 +16,43 @@
   };
   const displayDate = iso => dayFormats[locale()].format(new Date(iso + 'T00:00:00Z'));
   const colour = token => (Object.prototype.hasOwnProperty.call(PALETTE,token) ? PALETTE[token] : PALETTE.grey)[1];
+  // A missing/unsupported image or canvas must never prevent a calendar export.
+  function pdfLogo() {
+    return new Promise(resolve => {
+      let finished=false;
+      const done=value=>{if(!finished){finished=true;root.clearTimeout(timer);resolve(value);}};
+      const timer=root.setTimeout(()=>done(null),3000);
+      try {
+        const image=new root.Image();
+        image.onerror=()=>done(null);
+        image.onload=()=>{
+          try {
+            const canvas=document.createElement('canvas');canvas.width=144;canvas.height=144;
+            const context=canvas.getContext('2d');if(!context){done(null);return;}
+            context.fillStyle='#061c2f';context.fillRect(0,0,144,144);context.drawImage(image,0,0,144,144);
+            canvas.toBlob(blob=>{
+              try {
+                if(!blob||blob.type!=='image/jpeg'){done(null);return;}
+                const reader=new root.FileReader();reader.onerror=()=>done(null);
+                reader.onload=()=>{try{done(new Uint8Array(reader.result));}catch(error){done(null);}};
+                reader.readAsArrayBuffer(blob);
+              }catch(error){done(null);}
+            },'image/jpeg',.9);
+          }catch(error){done(null);}
+        };
+        image.src='assets/logo-144.webp';
+      }catch(error){done(null);}
+    });
+  }
+  function download(name, data, type) {
+    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));
+    a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+    root.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function exportName(r, from, extension) {
+    const slug=r.title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,80)||'rotation';
+    return 'marine-tools-shift-'+slug+'-'+from.slice(0,7)+'.'+extension;
+  }
   const button = (id, text, attrs = '') => '<button type="button" class="btn" id="' + id + '" ' + attrs + '>' + esc(T(text)) + '</button>';
   const iconButton = (id, text, icon, attrs) => '<button type="button" class="btn sc-icon" id="' + id + '" aria-label="' + esc(T(text)) + '" title="' + esc(T(text)) + '" ' + attrs + '><span aria-hidden="true">' + icon + '</span></button>';
   function field(id, text, value, attrs = '') {
@@ -106,7 +143,7 @@
           return '<section class="sc-month"><h3>' + esc(fmt.format(new Date(m.iso+'T12:00:00Z'))) + '</h3><div class="sc-weekdays">' + weekdays.map(s => '<span>' + esc(T(s)) + '</span>').join('') + '</div><div class="sc-grid">' + engine.monthGrid(r,m.year,m.month,1).flat().map(cell => {
             if (!cell.date) return '<span class="sc-spacer"></span>';
             const info=cell.info, before=info.blockIndex<0, label=before ? T('Before start') : info.label == null ? T('No rotation') : info.label;
-            return '<button type="button" class="sc-day' + (before?' sc-before-start':'') + '" data-sc-date="' + cell.date + '" data-block="' + info.blockIndex + '" style="--sc-colour:' + colour(info.colour) + '"' + (before?' disabled':'') + ' aria-label="' + esc(displayDate(cell.date) + ' · ' + label + ' · ' + number(info.hours) + ' h' + (info.override?' · '+T('Day override'):'')) + '"><b>' + Number(cell.date.slice(-2)) + '</b>' + (before?'':'<span>' + esc(label) + '</span>') + (info.override?'<small aria-hidden="true">*</small>':'') + '</button>';
+            return '<button type="button" class="sc-day' + (before?' sc-before-start':'') + '" data-sc-date="' + cell.date + '" data-block="' + info.blockIndex + '" data-colour="' + esc(info.colour || '') + '" style="--sc-colour:' + colour(info.colour) + '"' + (before?' disabled':'') + ' aria-label="' + esc(displayDate(cell.date) + ' · ' + label + ' · ' + number(info.hours) + ' h' + (info.override?' · '+T('Day override'):'')) + '"><b>' + Number(cell.date.slice(-2)) + '</b>' + (before?'':'<span>' + esc(label) + '</span>') + (info.override?'<small aria-hidden="true">*</small>':'') + '</button>';
           }).join('') + '</div><p class="sc-month-total">' + esc(T('Month total')) + ': ' + number(engine.totals(r,m.iso,end).hours) + ' h</p></section>';
         }).join('') + '</div></div></section>';
     }
@@ -148,7 +185,9 @@
         (r?calendar():'') + overrideHtml() + (r?editorHtml(edit):'') + '<p id="sc-status" role="status">' + esc(T(status)) + '</p></div>';
       printLayout();
       const output=host.querySelector('.sc-controls');
-      if(output)output.insertAdjacentHTML('beforeend','<div class="sc-actions sc-export">'+button('sc-print','Print or save as PDF')+button('sc-ics','Download calendar (.ics)')+'</div>');
+      if(output)output.insertAdjacentHTML('beforeend','<div class="sc-actions sc-export">'+button('sc-pdf','Download PDF')+button('sc-ics','Download calendar (.ics)')+(!root.MT_NATIVE_APP?button('sc-print','Print'):'')+'</div>');
+      host.querySelector('#sc-pdf')?.classList.add('primary');
+      host.querySelector('#sc-print')?.classList.add('ghost');
       bind();
       const errors = [...invalid];invalid.clear();errors.forEach(([id,message]) => error(id,message));
     }
@@ -159,15 +198,29 @@
         if(!saveRotation())return;
         try {root.print();}catch(error){status='Printing is not available in this browser.';draw();}
       });
-      on('sc-ics',()=>{
+      const exportStatus=message=>{status=message;host.querySelector('#sc-status').textContent=T(status);};
+      on('sc-pdf',async()=>{
+        if(!saveRotation())return;
+        const r=clone(active()),range=period(),count=months,language=locale();
+        const strings=Object.fromEntries(['Period','Legend','days','Before start','Start date','Period total','Mon','Tue','Wed','Thu','Fri','Sat','Sun',NOTE].map(s=>[s,T(s)]));
+        try {
+          const logoJpeg=await pdfLogo();
+          const bytes=root.MT_SHIFT_PDF.toPdf({rotation:r,fromIso:range.from,toIsoInclusive:range.to,months:count,locale:language,strings,logoJpeg,logoSize:{width:144,height:144}});
+          const name=exportName(r,range.from,'pdf');
+          if(typeof root.MT_PLATFORM?.saveBytes==='function')await root.MT_PLATFORM.saveBytes(name,bytes,'application/pdf');
+          else download(name,bytes,'application/pdf');
+          exportStatus('PDF exported.');
+        }catch(error){exportStatus('PDF could not be exported. Please try again.');}
+      });
+      on('sc-ics',async()=>{
         if(!saveRotation())return;
         const r=active(), range=period(), stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
-        const text=root.MT_SHIFT_ICS.toIcs(r,range.from,range.to,stamp);
-        const slug=r.title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,80)||'rotation';
-        // Same Blob + a[download] path used by CSV and JSON exports in app.js (also in app wrappers).
-        const a=document.createElement('a'), url=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));
-        a.href=url;a.download='marine-tools-shift-'+slug+'.ics';document.body.append(a);a.click();a.remove();
-        root.setTimeout(()=>URL.revokeObjectURL(url),1000);
+        try {
+          const text=root.MT_SHIFT_ICS.toIcs(r,range.from,range.to,stamp),name=exportName(r,range.from,'ics');
+          if(typeof root.MT_PLATFORM?.saveText==='function')await root.MT_PLATFORM.saveText(name,text,'text/calendar');
+          else download(name,text,'text/calendar;charset=utf-8');
+          exportStatus('Calendar exported.');
+        }catch(error){exportStatus('Calendar could not be exported. Please try again.');}
       });
       on('sc-add', () => {store.addRotation(state,host.querySelector('#sc-template').value,T);editorOpen=true;viewMonth='';selectedDay=null;confirming=false;invalid.clear();persist();draw();host.querySelector('#sc-title')?.focus();});
       const picker=host.querySelector('#sc-active');if(picker)picker.onchange=()=>{store.setActive(state,picker.value);editorOpen=false;viewMonth='';selectedDay=null;confirming=false;invalid.clear();persist();draw();host.querySelector('#sc-active').focus();};

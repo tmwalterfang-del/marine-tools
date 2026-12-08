@@ -198,11 +198,18 @@ let browser;
   for(const locale of ['en','nb']) {
     await page.evaluate(locale=>MT_I18N.set(locale),locale);
     const downloadPromise=page.waitForEvent('download');await page.click('#sc-ics');const download=await downloadPromise;
-    assert.equal(download.suggestedFilename(),'marine-tools-shift-'+long.toLowerCase()+'x.ics');
+    assert.equal(download.suggestedFilename(),'marine-tools-shift-'+long.toLowerCase()+'x-2027-01.ics');
     const content=fs.readFileSync(await download.path(),'utf8');
     calendarDownloads.push(content);
     assert.ok(content.includes('BEGIN:VCALENDAR\r\n'));assert.ok(content.includes('SUMMARY:'+long));
     assert.ok(!content.includes('Private note'),'notes never exported');
+    assert.equal(await page.locator('#sc-pdf').innerText(),locale==='nb'?'Last ned PDF':'Download PDF');
+    const pdfPromise=page.waitForEvent('download');await page.click('#sc-pdf');const pdfDownload=await pdfPromise;
+    assert.equal(pdfDownload.suggestedFilename(),'marine-tools-shift-'+long.toLowerCase()+'x-2027-01.pdf');
+    const pdfBytes=fs.readFileSync(await pdfDownload.path());
+    assert.equal(pdfBytes.subarray(0,4).toString(),'%PDF');assert.match(pdfBytes.toString('latin1'),/%%EOF\n$/);
+    await page.waitForFunction(()=>/PDF (exported|eksportert)\./.test(document.querySelector('#sc-status').textContent));
+    assert.match(pdfBytes.toString('latin1'),/\/Subtype \/Image.*\/DCTDecode/,'real canvas JPEG is embedded');
     await page.click('#sc-print');
     await page.emulateMedia({media:'print'});
     const layout=page.locator('#sc-print-layout');
@@ -220,6 +227,26 @@ let browser;
   }
   assert.equal(calendarDownloads[0],calendarDownloads[1],'language switching preserves calendar export bytes');
   assert.equal(await page.evaluate(()=>window.__printed),2,'print calls window.print');
+  await page.evaluate(()=>{
+    window.__nativeSaves=[];window.__downloadAnchors=0;
+    const click=HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute('download'))window.__downloadAnchors++;return click.call(this);};
+    window.MT_NATIVE_APP=true;
+    window.MT_PLATFORM={
+      saveBytes:async(name,bytes,mime)=>window.__nativeSaves.push({name,isBytes:bytes instanceof Uint8Array,head:Array.from(bytes.slice(0,4)),mime}),
+      saveText:async(name,text,mime)=>window.__nativeSaves.push({name,text,mime})
+    };
+    MT_I18N.set('en');
+  });
+  assert.equal(await page.locator('#sc-print').count(),0,'native app has no Print button');
+  await page.click('#sc-pdf');await page.waitForFunction(()=>window.__nativeSaves.length===1);
+  await page.click('#sc-ics');await page.waitForFunction(()=>window.__nativeSaves.length===2);
+  const native=await page.evaluate(()=>({saves:window.__nativeSaves,anchors:window.__downloadAnchors,links:document.querySelectorAll('a[download]').length}));
+  assert.deepEqual(native.saves[0],{name:'marine-tools-shift-'+long.toLowerCase()+'x-2027-01.pdf',isBytes:true,head:[37,80,68,70],mime:'application/pdf'});
+  assert.equal(native.saves[1].name,'marine-tools-shift-'+long.toLowerCase()+'x-2027-01.ics');assert.equal(native.saves[1].mime,'text/calendar');
+  assert.equal(native.saves[1].text,calendarDownloads[0]);assert.equal(native.anchors,0);assert.equal(native.links,0);
+  await page.waitForFunction(()=>document.querySelector('#sc-status').textContent==='Calendar exported.');
+  await page.evaluate(()=>{delete window.MT_PLATFORM;delete window.MT_NATIVE_APP;MT_I18N.set('nb');});
   assert.deepEqual(await page.evaluate(() => window.__beacons), [], 'exports send no beacons');
   assert.deepEqual(await page.evaluate(() => window.__analytics), [], 'exports send no analytics');
   await edit();

@@ -9,7 +9,7 @@
   // Semantic palette tokens; presentation maps these to accessible colours.
   function template(days) {
     return { blocks: days.map(function (n, i) {
-      return { labelKey: i % 2 ? 'Off' : 'On duty', days: n, hoursPerDay: i % 2 ? 0 : 12, colour: i % 2 ? 'grey' : 'blue' };
+      return { labelKey: i % 2 ? 'Off' : 'On duty', days: n, hoursPerDay: i % 2 ? 0 : 12, colour: i % 2 ? 'light' : 'blue' };
     }) };
   }
   var TEMPLATES = {

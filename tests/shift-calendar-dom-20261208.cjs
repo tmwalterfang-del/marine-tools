@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const {JSDOM} = require('jsdom');
 const root = path.resolve(__dirname, '..'), KEY = 'mt.shiftCalendar.v1';
+(async()=>{
 const dom = new JSDOM('<!doctype html><html lang="en"><body><section id="shift-calendar"></section></body></html>', {url:'http://localhost/',runScripts:'outside-only'});
 const w = dom.window, d = w.document;
 const dateFormats = [], DateTimeFormat = w.Intl.DateTimeFormat;
@@ -9,7 +10,7 @@ w.Intl.DateTimeFormat = function(locale, options) {
   dateFormats.push({locale, options});
   return new DateTimeFormat(locale, options);
 };
-for (const file of ['product-ux-20261031.js','shift-calendar-engine-v1.js','shift-calendar-store-v1.js','shift-calendar-ics-v1.js','language-main-20261031.js','shift-calendar-v1.js']) w.eval(fs.readFileSync(path.join(root, file), 'utf8'));
+for (const file of ['product-ux-20261031.js','shift-calendar-engine-v1.js','shift-calendar-store-v1.js','shift-calendar-ics-v1.js','shift-calendar-pdf-v1.js','language-main-20261031.js','shift-calendar-v1.js']) w.eval(fs.readFileSync(path.join(root, file), 'utf8'));
 w.MT_I18N = {locale:'en',t:s => w.MT_I18N.locale === 'nb' ? w.MT_LOCALE_CATALOGUES.main.strings[s] || s : s};
 w.fetch = w.alert = w.confirm = () => {throw new Error('Unexpected external action');};
 const host = d.querySelector('section');
@@ -82,7 +83,7 @@ assert.match(d.querySelector('#sc-legend').textContent,/Før start/);
 assert.equal(d.querySelector('[data-sc-date="2027-01-01"]').textContent,'1');
 click('[data-sc-date="2027-01-05"]');assert.match(d.querySelector('#sc-override h2').textContent,/05\.01\.2027/);click('#sc-override-close');
 assert.equal(d.querySelector('#sc-template').value,'14/21','locale preserves template selection');
-assert.equal(host.querySelectorAll('#sc-colour-0 option').length,6);
+assert.equal(host.querySelectorAll('#sc-colour-0 option').length,7); // six colours + light grey (default for Off, readable on paper)
 // Quota failure retains the in-memory rotation and reports it inline.
 const original=w.Storage.prototype.setItem;w.Storage.prototype.setItem=function(){throw new Error('quota');};
 fill('#sc-hours-0','12');click('#sc-save');assert.match(d.querySelector('#sc-status').textContent,/kunne ikke lagres/);
@@ -91,6 +92,7 @@ w.Storage.prototype.setItem=original;
 change('#sc-months','1');
 let printed=0;w.print=()=>printed++;
 fill('#sc-hours-0','');click('#sc-print');assert.equal(printed,0,'invalid pending data cannot be printed');
+click('#sc-pdf');assert.equal(d.querySelector('#sc-hours-0').getAttribute('aria-invalid'),'true','invalid pending data cannot be exported as PDF');
 fill('#sc-hours-0','12');click('#sc-print');assert.equal(printed,1);
 const layout=d.querySelector('#sc-print-layout');
 assert.equal(layout.querySelector('img').getAttribute('src'),'assets/logo-144.webp');
@@ -100,10 +102,57 @@ assert.match(layout.querySelector('.sc-print-legend').textContent,/04\.01\.2027/
 assert.ok(layout.querySelector('.sc-print-legend').textContent.includes('On'));
 assert.match(layout.querySelector('.sc-print-total').textContent,/336/);
 assert.equal(layout.querySelector('.sc-print-note').textContent,d.querySelector('#sc-note').textContent);
-let blob,download;
+let blob,download,anchors=0;
 w.URL.createObjectURL=b=>{blob=b;return 'blob:local';};w.URL.revokeObjectURL=()=>{};
-w.HTMLAnchorElement.prototype.click=function(){download=this.download;};
-click('#sc-ics');assert.equal(download,'marine-tools-shift-private-img-src-x.ics');assert.equal(blob.type,'text/calendar;charset=utf-8');
+w.HTMLAnchorElement.prototype.click=function(){download=this.download;anchors++;};
+click('#sc-ics');assert.equal(download,'marine-tools-shift-private-img-src-x-2027-01.ics');assert.equal(blob.type,'text/calendar;charset=utf-8');
+assert.equal(d.querySelector('#sc-status').textContent,'Kalender eksportert.');
+assert.equal(d.querySelector('#sc-pdf').textContent,'Last ned PDF');
+assert.equal(d.querySelector('#sc-print').textContent,'Skriv ut');
+assert.ok(d.querySelector('#sc-pdf').classList.contains('primary'));
+assert.ok(d.querySelector('#sc-print').classList.contains('ghost'));
+// Image load failure uses a valid PDF without a logo; actual click + async save completion.
+w.Image=class {set src(value){assert.equal(value,'assets/logo-144.webp');w.queueMicrotask(()=>this.onerror());}};
+const exportClick=async selector=>{
+  click(selector);
+  for(let i=0;i<30&&!/eksportert|exported|could not|kunne ikke eksporteres/.test(d.querySelector('#sc-status').textContent);i++)await new Promise(resolve=>w.setTimeout(resolve,5));
+};
+await exportClick('#sc-pdf');
+assert.equal(download,'marine-tools-shift-private-img-src-x-2027-01.pdf');assert.equal(blob.type,'application/pdf');
+const pdfBuffer=await new Promise((resolve,reject)=>{const reader=new w.FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsArrayBuffer(blob);});
+const pdf=Buffer.from(pdfBuffer).toString('latin1');
+assert.ok(pdf.startsWith('%PDF-1.4'));assert.ok(pdf.endsWith('%%EOF\n'));assert.doesNotMatch(pdf,/\/Subtype \/Image/);
+assert.equal(d.querySelector('#sc-status').textContent,'PDF eksportert.');
+// Native saves use the platform hooks exclusively, with raw bytes/text and exact MIME types.
+let savedPdf,savedIcs;w.MT_NATIVE_APP=true;
+w.MT_PLATFORM={saveBytes:async(...args)=>{savedPdf=args;},saveText:async(...args)=>{savedIcs=args;}};
+render();assert.equal(d.querySelector('#sc-print'),null);
+const beforeAnchors=anchors;
+await exportClick('#sc-pdf');await exportClick('#sc-ics');
+assert.equal(savedPdf[0],'marine-tools-shift-private-img-src-x-2027-01.pdf');
+assert.ok(savedPdf[1] instanceof w.Uint8Array);assert.equal(Buffer.from(savedPdf[1]).subarray(0,4).toString(),'%PDF');assert.equal(savedPdf[2],'application/pdf');
+assert.equal(savedIcs[0],'marine-tools-shift-private-img-src-x-2027-01.ics');assert.match(savedIcs[1],/^BEGIN:VCALENDAR\r\n/);assert.equal(savedIcs[2],'text/calendar');
+assert.equal(anchors,beforeAnchors);assert.equal(d.querySelector('a[download]'),null);
+w.MT_PLATFORM.saveBytes=async()=>{throw new Error('Save cancelled');};await exportClick('#sc-pdf');
+assert.equal(d.querySelector('#sc-status').textContent,'PDF kunne ikke eksporteres. Prøv igjen.');assert.equal(anchors,beforeAnchors,'native rejection must not start a second download');
+// Exercise the canvas path and its failure path without relying on jsdom canvas support.
+w.Image=class {set src(value){w.queueMicrotask(()=>this.onload());}};
+const canvasCalls=[],jpegBytes=[255,216,255,224,0,128,229,255,217];
+w.HTMLCanvasElement.prototype.getContext=function(type){
+  assert.equal(type,'2d');assert.equal(this.width,144);assert.equal(this.height,144);
+  return {set fillStyle(value){canvasCalls.push(value);},fillRect(...args){canvasCalls.push(args);},drawImage(...args){canvasCalls.push(args.slice(1));}};
+};
+w.HTMLCanvasElement.prototype.toBlob=function(callback,type){assert.equal(type,'image/jpeg');callback(new w.Blob([new w.Uint8Array(jpegBytes)],{type}));};
+w.MT_PLATFORM.saveBytes=async(...args)=>{savedPdf=args;};
+await exportClick('#sc-pdf');
+assert.deepEqual(canvasCalls,['#061c2f',[0,0,144,144],[0,0,144,144]]);
+assert.match(Buffer.from(savedPdf[1]).toString('latin1'),/\/Subtype \/Image.*\/DCTDecode/);
+w.HTMLCanvasElement.prototype.toBlob=()=>{throw new Error('Canvas unavailable');};
+await exportClick('#sc-pdf');
+assert.doesNotMatch(Buffer.from(savedPdf[1]).toString('latin1'),/\/Subtype \/Image/);
+assert.equal(d.querySelector('#sc-status').textContent,'PDF eksportert.');
+assert.equal(anchors,beforeAnchors);
+delete w.MT_PLATFORM;delete w.MT_NATIVE_APP;render();
 assert.ok(!host.querySelector('img[src=x]'));
 // Old optional fields can be missing even when the engine accepts the rotation.
 const legacy=state();legacy.rotations[0].blocks[0].label=null;legacy.rotations[0].blocks[0].colour='__proto__';legacy.rotations[0].overrides=null;
@@ -130,3 +179,4 @@ click('#sc-duplicate');assert.deepEqual(state().rotations[1].blocks.map(b=>b.lab
 click('#sc-add');assert.deepEqual(state().rotations[2].blocks.map(b=>b.label),['On duty','Off']);
 assert.ok(dateFormats.length>0 && dateFormats.every(f=>f.options.timeZone==='UTC'),'every displayed date explicitly uses UTC');
 dom.window.close();console.log('PASS shift-calendar-dom: UI behavior, validation, storage, localization, quota, safe user text (no layout claims)');
+})().catch(error=>{console.error(error);process.exitCode=1;});
