@@ -100,8 +100,10 @@ const watchdog=setTimeout(()=>{fs.writeFileSync('app-artifacts/android/timeout.j
    for(let attempt=0;attempt<15;attempt++){
     await device.shell('uiautomator dump /sdcard/mt-calendar-chooser.xml');
     chooserXml=(await device.shell('cat /sdcard/mt-calendar-chooser.xml')).toString();
-    resumedLine=(/mResumedActivity[^\n]*/.exec((await device.shell('dumpsys activity activities')).toString())||[''])[0];
-    handedOff=/chooser|resolver|Save or share file/i.test(chooserXml)||(!!resumedLine&&!resumedLine.includes(packageId+'/'));
+    // The window on screen belongs to the first node of the UI dump (e.g. com.android.settings
+    // for the Bluetooth picker); dumpsys field names differ between Android versions.
+    resumedLine=(/<node[^>]*\bpackage="([^"]+)"/.exec(chooserXml)||['',''])[1];
+    handedOff=/chooser|resolver|Save or share file/i.test(chooserXml)||(!!resumedLine&&resumedLine!==packageId);
     if(handedOff)break;
     await new Promise(resolve=>setTimeout(resolve,500));
    }
