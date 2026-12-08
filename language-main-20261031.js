@@ -2923,3 +2923,10 @@ Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
  'The home page links to both app stores.':'Startsiden har lenker til begge appbutikkene.',
  'The apps ask before sending optional, anonymous usage statistics; you can change this in Settings.':'Appene spør før de sender valgfri, anonym bruksstatistikk; du kan endre dette i Innstillinger.'
 });
+/* Release 8.20.0. */
+Object.assign(window.MT_LOCALE_CATALOGUES.main.strings,{
+ "Shift calendar & references inside the app":"Turnuskalender og oppslag inne i appen",
+ "New: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.":"Nytt: Turnuskalender – sett opp turnusen din, for eksempel 2/2 dager eller 1/1/1/3 uker, se arbeidsdager og timer måned for måned, og ha flere turnuser lagret på denne enheten.",
+ "Download your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.":"Last ned turnusen som PDF i fire utseender – Klassisk, Årsoversikt, Sort/hvitt eller Sidestolpe – med valgfritt firmanavn, eller som kalenderfil (.ics) til telefonen.",
+ "Regulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand.":"Regelverk & ECA og Ordliste åpnes nå inne i Marine Tools, med menyen tilgjengelig."
+});

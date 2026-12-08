@@ -1,0 +1,1573 @@
+{
+  "mode": "Actual local Chromium, controlled remote dependencies, no live deployment acceptance",
+  "records": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 1920,
+            "scroll": 1920,
+            "dialog": {
+              "left": 620,
+              "right": 1300,
+              "top": 182.328125,
+              "bottom": 897.671875
+            },
+            "button": {
+              "top": 832.921875,
+              "bottom": 876.671875
+            },
+            "height": 1080
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 657,
+              "right": 793.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 657,
+              "right": 793.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 657,
+              "right": 793.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 657,
+              "right": 793.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "bridge",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 1920,
+            "scroll": 1920,
+            "dialog": {
+              "left": 620,
+              "right": 1300,
+              "top": 182.328125,
+              "bottom": 897.671875
+            },
+            "button": {
+              "top": 832.921875,
+              "bottom": 876.671875
+            },
+            "height": 1080
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 657,
+              "right": 793.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 657,
+              "right": 793.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 657,
+              "right": 793.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 657,
+              "right": 793.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "theme": "dark",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 1366,
+            "scroll": 1366,
+            "dialog": {
+              "left": 343,
+              "right": 1023,
+              "top": 64.09375,
+              "bottom": 703.90625
+            },
+            "button": {
+              "top": 638.6875,
+              "bottom": 682.4375
+            },
+            "height": 768
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 380,
+              "right": 516.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 380,
+              "right": 516.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 380,
+              "right": 516.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 380,
+              "right": 516.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "theme": "bridge",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 1366,
+            "scroll": 1366,
+            "dialog": {
+              "left": 343,
+              "right": 1023,
+              "top": 64.09375,
+              "bottom": 703.90625
+            },
+            "button": {
+              "top": 638.6875,
+              "bottom": 682.4375
+            },
+            "height": 768
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 380,
+              "right": 516.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 380,
+              "right": 516.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 380,
+              "right": 516.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 380,
+              "right": 516.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "theme": "dark",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 1024,
+            "scroll": 1024,
+            "dialog": {
+              "left": 172,
+              "right": 852,
+              "top": 64.09375,
+              "bottom": 703.90625
+            },
+            "button": {
+              "top": 638.6875,
+              "bottom": 682.4375
+            },
+            "height": 768
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 209,
+              "right": 345.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 209,
+              "right": 345.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 209,
+              "right": 345.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 209,
+              "right": 345.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "theme": "bridge",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 1024,
+            "scroll": 1024,
+            "dialog": {
+              "left": 172,
+              "right": 852,
+              "top": 64.09375,
+              "bottom": 703.90625
+            },
+            "button": {
+              "top": 638.6875,
+              "bottom": 682.4375
+            },
+            "height": 768
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 209,
+              "right": 345.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 209,
+              "right": 345.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 209,
+              "right": 345.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 209,
+              "right": 345.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "theme": "dark",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 768,
+            "scroll": 768,
+            "dialog": {
+              "left": 44,
+              "right": 724,
+              "top": 154.328125,
+              "bottom": 869.671875
+            },
+            "button": {
+              "top": 804.921875,
+              "bottom": 848.671875
+            },
+            "height": 1024
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 81,
+              "right": 217.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 81,
+              "right": 217.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 81,
+              "right": 217.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 81,
+              "right": 217.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "theme": "bridge",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 768,
+            "scroll": 768,
+            "dialog": {
+              "left": 44,
+              "right": 724,
+              "top": 154.328125,
+              "bottom": 869.671875
+            },
+            "button": {
+              "top": 804.921875,
+              "bottom": 848.671875
+            },
+            "height": 1024
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 81,
+              "right": 217.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 81,
+              "right": 217.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 81,
+              "right": 217.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 81,
+              "right": 217.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 390,
+            "scroll": 390,
+            "dialog": {
+              "left": 14,
+              "right": 376,
+              "top": 80.9375,
+              "bottom": 763.0625
+            },
+            "button": {
+              "top": 701.8125,
+              "bottom": 745.5625
+            },
+            "height": 844
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "bridge",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 390,
+            "scroll": 390,
+            "dialog": {
+              "left": 14,
+              "right": 376,
+              "top": 80.9375,
+              "bottom": 763.0625
+            },
+            "button": {
+              "top": 701.8125,
+              "bottom": 745.5625
+            },
+            "height": 844
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "theme": "dark",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 360,
+            "scroll": 360,
+            "dialog": {
+              "left": 14,
+              "right": 346,
+              "top": 39.59375,
+              "bottom": 600.390625
+            },
+            "button": {
+              "top": 538.5,
+              "bottom": 582.25
+            },
+            "height": 640
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "theme": "bridge",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 360,
+            "scroll": 360,
+            "dialog": {
+              "left": 14,
+              "right": 346,
+              "top": 39.59375,
+              "bottom": 600.390625
+            },
+            "button": {
+              "top": 538.5,
+              "bottom": 582.25
+            },
+            "height": 640
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 320,
+      "height": 640,
+      "theme": "dark",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 320,
+            "scroll": 320,
+            "dialog": {
+              "left": 14,
+              "right": 306,
+              "top": 39.59375,
+              "bottom": 600.390625
+            },
+            "button": {
+              "top": 538.25,
+              "bottom": 582
+            },
+            "height": 640
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 320,
+      "height": 640,
+      "theme": "bridge",
+      "checks": [
+        {
+          "name": "New build automatically opens updated release",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08 · Updated since your last visit"
+        },
+        {
+          "name": "Current notes describe the shift calendar, exports and embedded references",
+          "status": "PASS",
+          "actual": "LATEST RELEASE\nShift calendar & references inside the app\nv8.20.0\nNew: Shift calendar – set up your rotation, for example 2/2 days or 1/1/1/3 weeks, see working days and hours month by month, and keep several rotations on this device.\nDownload your rotation as a PDF in four styles – Classic, Year overview, Black and white or Sidebar – with an optional company name, or as a calendar file (.ics) for your phone.\nRegulations & ECA and the Glossary now open inside Marine Tools, with the menu still at hand."
+        },
+        {
+          "name": "Exactly four history supporter links use the local support route",
+          "status": "PASS",
+          "actual": [
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            },
+            {
+              "href": "?page=support",
+              "text": "Become a supporter"
+            }
+          ]
+        },
+        {
+          "name": "Dialog and dismiss button fit viewport",
+          "status": "PASS",
+          "actual": {
+            "client": 320,
+            "scroll": 320,
+            "dialog": {
+              "left": 14,
+              "right": 306,
+              "top": 39.59375,
+              "bottom": 600.390625
+            },
+            "button": {
+              "top": 538.25,
+              "bottom": 582
+            },
+            "height": 640
+          }
+        },
+        {
+          "name": "Seen build remembered and existing storage preserved",
+          "status": "PASS",
+          "actual": {
+            "open": false,
+            "seen": "20261208-v8-20-0",
+            "data": "retained"
+          }
+        },
+        {
+          "name": "Manual What’s New remains available",
+          "status": "PASS",
+          "actual": "v8.20.0 · 2026-12-08"
+        },
+        {
+          "name": "Previous published release retained",
+          "status": "PASS",
+          "actual": "8.9.0 history entry"
+        },
+        {
+          "name": "Norwegian supporter buttons fit viewport and retain touch targets",
+          "status": "PASS",
+          "actual": [
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            },
+            {
+              "text": "Bli støttespiller",
+              "left": 46,
+              "right": 182.40625,
+              "width": 136.40625,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
