@@ -3,6 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{_android:andro
 const {execFileSync}=require('node:child_process');
 const appConfig=JSON.parse(fs.readFileSync('apps/app-config.json','utf8')),expectedBuild=appConfig.buildNumber,packageId=appConfig.appId||appConfig.previewId;
 assert.match(packageId,/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/);
+assert.match(appConfig.urlScheme,/^[a-z][a-z0-9+.-]*$/);
 const watchdog=setTimeout(()=>{fs.writeFileSync('app-artifacts/android/timeout.json',JSON.stringify({status:'FAIL',reason:'Native acceptance exceeded four minutes',physicalDevice:false}));process.exit(1)},240000);
 (async()=>{
  fs.mkdirSync('app-artifacts/android',{recursive:true});const passed=[];
@@ -72,11 +73,21 @@ const watchdog=setTimeout(()=>{fs.writeFileSync('app-artifacts/android/timeout.j
   await page.evaluate(()=>{window.__nativeShare=MT_PLATFORM.saveText('android-smoke.json','{"native":true}','application/json').catch(e=>({error:e.message}));});
   let chooser=false;for(let i=0;i<30;i++){const state=(await device.shell('dumpsys activity activities')).toString();if(/ChooserActivity|ResolverActivity/.test(state)){chooser=true;break}await new Promise(r=>setTimeout(r,500))}
   assert.ok(chooser,'Native file share chooser presented');await device.shell('input keyevent KEYCODE_BACK');
-  let resumed=false;for(let i=0;i<30;i++){const activity=(await device.shell('dumpsys activity activities')).toString();if(!/mResumedActivity[^\n]*(ChooserActivity|ResolverActivity)/.test(activity)&&activity.includes(packageId+'/.MainActivity')){resumed=true;break}await new Promise(r=>setTimeout(r,500))}assert.ok(resumed,'App activity resumed after share chooser');await page.waitForFunction(()=>document.visibilityState==='visible');
+  let resumed=false;for(let i=0;i<30;i++){const activity=(await device.shell('dumpsys activity activities')).toString();if(/mResumedActivity[^\n]*/.exec(activity)?.[0].includes(packageId+'/.MainActivity')){resumed=true;break}await new Promise(r=>setTimeout(r,500))}assert.ok(resumed,'App activity resumed after share chooser');await page.waitForFunction(()=>document.visibilityState==='visible');
+  await page.evaluate(()=>window.__nativeShare);
   const exported=await page.evaluate(async()=>{const r=await Capacitor.Plugins.Filesystem.readdir({path:'marine-exports',directory:'CACHE'}),f=r.files.find(f=>f.name.endsWith('-android-smoke.json'));return Capacitor.Plugins.Filesystem.readFile({path:'marine-exports/'+f.name,directory:'CACHE',encoding:'utf8'})});assert.equal(exported.data,'{"native":true}');checkpoint('share chooser and actual private export contents');
   // Follow the installed app's real deep-link listener and use pointer input on
   // calendar export buttons. Native UI and private files are checked separately.
-  await device.shell('am start -W -a android.intent.action.VIEW -d marinetools://tool/shift-calendar -p '+packageId);
+  const calendarIntent='-a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '+appConfig.urlScheme+'://tool/shift-calendar';
+  const resolved=(await device.shell('cmd package resolve-activity --brief '+calendarIntent+' -p '+packageId)).toString();
+  assert.ok(resolved.includes(packageId+'/.MainActivity')||resolved.includes(packageId+'/'+packageId+'.MainActivity'),'Calendar URI resolves to MainActivity: '+resolved);
+  // Address the existing singleTask activity after the chooser, and inspect am's
+  // response. Like cold reopen/upgrade above, reacquire the current WebView:
+  // a retained Playwright page can belong to a previous activity/WebView.
+  const launched=(await device.shell('am start -W '+calendarIntent+' -n '+packageId+'/.MainActivity')).toString();
+  fs.writeFileSync('app-artifacts/android/calendar-intent.txt',resolved+'\n'+launched);
+  assert.match(launched,/Status:\s*ok/,'Android accepted the calendar VIEW intent');
+  web=await device.webView({pkg:packageId});page=await web.page();await page.waitForFunction(()=>!!window.MT_APP_NAV&&document.visibilityState==='visible');
   await page.waitForFunction(()=>MT_APP_NAV.current==='shift-calendar'&&document.getElementById('shift-calendar').classList.contains('active'));
   await page.locator('#sc-add').click();await page.locator('#sc-save').click();
   assert.equal(await page.locator('#sc-print').count(),0,'Native calendar has no browser print action');
@@ -133,6 +144,6 @@ const watchdog=setTimeout(()=>{fs.writeFileSync('app-artifacts/android/timeout.j
   checkpoint('interactive Education model loads in Android WebView offline');
   checkpoint('bundled Education and chapters load in Android WebView offline');
   fs.writeFileSync('app-artifacts/android/emulator-results.json',JSON.stringify({status:'PASS',version:appConfig.version,buildNumber:await page.evaluate(()=>MT_APP_CONFIG.buildNumber),packageId,sameDebugKeyUpgrade:!!process.env.MT_ANDROID_UPGRADE_APK,productionSigningTested:false,nativeClipboard:true,fileChooser:true,privateExportContents:true,shiftCalendarDeepLink:true,shiftCalendarPdf:true,shiftCalendarIcs:true,backNavigation:true,offlineColdReopen:true,offlinePolicy:true,offlineEducation:true,calculation:'2.70 m with restored 1.5 m margin',physicalDevice:false,samsungDevice:false,recipientFileDelivery:'UNVERIFIED'},null,2));
- }catch(e){if(page)try{console.error(JSON.stringify(await page.evaluate(()=>({url:location.href,viewport:[innerWidth,innerHeight,visualViewport?.width,visualViewport?.height],scroll:[scrollX,scrollY,document.scrollingElement?.scrollHeight],bodyClass:document.body.className,dialogOpen:document.getElementById('mtReleaseDialog')?.open,button:document.getElementById('calcAirDraft')?.getBoundingClientRect().toJSON(),draft:localStorage.getItem('mt.app.tool-drafts.v1')}))))}catch{};fs.writeFileSync('app-artifacts/android/failure.json',JSON.stringify({error:e.message,passed},null,2));await device.screenshot({path:'app-artifacts/android/failure.png'}).catch(()=>{});throw e
+ }catch(e){if(page)try{console.error(JSON.stringify(await page.evaluate(()=>({url:location.href,viewport:[innerWidth,innerHeight,visualViewport?.width,visualViewport?.height],scroll:[scrollX,scrollY,document.scrollingElement?.scrollHeight],bodyClass:document.body.className,dialogOpen:document.getElementById('mtReleaseDialog')?.open,current:window.MT_APP_NAV?.current,initialPage:window.__MT_INITIAL_PAGE,urlScheme:window.MT_APP_CONFIG?.urlScheme,button:document.getElementById('calcAirDraft')?.getBoundingClientRect().toJSON(),draft:localStorage.getItem('mt.app.tool-drafts.v1')}))))}catch{};fs.writeFileSync('app-artifacts/android/failure.json',JSON.stringify({error:e.message,passed},null,2));await device.shell('logcat -d -s Capacitor/Console Capacitor/AppPlugin ActivityTaskManager').then(log=>fs.writeFileSync('app-artifacts/android/failure-logcat.txt',log)).catch(()=>{});await device.screenshot({path:'app-artifacts/android/failure.png'}).catch(()=>{});throw e
  }finally{await Promise.race([(async()=>{await device.shell('settings put system user_rotation 0').catch(()=>{});await device.shell('settings put system accelerometer_rotation 1').catch(()=>{});await device.shell('cmd connectivity airplane-mode disable').catch(()=>{});await device.close()})(),new Promise(resolve=>setTimeout(resolve,5000))])}
 })().then(()=>{clearTimeout(watchdog);process.exit(0)},e=>{console.error(e);clearTimeout(watchdog);process.exit(1)});

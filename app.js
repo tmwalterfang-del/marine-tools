@@ -280,6 +280,7 @@ function toolFillNote(card,text){let note=card.querySelector('.tool-example-note
 /* One next-step map: calculator slug -> Education module and related calculator slug.
    Practice uses that module's chapter in the existing bank. No values or exports are touched. */
 const NEXT_STEPS={
+ 'shift-calendar':['units','speed-distance-time'],
  'fuel-rob-and-endurance':['engine','fuel-consumption-by-speed'],
  'fuel-consumption-by-speed':['engine','fuel-rob-and-endurance'],
  'bunkering-overview':['tank','fuel-temperature-correction'],

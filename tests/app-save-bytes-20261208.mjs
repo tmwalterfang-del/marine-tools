@@ -8,8 +8,8 @@ import shiftStore from '../shift-calendar-store-v1.js';
 
 const entry=fs.readFileSync(new URL('../apps/shared/platform-entry.js',import.meta.url),'utf8').replace(/^import .+;\r?$/gm,'');
 function adapter(kind,options={}){
- const calls={writes:[],uris:[],shares:[],dialogs:[],reports:[],downloads:[],blobs:[],revoked:[],timers:[]};
- const window={MT_APP_CONFIG:{urlScheme:'marinetools'},dispatchEvent:e=>calls.reports.push(e.detail.message)};
+ const calls={writes:[],uris:[],shares:[],dialogs:[],reports:[],downloads:[],blobs:[],revoked:[],timers:[],events:[],listeners:{}};
+ const window={MT_APP_CONFIG:{urlScheme:'marinetools'},dispatchEvent:e=>{calls.events.push(e);if(e.type==='mt-app-status')calls.reports.push(e.detail.message)}};
  if(kind==='desktop')window.__TAURI_INTERNALS__={};
  const context={window,navigator:{},location:{},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail}},
   Uint8Array,ArrayBuffer,TextEncoder,Blob,URL:class extends URL{
@@ -19,7 +19,7 @@ function adapter(kind,options={}){
   setTimeout:(fn,ms)=>calls.timers.push({fn,ms}),
   document:{body:{append(){}},createElement:()=>({click(){calls.downloads.push({name:this.download,url:this.href})},remove(){}})},
   Capacitor:{isNativePlatform:()=>['android','ios'].includes(kind),getPlatform:()=>kind},
-  App:{addListener(){},getLaunchUrl:async()=>undefined},Clipboard:{write:async()=>{}},
+  App:{addListener(name,fn){calls.listeners[name]=fn},getLaunchUrl:async()=>options.launchUrl?{url:options.launchUrl}:undefined},Clipboard:{write:async()=>{}},
   Directory:{Cache:'CACHE'},Encoding:{UTF8:'utf8'},
   Filesystem:{writeFile:async value=>{calls.writes.push(value);if(options.writeError)throw options.writeError},
    getUri:async value=>{calls.uris.push(value);return {uri:'content://marine-exports/file'}},
@@ -29,8 +29,26 @@ function adapter(kind,options={}){
   writeFile:async(path,bytes)=>calls.writes.push({path,bytes}),writeTextFile:async(path,text)=>calls.writes.push({path,text}),
   writeText:async()=>{},openUrl:async()=>{},createPlatform,deepLinkPage,validateBackup,pages:new Set(pages)};
  vm.runInNewContext(entry,context,{filename:'platform-entry.js'});
- return {platform:window.MT_PLATFORM,calls};
+ return {platform:window.MT_PLATFORM,calls,window};
 }
+
+test('native calendar URL events survive startup and reach the ready shell',async()=>{
+ for(const kind of ['android','ios']){
+  const {window,calls}=adapter(kind);
+  calls.listeners.appUrlOpen({url:'marinetools://tool/shift-calendar'});
+  assert.equal(window.__MT_INITIAL_PAGE,'shift-calendar','retained URL survives before shell init');
+  assert.equal(calls.events.length,0,'no navigation event is lost before shell readiness');
+  window.MT_APP_NAV={current:'vessel-calcs'};
+  calls.listeners.appUrlOpen({url:'marinetools://tool/shift-calendar'});
+  assert.equal(calls.events.at(-1).type,'mt-app-deep-link');assert.equal(calls.events.at(-1).detail.page,'shift-calendar');
+  const count=calls.events.length;
+  for(const url of ['marinetools-preview://tool/shift-calendar','marinetools://tool/admin','https://example.com/tool/shift-calendar'])calls.listeners.appUrlOpen({url});
+  assert.equal(calls.events.length,count,'invalid URLs do not navigate');
+  assert.equal(window.__MT_INITIAL_PAGE,'shift-calendar','invalid URLs do not replace the pending route');
+  const cold=adapter(kind,{launchUrl:'marinetools://tool/shift-calendar'});await Promise.resolve();
+  assert.equal(cold.window.__MT_INITIAL_PAGE,'shift-calendar','cold launch preserves the calendar route');
+ }
+});
 
 test('saveBytes rejects invalid types, oversized buffers and unsupported names before calling the adapter',async()=>{
  const writes=[],p=createPlatform('test',{saveBytes:async(...args)=>writes.push(args)});

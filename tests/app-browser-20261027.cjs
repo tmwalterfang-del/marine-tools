@@ -46,8 +46,10 @@ const engine=process.argv[2]||'chromium',root=path.resolve('app-dist'),out=path.
    await accessPage.waitForFunction(()=>window.MT_APP_NAV?.current==='home');
    await assertNoAccess(locale+'/'+route+'/direct');
   }
-  const calendarRelease=accessPage.locator('#mtReleaseDialog[open] #mtReleaseDone');
-  if(await calendarRelease.isVisible())await calendarRelease.click();
+  // The preceding reload has no seen-release key: auto-open is delayed by 650 ms.
+  // A one-time isVisible() check races that timer (especially with nb in WebKit).
+  await accessPage.locator('#mtReleaseDialog[open] #mtReleaseDone').click();
+  await accessPage.waitForFunction(()=>!document.getElementById('mtReleaseDialog').open);
   await accessPage.locator('#mobileMenu').click();
   ok(await accessPage.locator('#sidebar [data-page="shift-calendar"]').isVisible(),locale+' calendar is reachable in the app menu at 320 px');
   await accessPage.locator('#sidebar [data-page="shift-calendar"]').click();
