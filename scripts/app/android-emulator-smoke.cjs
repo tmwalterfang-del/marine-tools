@@ -93,15 +93,20 @@ const watchdog=setTimeout(()=>{fs.writeFileSync('app-artifacts/android/timeout.j
   assert.equal(await page.locator('#sc-print').count(),0,'Native calendar has no browser print action');
   for(const extension of ['pdf','ics']){
    await page.locator('#sc-'+extension).click();
-   let chooserXml='';
+   // Android skips the chooser when exactly one app accepts the MIME type (on the bare
+   // emulator only Bluetooth takes text/calendar). Either way the share must hand the
+   // file to another activity: the chooser, or the single target in front of the app.
+   let chooserXml='',handedOff=false,resumedLine='';
    for(let attempt=0;attempt<15;attempt++){
     await device.shell('uiautomator dump /sdcard/mt-calendar-chooser.xml');
     chooserXml=(await device.shell('cat /sdcard/mt-calendar-chooser.xml')).toString();
-    if(/chooser|resolver|Save or share file/i.test(chooserXml))break;
+    resumedLine=(/mResumedActivity[^\n]*/.exec((await device.shell('dumpsys activity activities')).toString())||[''])[0];
+    handedOff=/chooser|resolver|Save or share file/i.test(chooserXml)||(!!resumedLine&&!resumedLine.includes(packageId+'/'));
+    if(handedOff)break;
     await new Promise(resolve=>setTimeout(resolve,500));
    }
-   fs.writeFileSync('app-artifacts/android/calendar-'+extension+'-chooser.xml',chooserXml);
-   assert.match(chooserXml,/chooser|resolver|Save or share file/i,extension+' export presents the Android share chooser');
+   fs.writeFileSync('app-artifacts/android/calendar-'+extension+'-chooser.xml',resumedLine+'\n'+chooserXml);
+   assert.ok(handedOff,extension+' export hands the file to the Android share sheet or its single target: '+resumedLine);
    await device.screenshot({path:'app-artifacts/android/calendar-'+extension+'-chooser.png'});
    await device.shell('input keyevent KEYCODE_BACK');
    await page.waitForFunction(()=>document.visibilityState==='visible');
