@@ -22,7 +22,7 @@ async function start(engine,{bundle}={}){
  await page.clock.install({time:new Date(NOW)});
  await page.addInitScript(()=>{
   if(window!==window.top)return;
-  localStorage.setItem('mt.lastSeenReleaseBuild','20261207-v8-18-0');localStorage.setItem('mt.settings',JSON.stringify({usageAnalytics:false}));
+  localStorage.setItem('mt.lastSeenReleaseBuild','20261208-v8-19-0');localStorage.setItem('mt.settings',JSON.stringify({usageAnalytics:false}));
   window.contentFetches=[];window.cspViolations=[];
   document.addEventListener('securitypolicyviolation',e=>window.cspViolations.push(e.violatedDirective+' '+e.blockedURI));
   const fetch=window.fetch;window.fetch=function(url,init){if(String(url).includes('/api/supporter/content/'))window.contentFetches.push({url:String(url),credentials:init?.credentials,cache:init?.cache,redirect:init?.redirect});return fetch.apply(this,arguments)};

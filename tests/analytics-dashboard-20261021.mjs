@@ -23,12 +23,19 @@ let retried=false;const retryBinding=fixtureBinding();let attempts=0;
 const retry=await worker.fetch(req('/admin/api/analytics'),{ANALYTICS_SQL:{async query(input){if(input.query.includes('AS views')){attempts++;if(!retried){retried=true;throw Object.assign(new Error('Transient'),{retryable:true})}}return retryBinding.query(input)}}},{});
 check(retry.ok&&attempts===2,'retryable binding failure is retried once');
 
-let mode='normal',analyticsFetches=0,storeFetches=0,historyFetches=0,delayOld=null,releaseOld,dom;
+let mode='normal',storeMode='normal',analyticsFetches=0,storeFetches=0,historyFetches=0,delayOld=null,releaseOld,dom;
 const pageErrors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>pageErrors.push(e.message));
 dom=new JSDOM(await fixtureHtml(),{url:'https://dashboard.example.invalid/admin/analytics',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
  w.Response=Response;w.AbortController=AbortController;
  const timeout=w.setTimeout.bind(w);w.setTimeout=(fn,ms,...args)=>timeout(fn,ms===12000?100:ms,...args); // Accelerate only the transport deadline.
- w.fetch=async url=>{const parsed=new URL(url,w.location.href),range=parsed.searchParams.get('range');if(parsed.pathname==='/admin/api/store-analytics'){storeFetches++;return storeFixtureResponse(range)}if(parsed.pathname==='/admin/api/analytics-history'){historyFetches++;return new Response(JSON.stringify({status:'not-configured'}),{headers:{'content-type':'application/json'}})}analyticsFetches++;if(delayOld===range){delayOld=null;await new Promise(resolve=>{releaseOld=resolve})}if(mode==='client-hang')return new Promise(()=>{});if(mode==='html')return new Response('<html>Sign in</html>',{headers:{'content-type':'text/html'}});if(mode==='denied')return new Response('{}',{status:401,headers:{'content-type':'application/json'}});if(mode==='unconfigured')return new Response(JSON.stringify({error:'Unavailable',code:'ANALYTICS_NOT_CONFIGURED'}),{status:503,headers:{'content-type':'application/json'}});return fixtureResponse(mode,range)};
+ w.fetch=async url=>{const parsed=new URL(url,w.location.href),range=parsed.searchParams.get('range');if(parsed.pathname==='/admin/api/store-analytics'){
+  storeFetches++;const response=await storeFixtureResponse(range),data=await response.json();
+  if(storeMode==='denied')return new Response('{}',{status:401,headers:{'content-type':'application/json'}});
+  if(storeMode==='not-configured')data.providers.appStore={status:'not-configured'};
+  if(storeMode==='error')data.providers.appStore={status:'error',error:'Provider authentication or permission check failed.'};
+  if(storeMode==='partial'){data.providers.appStore.timeline[0].reportStatus='timed-out';data.providers.appStore.incompleteDays=['2026-11-20'];data.providers.appStore.warnings.push('Totals are partial.');}
+  return new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}});
+ }if(parsed.pathname==='/admin/api/analytics-history'){historyFetches++;return new Response(JSON.stringify({status:'not-configured'}),{headers:{'content-type':'application/json'}})}analyticsFetches++;if(delayOld===range){delayOld=null;await new Promise(resolve=>{releaseOld=resolve})}if(mode==='client-hang')return new Promise(()=>{});if(mode==='html')return new Response('<html>Sign in</html>',{headers:{'content-type':'text/html'}});if(mode==='denied')return new Response('{}',{status:401,headers:{'content-type':'application/json'}});if(mode==='unconfigured')return new Response(JSON.stringify({error:'Unavailable',code:'ANALYTICS_NOT_CONFIGURED'}),{status:503,headers:{'content-type':'application/json'}});return fixtureResponse(mode,range)};
 }});
 const w=dom.window,d=w.document;
 check(typeof w.MT_DASHBOARD_REQUEST==='function','deployable Worker initializes the browser transport without server-only helpers');
@@ -38,11 +45,21 @@ async function loaded(){await wait(()=>!text('mtAnalyticsLoadState').startsWith(
 await loaded();
 check(analyticsFetches===1&&storeFetches===1&&historyFetches===1&&text('sessions')==='10'&&text('v860Calc')==='7','web renderers share one analytics request while Apps and History each use one separate protected request');
 check(/not connected/.test(text('mtHistoryState')),'History panel explains when D1 is not connected');
+check(text('mtAppleCards').includes('First-time downloads')&&text('mtAppleCards').includes('14')&&text('mtAppleCards').includes('21')&&text('mtAppleCards').includes('30')&&text('mtAppleCountries').includes('NO'),'Apple download types and countries render');
+check(text('mtAppleTimeline').includes('2026-11-20')&&text('mtAppleTimeline').includes('Missing / late (zero)')&&text('mtAppleStatus').includes('following day'),'Apple timeline distinguishes missing reports and explains the daily lag');
 check(d.body.textContent.includes('Calculation clicks')&&text('v860Offline')==='—','clicks are labelled honestly and unmeasured offline usage is not zero');
 check(text('mtRuntimeSmokeBody').includes('ERROR')&&!text('mtAnalyticsLoadState').includes('Unavailable'),'failed scheduled checks are observations, not query failures');
 check(text('searches')==='3'&&!pageErrors.length,'search panel renders without schema exceptions');
 for(const next of ['7d','30d','90d']){d.querySelector('[data-range="'+next+'"]').click();await loaded();check(text('periodLabel').includes(next==='7d'?'7':next==='30d'?'30':'90'),'range '+next+' loads');}
 check(analyticsFetches===4&&storeFetches===4,'one web analytics and one store request for each selected range');
+for(const kind of ['not-configured','error','denied']){
+ storeMode=kind;d.getElementById('refresh').click();await loaded();
+ check(text('mtAppleCards').includes(kind==='not-configured'?'Not configured':kind==='error'?'authentication':'Unavailable')&&!text('mtAppleTimeline').includes('2026-11-20'),'Apple '+kind+' clears stale totals and daily rows');
+}
+storeMode='partial';d.getElementById('refresh').click();await loaded();
+check(d.querySelector('#mtAppleTimeline tbody td:nth-child(2)').textContent==='—'&&text('mtAppleTimeline').includes('Incomplete')&&text('mtAppleStatus').includes('partial'),'Apple timed-out days show unavailable counts with a partial-data warning');
+storeMode='normal';d.getElementById('refresh').click();await loaded();
+check(text('mtAppleCards').includes('14')&&text('mtAppleTimeline').includes('Available'),'Apple metrics recover after a successful refresh');
 mode='unconfigured';d.getElementById('refresh').click();await loaded();check(text('mtAnalyticsLoadState').includes('not configured')&&text('sessions')==='—'&&text('v860Calc')==='—'&&text('mtTechState')==='Unavailable'&&!d.querySelector('#chart svg'),'failed refresh clears prior values and chart, with a useful configuration message');
 check(text('mtTechLatestError')==='Last error unavailable'&&text('updated').startsWith('Last successful load '),'failed refresh does not label historical timestamps as current observations');
 for(const kind of ['html','denied']){mode=kind;d.getElementById('refresh').click();await loaded();check(/sign.in|session has expired/i.test(text('mtAnalyticsLoadState'))&&text('sessions')==='—','Access response handled without JSON parse errors/'+kind);}

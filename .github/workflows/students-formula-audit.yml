@@ -400,6 +400,12 @@ jobs:
         env:
           NODE_PATH: /tmp/students-dom/node_modules
         run: node tests/input-ranges-node-20261206.cjs
+      - name: Website app-store links (DOM only)
+        env:
+          NODE_PATH: /tmp/students-dom/node_modules
+        run: |
+          node scripts/stage-app.mjs
+          node tests/home-app-links-node-20261208.cjs
       - name: Existing whole-site regressions with simulated providers
         run: |
           node tests/navigation-smoke.mjs

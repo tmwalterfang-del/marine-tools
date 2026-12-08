@@ -33,7 +33,7 @@ function versionParts(v){return String(v||'').split('.').map(x=>Number.parseInt(
 function isNewer(remote,local){const a=versionParts(remote),b=versionParts(local),n=Math.max(a.length,b.length);for(let i=0;i<n;i++){const x=a[i]||0,y=b[i]||0;if(x>y)return true;if(x<y)return false}return false}
 function normalizeAnalyticsBody(url,init){
   if(url.origin!==API||url.pathname!=='/api/analytics/event'||!init?.body||typeof init.body!=='string')return init;
-  try{const body=JSON.parse(init.body);body.version=RELEASE.version;return{...init,body:JSON.stringify(body)}}catch{return init}
+  try{const body=JSON.parse(init.body);if(!/^app-/.test(String(body.version||'')))body.version=RELEASE.version;return{...init,body:JSON.stringify(body)}}catch{return init}
 }
 function fmtUtc(v){const d=new Date(v);return Number.isFinite(d.getTime())?d.toISOString().slice(11,16)+' UTC':'—'}
 function sourceName(raw){return String(raw||'').trim()||'Source unavailable'}

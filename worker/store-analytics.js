@@ -2,19 +2,80 @@ const GOOGLE_TOKEN='https://oauth2.googleapis.com/token';
 const GOOGLE_SCOPE='https://www.googleapis.com/auth/devstorage.read_only https://www.googleapis.com/auth/playdeveloperreporting';
 const MS_RESOURCE='https://manage.devcenter.microsoft.com';
 const RANGE_DAYS={"24h":1,"7d":7,"30d":30,"90d":90};
+const APP_STORE_REQUIRED=['APP_STORE_KEY_ID','APP_STORE_ISSUER_ID','APP_STORE_PRIVATE_KEY','APP_STORE_VENDOR_NUMBER'];
+const APP_STORE_BUDGET_MS=20000;
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store'}});
 const n=v=>Number(v)||0;
 const iso=d=>d.toISOString().slice(0,10);
 const addDays=(d,days)=>new Date(d.getTime()+days*86400000);
 function rangeSpec(value){const range=RANGE_DAYS[value]?value:'24h',end=new Date(),start=addDays(end,-RANGE_DAYS[range]);return{range,start,end,startDate:iso(start),endDate:iso(end)}}
 function monthsBetween(start,end){const out=[],d=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth(),1)),last=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth(),1));while(d<=last){out.push(String(d.getUTCFullYear())+String(d.getUTCMonth()+1).padStart(2,'0'));d.setUTCMonth(d.getUTCMonth()+1)}return out}
-function configured(env){return{googlePlay:Boolean(env.GOOGLE_PLAY_PACKAGE&&env.GOOGLE_PLAY_BUCKET&&env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON),microsoftStore:Boolean(env.MICROSOFT_STORE_TENANT_ID&&env.MICROSOFT_STORE_CLIENT_ID&&env.MICROSOFT_STORE_CLIENT_SECRET&&env.MICROSOFT_STORE_APP_ID)}}
+function configured(env){return{googlePlay:Boolean(env.GOOGLE_PLAY_PACKAGE&&env.GOOGLE_PLAY_BUCKET&&env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON),microsoftStore:Boolean(env.MICROSOFT_STORE_TENANT_ID&&env.MICROSOFT_STORE_CLIENT_ID&&env.MICROSOFT_STORE_CLIENT_SECRET&&env.MICROSOFT_STORE_APP_ID),appStore:missing(env,APP_STORE_REQUIRED).length===0}}
 function missing(env,keys){return keys.filter(k=>!env[k])}
 function safeError(e){const m=String(e&&e.message||e||'Unknown error');if(/401|403|unauthor|forbidden/i.test(m))return'Provider authentication or permission check failed.';if(/timeout|abort/i.test(m))return'Provider request timed out.';return'Provider data is temporarily unavailable.'}
 function fetcher(env){return typeof env.STORE_ANALYTICS_FETCH==='function'?env.STORE_ANALYTICS_FETCH:fetch}
-async function providerFetch(env,url,init={},timeoutMs=6500){const fn=fetcher(env),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);try{return await fn(url,{...init,signal:controller.signal})}finally{clearTimeout(timer)}}
+async function providerFetch(env,url,init={},timeoutMs=6500){const fn=fetcher(env),controller=new AbortController(),abort=()=>controller.abort(),timer=setTimeout(abort,timeoutMs);if(init.signal?.aborted)abort();init.signal?.addEventListener('abort',abort,{once:true});try{return await fn(url,{...init,signal:controller.signal})}finally{clearTimeout(timer);init.signal?.removeEventListener('abort',abort)}}
 function b64url(value){const bytes=typeof value==='string'?new TextEncoder().encode(value):new Uint8Array(value);let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function pemBytes(pem){const s=String(pem||'').replace(/\\n/g,'\n').replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s+/g,'');const raw=atob(s);const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
+async function appleToken(env){
+ const iat=Math.floor(Date.now()/1000),header=b64url(JSON.stringify({alg:'ES256',kid:env.APP_STORE_KEY_ID,typ:'JWT'})),payload=b64url(JSON.stringify({iss:env.APP_STORE_ISSUER_ID,iat,exp:iat+1200,aud:'appstoreconnect-v1'})),input=header+'.'+payload;
+ const key=await crypto.subtle.importKey('pkcs8',pemBytes(env.APP_STORE_PRIVATE_KEY),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+ const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(input));
+ return input+'.'+b64url(signature);
+}
+function appleRows(text){
+ const lines=text.replace(/^\ufeff/,'').trim().split(/\r?\n/),headers=(lines.shift()||'').split('\t').map(x=>x.trim());
+ if(!['SKU','Apple Identifier','Product Type Identifier','Units','Country Code'].every(x=>headers.includes(x)))throw new Error('Apple report schema unavailable');
+ return lines.filter(x=>x.trim()).map(line=>{const fields=line.split('\t');return Object.fromEntries(headers.map((h,i)=>[h,(fields[i]||'').trim()]))});
+}
+async function appleReport(env,token,date,timeoutMs){
+ // Bound the entire operation, including a stalled body or gzip stream.
+ const controller=new AbortController();let timer,response;
+ const operation=(async()=>{
+  const url=new URL('https://api.appstoreconnect.apple.com/v1/salesReports');
+  for(const [k,v] of Object.entries({frequency:'DAILY',reportType:'SALES',reportSubType:'SUMMARY',vendorNumber:env.APP_STORE_VENDOR_NUMBER,reportDate:date,version:'1_1'}))url.searchParams.set('filter['+k+']',v);
+  response=await providerFetch(env,url,{headers:{authorization:'Bearer '+token,accept:'application/a-gzip'},signal:controller.signal},timeoutMs);
+  if(response.status===404)return null;
+  if(!response.ok)throw new Error('Apple report '+response.status);
+  return appleRows(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'),{signal:controller.signal})).text());
+ })();
+ try{return await Promise.race([operation,new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error('Apple report timeout'))},timeoutMs)})])}
+ finally{clearTimeout(timer);controller.abort();if(response?.body&&!response.body.locked)response.body.cancel().catch(()=>{})}
+}
+function appleMatches(row,env){
+ // An explicit identifier takes precedence over defaults; both explicit values narrow the match.
+ const sku=env.APP_STORE_APP_SKU,id=env.APP_STORE_APPLE_ID;
+ if(sku||id)return(!sku||row.SKU===String(sku))&&(!id||row['Apple Identifier']===String(id));
+ return row.SKU==='marinetools-ios'||row['Apple Identifier']==='6844198075';
+}
+async function appStore(env,p){
+ const miss=missing(env,APP_STORE_REQUIRED);if(miss.length)return{status:'not-configured',missing:miss};
+ const deadline=Date.now()+APP_STORE_BUDGET_MS,token=await appleToken(env),dates=[];
+ // Use the same inclusive calendar-date boundaries as the other daily store reports.
+ for(let d=new Date(p.startDate+'T00:00:00Z');iso(d)<=p.endDate;d=addDays(d,1))dates.push(iso(d));
+ const timeline=dates.map(date=>({date,firstTimeDownloads:0,redownloads:0,updates:0,reportStatus:'pending'})),countries=new Map();let cursor=0,failure;
+ const types={'1':'firstTimeDownloads','1F':'firstTimeDownloads','1T':'firstTimeDownloads',F1:'firstTimeDownloads','3':'redownloads','3F':'redownloads','3T':'redownloads','7':'updates','7F':'updates','7T':'updates'};
+ await Promise.all(Array.from({length:Math.min(4,dates.length)},async()=>{
+  while(cursor<dates.length&&!failure){
+   const day=timeline[cursor++],remaining=deadline-Date.now();
+   if(remaining<=0){day.reportStatus='budget-exceeded';continue}
+   try{
+    const rows=await appleReport(env,token,day.date,Math.min(6500,remaining));
+    day.reportStatus=rows===null?'missing':'available';
+    for(const row of rows||[]){
+     const metric=types[row['Product Type Identifier']];if(typeof metric!=='string'||!appleMatches(row,env))continue;
+     const units=Number(row.Units);if(!Number.isFinite(units)||row.Units==='')throw new Error('Apple report units unavailable');
+     const name=row['Country Code']||'Unknown',country=countries.get(name)||{name,firstTimeDownloads:0,redownloads:0,updates:0};
+     day[metric]+=units;country[metric]+=units;countries.set(name,country);
+    }
+   }catch(e){if(!/timeout|abort/i.test(String(e?.message))){failure=e;return}day.reportStatus='timed-out'}
+  }
+ }));
+ if(failure)throw failure;
+ const totals={firstTimeDownloads:0,redownloads:0,updates:0};for(const day of timeline)for(const metric of Object.keys(totals))totals[metric]+=day[metric];
+ const missingDays=timeline.filter(x=>x.reportStatus==='missing').map(x=>x.date),incompleteDays=timeline.filter(x=>['timed-out','budget-exceeded'].includes(x.reportStatus)).map(x=>x.date),available=timeline.filter(x=>x.reportStatus==='available');
+ return{status:'ready',totals,timeline,countries:[...countries.values()].sort((a,b)=>b.firstTimeDownloads-a.firstTimeDownloads||a.name.localeCompare(b.name)).slice(0,50),freshness:available.at(-1)?.date||null,missingDays,incompleteDays,complete:missingDays.length===0&&incompleteDays.length===0,warnings:['Daily reports usually arrive the following day. Missing reports count as zero and may be late or have no sales.',...(incompleteDays.length?['Some days could not be fetched within the request time budget; totals are partial.']:[])],source:'Apple App Store Connect Sales and Trends daily SUMMARY reports'};
+}
 async function googleAccessToken(env){const sa=typeof env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON==='string'?JSON.parse(env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON):env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;if(!sa?.client_email||!sa?.private_key)throw new Error('Google service account is incomplete');const now=Math.floor(Date.now()/1000),header=b64url(JSON.stringify({alg:'RS256',typ:'JWT'})),payload=b64url(JSON.stringify({iss:sa.client_email,scope:GOOGLE_SCOPE,aud:GOOGLE_TOKEN,iat:now,exp:now+3300})),input=header+'.'+payload;const key=await crypto.subtle.importKey('pkcs8',pemBytes(sa.private_key),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);const sig=await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,new TextEncoder().encode(input));const r=await providerFetch(env,GOOGLE_TOKEN,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:input+'.'+b64url(sig)})});if(!r.ok)throw new Error('Google OAuth '+r.status);const j=await r.json();if(!j.access_token)throw new Error('Google OAuth token missing');return j.access_token}
 function csvRows(text){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++}else if(c==='"')quoted=false;else field+=c}else if(c==='"')quoted=true;else if(c===','){row.push(field);field=''}else if(c==='\n'){row.push(field.replace(/\r$/,''));rows.push(row);row=[];field=''}else field+=c}if(field||row.length){row.push(field);rows.push(row)}if(!rows.length)return[];const headers=rows.shift().map(x=>String(x).replace(/^\ufeff/,'').trim());return rows.filter(r=>r.some(x=>String(x).trim())).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??''])))}
 const key=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -35,4 +96,4 @@ function sum(rows,key){return rows.reduce((s,x)=>s+n(x[key]),0)}
 function group(rows,keyName,valueName){const m=new Map();for(const r of rows){const k=String(r[keyName]||'Unknown'),x=m.get(k)||{name:k,value:0};x.value+=n(r[valueName]);m.set(k,x)}return[...m.values()].sort((a,b)=>b.value-a.value).slice(0,50)}
 function ratingSummary(rows){let one=0,two=0,three=0,four=0,five=0;for(const r of rows){one+=n(r.oneStar);two+=n(r.twoStars);three+=n(r.threeStars);four+=n(r.fourStars);five+=n(r.fiveStars)}const count=one+two+three+four+five;return{count,average:count?(one+two*2+three*3+four*4+five*5)/count:null,stars:{one,two,three,four,five}}}
 async function microsoftStore(env,p){const required=['MICROSOFT_STORE_TENANT_ID','MICROSOFT_STORE_CLIENT_ID','MICROSOFT_STORE_CLIENT_SECRET','MICROSOFT_STORE_APP_ID'],miss=missing(env,required);if(miss.length)return{status:'not-configured'};const token=await microsoftToken(env),id=env.MICROSOFT_STORE_APP_ID,kind=String(env.MICROSOFT_STORE_APP_KIND||'msix').toLowerCase(),base={applicationId:id,startDate:p.startDate,endDate:p.endDate,top:10000,skip:0},failureStart=iso(addDays(p.end,-29)),failureBase={...base,startDate:p.startDate>failureStart?p.startDate:failureStart};if(kind==='desktop'){const [installs,failures]=await Promise.all([msGet(env,token,'desktop/installbasedaily',{...base,groupby:'applicationVersion,market,date'}),msGet(env,token,'desktop/failurehits',{...failureBase,groupby:'eventType,market,applicationVersion,date'})]);const ir=arr(installs),fr=arr(failures);return{status:'ready',kind:'desktop',appId:id,totals:{installBase:ir.length?Math.max(...ir.map(x=>n(x.installBase))):0,failures:sum(fr,'eventCount')},markets:group(ir,'market','installBase'),versions:group(ir,'applicationVersion','installBase'),source:'Microsoft Store Partner Center analytics API'}}const [acq,installs,usage,ratings,failures]=await Promise.all([msGet(env,token,'appacquisitions',{...base,groupby:'date,market,deviceType'}),msGet(env,token,'installs',{...base,groupby:'date,market,packageVersion'}),msGet(env,token,'usagedaily',{...base,groupby:'date,market,packageVersion'}),msGet(env,token,'ratings',{...base,groupby:'date,market'}),msGet(env,token,'failurehits',{...failureBase,groupby:'date,eventType,market,packageVersion'})]);const ar=arr(acq),ir=arr(installs),ur=arr(usage),rr=arr(ratings),fr=arr(failures);const installField=ir.some(x=>'installQuantity'in x)?'installQuantity':ir.some(x=>'successfulInstallCount'in x)?'successfulInstallCount':'installCount';const latestUsage=[...ur].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0]||{};return{status:'ready',kind:'msix',appId:id,totals:{acquisitions:sum(ar,'acquisitionQuantity'),installs:sum(ir,installField),dailyActiveUsers:n(latestUsage.dailyActiveUsers),monthlyActiveUsers:n(latestUsage.monthlyActiveUsers),sessions:sum(ur,'dailySessionCount'),failures:sum(fr,'eventCount')},ratings:ratingSummary(rr),markets:group(ar,'market','acquisitionQuantity'),versions:group(ur,'packageVersion','dailySessionCount'),source:'Microsoft Store Partner Center analytics API'}}
-export async function storeAnalytics(request,env){if(request.method!=='GET')return json({error:'Method not allowed'},405);const p=rangeSpec(new URL(request.url).searchParams.get('range')||'24h');if(env.STORE_ANALYTICS_FIXTURE&&typeof env.STORE_ANALYTICS_FIXTURE==='object')return json({...env.STORE_ANALYTICS_FIXTURE,range:p.range,period:{start:p.startDate,end:p.endDate},generatedAt:new Date().toISOString()});const config=configured(env);const [g,m]=await Promise.allSettled([googlePlay(env,p),microsoftStore(env,p)]);return json({range:p.range,period:{start:p.startDate,end:p.endDate},generatedAt:new Date().toISOString(),configured:config,providers:{googlePlay:g.status==='fulfilled'?g.value:{status:'error',error:safeError(g.reason)},microsoftStore:m.status==='fulfilled'?m.value:{status:'error',error:safeError(m.reason)}}})}
+export async function storeAnalytics(request,env){if(request.method!=='GET')return json({error:'Method not allowed'},405);const p=rangeSpec(new URL(request.url).searchParams.get('range')||'24h');if(env.STORE_ANALYTICS_FIXTURE&&typeof env.STORE_ANALYTICS_FIXTURE==='object')return json({...env.STORE_ANALYTICS_FIXTURE,range:p.range,period:{start:p.startDate,end:p.endDate},generatedAt:new Date().toISOString()});const config=configured(env);const [g,m,a]=await Promise.allSettled([googlePlay(env,p),microsoftStore(env,p),appStore(env,p)]);return json({range:p.range,period:{start:p.startDate,end:p.endDate},generatedAt:new Date().toISOString(),configured:config,providers:{googlePlay:g.status==='fulfilled'?g.value:{status:'error',error:safeError(g.reason)},microsoftStore:m.status==='fulfilled'?m.value:{status:'error',error:safeError(m.reason)},appStore:a.status==='fulfilled'?a.value:{status:'error',error:safeError(a.reason)}}})}
