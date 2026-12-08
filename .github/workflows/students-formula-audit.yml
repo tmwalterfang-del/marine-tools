@@ -64,6 +64,8 @@ on:
       - 'support-widget-v857.js'
       - 'usage-analytics.js'
       - 'scripts/stage-app.mjs'
+      - 'apps/shared/**'
+      - 'tests/app-*'
       - 'product-v860.js'
       - 'voyage-estimate-v861.js'
       - 'voyage-planning-draft-v1.js'
@@ -473,6 +475,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+      - name: Install application build dependencies
+        run: npm ci --no-audit --no-fund
       - name: Install pinned browser test runner
         run: npm install --prefix /tmp/education-browser --no-audit --no-fund playwright@1.65.1 axe-core@4.11.1
       - name: Check the preinstalled rendering engine matches the runner
