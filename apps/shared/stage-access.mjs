@@ -25,7 +25,7 @@ export function stageAppAccess(name,text,excluded) {
   text=replaceRequired(text,/async function checkApi\(\)\{[^\r\n]*\}/,"async function checkApi(){$('#apiText').textContent='Live data unavailable'}");
   text=replaceRequired(text,/function renderSupport\(\)\{[\s\S]*?\n\}/,"function renderSupport(){page('home')}");
   // Guard before the website's initial navigation, which precedes app-shell initialization.
-  text=replaceRequired(text,'function page(id){','function page(id){if('+JSON.stringify(excluded)+'.includes(id))id="home";');
+  text=replaceRequired(text,/function page\(id(?:,[^)]*)?\)\{/,header=>header+'if('+JSON.stringify(excluded)+'.includes(id))id="home";');
   text=replaceRequired(text,/function presetsAvailable\(\)\{[\s\S]*?\n\}/,"function presetsAvailable(){return window.MT_APP_FREE.available('presets')}");
   text=replaceRequired(text,/box\.innerHTML='<a class="chip" href="\?page=support">'[^\r\n]*;/,"box.textContent=window.MT_APP_FREE.coming('presets');return;");
   // Render on every open, including retries and locale changes; never retain a hidden player.

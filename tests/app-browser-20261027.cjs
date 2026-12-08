@@ -55,6 +55,23 @@ const engine=process.argv[2]||'chromium',root=path.resolve('app-dist'),out=path.
   await accessPage.locator('#sidebar [data-page="shift-calendar"]').click();
   await accessPage.waitForFunction(()=>MT_APP_NAV.current==='shift-calendar'&&document.getElementById('shift-calendar').classList.contains('active'));
   ok(await accessPage.locator('#sc-add').isVisible(),locale+' app menu opens the shift calendar');
+  for(const [route,file,content] of [['regulatory','regulatory.html','#nox-title'],['glossary-view','glossary.html','#g-list .g-term']]){
+   await accessPage.locator('#mobileMenu').click();
+   const item=accessPage.locator('#sidebar [data-page="'+route+'"]');
+   ok(await item.isVisible(),locale+' '+route+' is reachable in the app menu at 320 px');
+   await item.click();
+   await accessPage.waitForFunction(({route,file,content,locale})=>{
+    const frame=document.querySelector('#'+route+'.active iframe'),doc=frame?.contentDocument;
+    return window.MT_APP_NAV.current===route&&doc?.readyState==='complete'&&
+     doc.location.origin===location.origin&&doc.location.pathname.endsWith('/'+file)&&
+     new URL(doc.location.href).searchParams.get('embed')==='1'&&doc.documentElement.lang===locale&&
+     doc.documentElement.classList.contains('mt-reference-embed')&&!!doc.querySelector(content);
+   },{route,file,content,locale});
+   ok(await accessPage.locator('#'+route+' iframe').isVisible(),locale+' app menu loads '+file+' as a same-origin embedded document');
+   ok(await accessPage.locator('#'+route+' iframe').evaluate(frame=>frame.contentDocument.documentElement.scrollWidth<=frame.clientWidth+2),locale+' '+route+' document fits 320 px');
+   ok(await accessPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),locale+' '+route+' shell fits 320 px');
+   await assertNoAccess(locale+'/'+route);
+  }
   for(const route of ['fuel','vessel-calcs','engineering','electrical','quick','shift-calendar','profile','settings','contact','about','privacy']){
    await accessPage.evaluate(id=>__marineToolsOpenPage(id),route);
    await assertNoAccess(locale+'/'+route);
@@ -167,6 +184,11 @@ const engine=process.argv[2]||'chromium',root=path.resolve('app-dist'),out=path.
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}))});
  const cached=await page.evaluate(async()=>{const keys=await caches.keys();return (await Promise.all(keys.map(async k=>(await(await caches.open(k)).keys()).map(r=>r.url)))).flat()});ok(cached.some(u=>u.endsWith('/index.html')),'Public PWA shell cached');ok(cached.some(u=>u.endsWith('/students/index.html')),'Education included in offline cache');
  ok(await page.evaluate(async()=>(await caches.keys()).some(k=>k.startsWith('marine-tools-app-preview-'+window.MT_APP_CONFIG.version+'-')&&/[a-f0-9]{16}$/.test(k))),'Offline package cache is versioned by asset contents');
+ // Map data ships in native packages, while the PWA caches it only after use.
+ ok(!cached.some(u=>new URL(u).pathname.includes('/regulatory/')),'Regulatory map assets are absent from the initial PWA precache');
+ const mapAssets=['regulatory/catalogue.json','regulatory/data/packs/pe0-n60.bin'];
+ for(const file of mapAssets)ok(await page.evaluate(async file=>{const response=await fetch(file);return response.ok&&(await response.arrayBuffer()).byteLength>0},file),'Regulatory asset loads on demand: '+file);
+ ok(await page.evaluate(async files=>(await Promise.all(files.map(file=>caches.match(new URL(file,location.href).href)))).every(Boolean),mapAssets),'Requested regulatory JSON and binary geometry are cached on demand');
  upgradeWorker=true;await page.evaluate(async()=>{localStorage.setItem('mt.app.qa.upgrade','retained');const r=await navigator.serviceWorker.getRegistration();await r.update()});await page.locator('#mt-app-update').waitFor({state:'visible'});await page.evaluate(()=>window.__beforeWorkerUpdate=true);await page.locator('#mt-app-update').click();await page.waitForFunction(()=>!window.__beforeWorkerUpdate&&!!window.MT_APP_NAV);ok(await page.evaluate(()=>localStorage.getItem('mt.app.qa.upgrade'))==='retained','User-applied worker update preserves local work');
  // A stopped server proves the cache works without relying on emulated network state.
  server.closeAllConnections();await new Promise(r=>server.close(r));server=null;await page.evaluate(()=>window.__beforeOfflineNavigation=true);let offlineNavigationError='';await page.goto(base+'/index.html?offline-check=1').catch(e=>{offlineNavigationError=e.message});await page.waitForFunction(()=>window.MT_APP_PREVIEW&&!window.__beforeOfflineNavigation&&!!window.MT_APP_NAV&&document.readyState==='complete');await page.evaluate(()=>__marineToolsOpenPage('vessel-calcs'));await page.locator('#calcAirDraft').click();ok(/3[.,]20 m remaining clearance/.test(await page.locator('#resAirDraft').textContent()),'Fresh offline navigation retains working calculator');

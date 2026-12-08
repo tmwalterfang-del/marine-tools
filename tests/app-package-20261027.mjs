@@ -24,11 +24,32 @@ const info=JSON.parse(fs.readFileSync(path.join(out,'build-info.json')));assert.
 assert.equal(info.earlyAccessFreeContent,true);
 assert.equal(info.earlyAccessContentEndpoint,'https://api.marinetools.app/api/supporter/content/<id>?lang=en|nb');
 assert.ok(fs.existsSync(path.join(out,'students/index.html')),'Education is included locally');
-assert.ok(!fs.existsSync(path.join(out,'regulatory')),'Unfinished regulatory map is not included');
-// The glossary must keep its styles in the app, and no in-app link may point at the website-only regulatory page.
+// Reference pages stay local, with every regulatory asset available to native apps.
+function checkRegulatory(dir='regulatory'){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+ const file=path.join(dir,entry.name);
+ if(entry.isDirectory())checkRegulatory(file);
+ else assert.deepEqual(fs.readFileSync(path.join(out,file)),fs.readFileSync(file),'Staged regulatory asset: '+file);
+}}
+checkRegulatory();
+for(const file of ['reference-embed.js','regulatory-links.js'])assert.equal(fs.readFileSync(path.join(out,file),'utf8'),fs.readFileSync(file,'utf8'),'Staged reference helper: '+file);
 assert.ok(fs.readFileSync(path.join(out,'glossary.html'),'utf8').includes('href="glossary/regulatory.css"')&&fs.existsSync(path.join(out,'glossary','regulatory.css')),'Glossary stylesheet is bundled');
-for(const f of ['app.js','sidebar-v858.js'])assert.ok(!/["']regulatory.html/.test(fs.readFileSync(path.join(out,f),'utf8')),f+' has no relative link to the website-only regulatory page');
-assert.ok(!fs.existsSync(path.join(out,'regulatory.html')),'Unfinished regulatory entry is not included');
+for(const file of ['app.js','sidebar-v858.js'])assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/https:\/\/www\.marinetools\.app\/regulatory\.html/,file+' keeps regulatory navigation inside the app');
+assert.match(fs.readFileSync(path.join(out,'app.js'),'utf8'),/'regulatory':\['regulatory\.html'/,'Regulatory iframe uses the local page');
+for(const file of ['index.html','regulatory.html','glossary.html']){
+ const source=fs.readFileSync(path.join(out,file),'utf8');
+ assert.match(source,/frame-src 'self';/,file+' permits same-origin frames');
+ assert.doesNotMatch(source,/<script\b(?![^>]*\bsrc=)[^>]*>/i,file+' has no inline scripts');
+ assert.doesNotMatch(source,/script-src[^;]*'unsafe-inline'/,file+' forbids inline scripts');
+ assert.match(source,/regulatory-links\.js|reference-embed\.js/,file+' loads its reference helper');
+ if(file!=='index.html')assert.doesNotMatch(source,/<script[^>]*src=["'][^"']*(?:analytics|support-widget|supporter|early-access)/i,file+' loads no analytics or support widgets');
+ for(const match of source.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi))assert.ok(fs.existsSync(path.join(out,match[1].split('?')[0])),file+' script exists: '+match[1]);
+}
+const assets=JSON.parse(fs.readFileSync(path.join(out,'sw.js'),'utf8').match(/const ASSETS=(\[[^\n]*?\]);/)[1]);
+const websiteShell=vm.runInNewContext(fs.readFileSync('sw.js','utf8').split('const PRIVATE_PREVIEW=')[0]+'\nSHELL');
+assert.ok(assets.filter(file=>file.startsWith('./regulatory/')).every(file=>websiteShell.includes(file)),'App precache adds no regulatory assets beyond the website shell');
+assert.ok(!assets.some(file=>file.startsWith('./regulatory/data/')||file==='./regulatory/catalogue.json'),'Regulatory map data is not in ASSETS precache');
+for(const file of ['regulatory.html','glossary.html','reference-embed.js','regulatory-links.js','glossary/glossary.js'])assert.ok(assets.includes('./'+file),'Reference shell is precached: '+file);
+for(const file of assets)assert.ok(fs.statSync(path.join(out,file)).isFile(),'Precache file exists: '+file);
 const html=fs.readFileSync(path.join(out,'index.html'),'utf8');assert.match(html,/app-preview\.js/);assert.match(html,/native-platform\.js/);assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/);assert.doesNotMatch(html,/script-src 'self' 'unsafe-inline'/);assert.match(html,/connect-src 'self'/);assert.match(html,/<script[^>]*src=["']usage-analytics.js/);assert.doesNotMatch(html,/<script[^>]*src=["'](?:analytics-v856)/);
 const shiftFiles=fs.readdirSync('.').filter(name=>/^shift-calendar-.*\.(js|css)$/.test(name));
 assert.equal(shiftFiles.length,6,'all shift calendar modules and stylesheet are checked');
@@ -66,7 +87,8 @@ assert.equal(fs.readFileSync(path.join(out,'privacy-policy.js'),'utf8'),fs.readF
 assert.match(js,/window.MT_PRIVACY_POLICY/);
 const bridge=JSON.parse(fs.readFileSync('capacitor.config.json'));assert.equal(bridge.appId,config.appId||config.previewId);assert.equal(bridge.webDir,'app-dist');assert.ok(!bridge.server?.url,'No remote website is installed as the app UI');
 const desktop=JSON.parse(fs.readFileSync('apps/desktop/src-tauri/tauri.conf.json'));assert.equal(path.resolve('apps/desktop/src-tauri',desktop.build.frontendDist),out);
+assert.match(desktop.app.security.csp,/frame-src 'self';/,'Desktop CSP permits bundled reference frames');
 assert.ok(fs.existsSync('apps/desktop/src-tauri/Cargo.lock'),'Native Rust dependencies are locked');
 const capability=JSON.parse(fs.readFileSync('apps/desktop/src-tauri/capabilities/default.json'));assert.ok(capability.permissions.includes('dialog:allow-save'));assert.ok(capability.permissions.includes('fs:allow-write-text-file'));assert.ok(!capability.remote,'Remote native origins are not permitted');assert.ok(!capability.permissions.includes('fs:default'));
 assert.ok(capability.permissions.includes('fs:allow-write-file'),'Desktop can write user-selected binary exports');
-console.log(JSON.stringify({status:'PASS',package:'local calculator candidate',targets:info.targets,educationBundled:true,regulatoryBundled:false,productionApiEnabled:false}));
+console.log(JSON.stringify({status:'PASS',package:'local calculator candidate',targets:info.targets,educationBundled:true,regulatoryBundled:true,glossaryBundled:true,productionApiEnabled:false}));

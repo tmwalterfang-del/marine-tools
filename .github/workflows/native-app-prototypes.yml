@@ -2,7 +2,7 @@ name: Native app prototypes
 on:
   push:
     branches: ['feature/for-students-formula-library-20261019']
-    paths: ['apps/**', '*.js', '*.css', 'index.html', 'assets/**', 'scripts/stage-app.mjs', 'scripts/native-app.mjs', 'tests/app-*', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/native-app-prototypes.yml']
+    paths: ['apps/**', '*.js', '*.css', 'index.html', 'regulatory.html', 'regulatory/**', 'glossary.html', 'glossary/**', 'assets/**', 'scripts/stage-app.mjs', 'scripts/native-app.mjs', 'tests/app-*', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/native-app-prototypes.yml']
   workflow_dispatch:
 permissions:
   contents: read

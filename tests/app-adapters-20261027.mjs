@@ -10,6 +10,7 @@ check(permittedUrl('https://marinetools.app/?page=privacy'),'https://marinetools
 for(const host of ['polar.sh','buy.polar.sh','checkout.polar.sh','www.buymeacoffee.com','buymeacoffee.com']){assert.throws(()=>permittedUrl('https://'+host+'/checkout'));checks++}
 check(deepLinkPage('marinetools-preview://tool/electrical'),'electrical');
 check(deepLinkPage('marinetools://tool/electrical','marinetools'),'electrical');
+for(const page of ['regulatory','glossary-view'])check(deepLinkPage('marinetools://tool/'+page,'marinetools'),page);
 check(deepLinkPage('marinetools-preview://tool/electrical','marinetools'),null);
 for(const u of ['https://example.com/tool/electrical','marinetools-preview://evil/electrical','marinetools-preview://tool/admin','file:///tool/fuel'])check(deepLinkPage(u),null);
 const calls=[],p=createPlatform('test',{copy:async t=>calls.push(['copy',t]),share:async(t,b)=>{calls.push(['share',t,b]);return {message:'shared'}},save:async(n,t)=>{calls.push(['save',n,t]);return {cancelled:true}},open:async u=>calls.push(['open',u])});

@@ -1,5 +1,5 @@
 (function(){'use strict';
-const allowed=new Set(['home','fuel','energy-log','engineering','electrical','vessel-calcs','quick','shift-calendar','profile','settings','privacy','about','contact','suggestions','navigation','voyage-planning-lab']);
+const allowed=new Set(['home','fuel','energy-log','engineering','electrical','vessel-calcs','quick','shift-calendar','regulatory','glossary-view','profile','settings','privacy','about','contact','suggestions','navigation','voyage-planning-lab']);
 for(const part of window.MT_APP_PARTS||[])if(part.id!=='presets')allowed.add(part.id);
 let suppress=false,stack=[],position=0,lastBack=0,installPrompt=null;
 const nb=()=>/^(nb|nn|no)/i.test(document.documentElement.lang);
