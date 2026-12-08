@@ -1,7 +1,7 @@
-export const pages=new Set(['home','fuel','energy-log','engineering','electrical','vessel-calcs','quick','profile','settings','privacy','about','contact','suggestions','navigation','voyage-planning-lab']);
+export const pages=new Set(['home','fuel','energy-log','engineering','electrical','vessel-calcs','quick','shift-calendar','profile','settings','privacy','about','contact','suggestions','navigation','voyage-planning-lab']);
 export function safeFilename(value){
  const name=String(value).split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,100);
- if(!name||name==='.'||name==='..'||!/^[\w.-]+\.(json|csv|txt|html|svg|pdf)$/i.test(name))throw Error('Unsupported export filename.');
+ if(!name||name==='.'||name==='..'||!/^[\w.-]+\.(json|csv|txt|html|svg|pdf|ics)$/i.test(name))throw Error('Unsupported export filename.');
  return name;
 }
 export function validateExport(name,text){
@@ -67,6 +67,12 @@ export function createPlatform(kind,api){
   copyText:async text=>{if(typeof text!=='string'||text.length>1000000)throw Error('Copy text is too large.');await api.copy(text);return {message:'Copied.'}},
   shareText:async(title,text)=>{if(typeof text!=='string'||text.length>1000000)throw Error('Share text is too large.');return api.share(String(title).slice(0,200),text)},
   saveText:async(name,text,mime)=>{const f=validateExport(name,text);return api.save(f.filename,f.text,mime)},
+  saveBytes:async(name,bytes,mime)=>{
+   if(bytes instanceof ArrayBuffer)bytes=new Uint8Array(bytes);
+   if(!(bytes instanceof Uint8Array))throw Error('Export bytes must be a Uint8Array or ArrayBuffer.');
+   if(bytes.byteLength>8*1024*1024)throw Error('Export is larger than the 8 MB app limit.');
+   return api.saveBytes(safeFilename(name),bytes,mime);
+  },
   openUrl:async url=>api.open(permittedUrl(url)),
   exit:api.exit
  };

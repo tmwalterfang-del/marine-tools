@@ -30,6 +30,14 @@ assert.ok(fs.readFileSync(path.join(out,'glossary.html'),'utf8').includes('href=
 for(const f of ['app.js','sidebar-v858.js'])assert.ok(!/["']regulatory.html/.test(fs.readFileSync(path.join(out,f),'utf8')),f+' has no relative link to the website-only regulatory page');
 assert.ok(!fs.existsSync(path.join(out,'regulatory.html')),'Unfinished regulatory entry is not included');
 const html=fs.readFileSync(path.join(out,'index.html'),'utf8');assert.match(html,/app-preview\.js/);assert.match(html,/native-platform\.js/);assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/);assert.doesNotMatch(html,/script-src 'self' 'unsafe-inline'/);assert.match(html,/connect-src 'self'/);assert.match(html,/<script[^>]*src=["']usage-analytics.js/);assert.doesNotMatch(html,/<script[^>]*src=["'](?:analytics-v856)/);
+const shiftFiles=fs.readdirSync('.').filter(name=>/^shift-calendar-.*\.(js|css)$/.test(name));
+assert.equal(shiftFiles.length,6,'all shift calendar modules and stylesheet are checked');
+for(const name of shiftFiles){
+ assert.equal(fs.readFileSync(path.join(out,name),'utf8'),fs.readFileSync(name,'utf8'),'Staged calendar file: '+name);
+ assert.ok(html.includes(name),'Calendar entry references '+name);
+ assert.ok(fs.readFileSync(path.join(out,'sw.js'),'utf8').includes('./'+name),'Offline package includes '+name);
+}
+assert.match(html,/data-page="shift-calendar"/,'Calendar is present in the app menu');
 const connect=html.match(/connect-src ([^;]+)/)[1].split(/\s+/);
 assert.deepEqual(connect.filter(s=>/^https?:/.test(s)&&s!=='http://ipc.localhost'),['https://api.marinetools.app'],'Only the free-content API origin is added to connect-src');
 assert.deepEqual(connect,["'self'",'ipc:','http://ipc.localhost','https://api.marinetools.app']);
@@ -60,4 +68,5 @@ const bridge=JSON.parse(fs.readFileSync('capacitor.config.json'));assert.equal(b
 const desktop=JSON.parse(fs.readFileSync('apps/desktop/src-tauri/tauri.conf.json'));assert.equal(path.resolve('apps/desktop/src-tauri',desktop.build.frontendDist),out);
 assert.ok(fs.existsSync('apps/desktop/src-tauri/Cargo.lock'),'Native Rust dependencies are locked');
 const capability=JSON.parse(fs.readFileSync('apps/desktop/src-tauri/capabilities/default.json'));assert.ok(capability.permissions.includes('dialog:allow-save'));assert.ok(capability.permissions.includes('fs:allow-write-text-file'));assert.ok(!capability.remote,'Remote native origins are not permitted');assert.ok(!capability.permissions.includes('fs:default'));
+assert.ok(capability.permissions.includes('fs:allow-write-file'),'Desktop can write user-selected binary exports');
 console.log(JSON.stringify({status:'PASS',package:'local calculator candidate',targets:info.targets,educationBundled:true,regulatoryBundled:false,productionApiEnabled:false}));

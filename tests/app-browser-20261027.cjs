@@ -46,7 +46,14 @@ const engine=process.argv[2]||'chromium',root=path.resolve('app-dist'),out=path.
    await accessPage.waitForFunction(()=>window.MT_APP_NAV?.current==='home');
    await assertNoAccess(locale+'/'+route+'/direct');
   }
-  for(const route of ['fuel','vessel-calcs','engineering','electrical','quick','profile','settings','contact','about','privacy']){
+  const calendarRelease=accessPage.locator('#mtReleaseDialog[open] #mtReleaseDone');
+  if(await calendarRelease.isVisible())await calendarRelease.click();
+  await accessPage.locator('#mobileMenu').click();
+  ok(await accessPage.locator('#sidebar [data-page="shift-calendar"]').isVisible(),locale+' calendar is reachable in the app menu at 320 px');
+  await accessPage.locator('#sidebar [data-page="shift-calendar"]').click();
+  await accessPage.waitForFunction(()=>MT_APP_NAV.current==='shift-calendar'&&document.getElementById('shift-calendar').classList.contains('active'));
+  ok(await accessPage.locator('#sc-add').isVisible(),locale+' app menu opens the shift calendar');
+  for(const route of ['fuel','vessel-calcs','engineering','electrical','quick','shift-calendar','profile','settings','contact','about','privacy']){
    await accessPage.evaluate(id=>__marineToolsOpenPage(id),route);
    await assertNoAccess(locale+'/'+route);
   }

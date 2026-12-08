@@ -5,7 +5,7 @@ import {Filesystem,Directory,Encoding} from '@capacitor/filesystem';
 import {Share} from '@capacitor/share';
 import {Browser} from '@capacitor/browser';
 import {save} from '@tauri-apps/plugin-dialog';
-import {writeTextFile} from '@tauri-apps/plugin-fs';
+import {writeTextFile,writeFile} from '@tauri-apps/plugin-fs';
 import {writeText} from '@tauri-apps/plugin-clipboard-manager';
 import {openUrl} from '@tauri-apps/plugin-opener';
 import {createPlatform,deepLinkPage,validateBackup,pages} from './platform-core.mjs';
@@ -15,12 +15,19 @@ if(window.MT_NATIVE_APP&&'serviceWorker'in navigator){navigator.serviceWorker.ge
 const report=message=>window.dispatchEvent(new CustomEvent('mt-app-status',{detail:{message}}));
 const done=async promise=>{try{const result=await promise;if(result?.message)report(result.message);return result}catch(e){if(e?.name==='AbortError'||/cancel/i.test(e?.message||'')){report('Action cancelled.');return {cancelled:true}}report('Action failed: '+(e.message||'Please try again.'));throw e}};
 let adapter;
+function bytesBase64(bytes){
+ const chunks=[];
+ for(let i=0;i<bytes.length;i+=0x8000)chunks.push(String.fromCharCode(...bytes.subarray(i,i+0x8000)));
+ return btoa(chunks.join(''));
+}
 if(Capacitor.isNativePlatform()){
  const isAndroid=Capacitor.getPlatform()==='android';
  adapter=createPlatform(Capacitor.getPlatform(),{
   copy:text=>Clipboard.write({string:text}),
   share:async(title,text)=>{await Share.share({title,text,dialogTitle:'Share calculation'});return {message:'Share sheet closed.'}},
   save:async(name,text)=>{const path='marine-exports/'+Date.now()+'-'+name;await Filesystem.writeFile({path,data:text,directory:Directory.Cache,encoding:Encoding.UTF8,recursive:true});
+   const {uri}=await Filesystem.getUri({path,directory:Directory.Cache});await Share.share({title:name,files:[uri],dialogTitle:'Save or share file'});return {message:'Use the share sheet to save the file. Temporary app copies may be cleared.'}},
+  saveBytes:async(name,bytes)=>{const path='marine-exports/'+Date.now()+'-'+name;await Filesystem.writeFile({path,data:bytesBase64(bytes),directory:Directory.Cache,recursive:true});
    const {uri}=await Filesystem.getUri({path,directory:Directory.Cache});await Share.share({title:name,files:[uri],dialogTitle:'Save or share file'});return {message:'Use the share sheet to save the file. Temporary app copies may be cleared.'}},
   open:async url=>{if(url.startsWith('mailto:')){location.href=url;return}await Browser.open({url})},
   exit:isAndroid?()=>App.exitApp():undefined
@@ -39,6 +46,7 @@ if(Capacitor.isNativePlatform()){
   copy:writeText,
   share:async(title,text)=>{await writeText(text);return {message:'Calculation copied for sharing.'}},
   save:async(name,text)=>{const file=await save({title:'Save Marine Tools export',defaultPath:name,filters:[{name:'Marine Tools export',extensions:[name.split('.').pop()]}]});if(!file)return {cancelled:true,message:'Save cancelled.'};await writeTextFile(file,text);return {message:'File saved.'}},
+  saveBytes:async(name,bytes)=>{const file=await save({title:'Save Marine Tools export',defaultPath:name,filters:[{name:'Marine Tools export',extensions:[name.split('.').pop()]}]});if(!file)return {cancelled:true,message:'Save cancelled.'};await writeFile(file,bytes);return {message:'File saved.'}},
   open:openUrl
  });
 }else{
@@ -46,7 +54,8 @@ if(Capacitor.isNativePlatform()){
   copy:text=>navigator.clipboard.writeText(text),
   share:async(title,text)=>{if(navigator.share){await navigator.share({title,text});return {message:'Share sheet closed.'}}await navigator.clipboard.writeText(text);return {message:'Calculation copied for sharing.'}},
   save:async(name,text,mime)=>{const url=URL.createObjectURL(new Blob([text],{type:mime||'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return {message:'Download prepared.'}},
+  saveBytes:async(name,bytes,mime)=>{const url=URL.createObjectURL(new Blob([bytes],{type:mime||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return {message:'Download prepared.'}},
   open:async url=>{window.open(url,'_blank','noopener,noreferrer')}
  });
 }
-window.MT_PLATFORM={...adapter,validateBackup,copyText:text=>done(adapter.copyText(text)),shareText:(title,text)=>done(adapter.shareText(title,text)),saveText:(name,text,mime)=>done(adapter.saveText(name,text,mime))};
+window.MT_PLATFORM={...adapter,validateBackup,copyText:text=>done(adapter.copyText(text)),shareText:(title,text)=>done(adapter.shareText(title,text)),saveText:(name,text,mime)=>done(adapter.saveText(name,text,mime)),saveBytes:(name,bytes,mime)=>done(adapter.saveBytes(name,bytes,mime))};

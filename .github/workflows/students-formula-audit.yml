@@ -66,6 +66,9 @@ on:
       - 'scripts/stage-app.mjs'
       - 'apps/shared/**'
       - 'tests/app-*'
+      - 'shift-calendar-*.js'
+      - 'shift-calendar-*.css'
+      - 'tests/shift-calendar-*.cjs'
       - 'product-v860.js'
       - 'voyage-estimate-v861.js'
       - 'voyage-planning-draft-v1.js'
@@ -404,8 +407,20 @@ jobs:
         env:
           NODE_PATH: /tmp/students-dom/node_modules
         run: |
+          npm ci --no-audit --no-fund
           node scripts/stage-app.mjs
           node tests/home-app-links-node-20261208.cjs
+      - name: Native adapter contracts and calendar exports (mocked plugins and DOM)
+        env:
+          NODE_PATH: /tmp/students-dom/node_modules
+        run: |
+          npm run test:app:unit
+          node tests/shift-calendar-engine-20261208.cjs
+          node tests/shift-calendar-store-20261208.cjs
+          node tests/shift-calendar-ics-20261208.cjs
+          node tests/shift-calendar-pdf-20261208.cjs
+          node tests/shift-calendar-dom-20261208.cjs
+          node tests/shift-calendar-backup-20261208.cjs
       - name: Existing whole-site regressions with simulated providers
         run: |
           node tests/navigation-smoke.mjs
