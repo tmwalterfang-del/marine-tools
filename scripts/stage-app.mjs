@@ -96,8 +96,10 @@ const manifest={id:'marine-tools-preview',name:config.name,short_name:'Marine To
 fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(manifest,null,2)+'\n');
 fs.writeFileSync(path.join(out,'build-info.json'),JSON.stringify({name:config.name,version:config.version,buildNumber:config.buildNumber,sourceCommit:/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA||'')?process.env.GITHUB_SHA:'local-working-tree',channel:config.channel,educationBundled:true,productionApiEnabled:false,earlyAccessFreeContent,earlyAccessContentEndpoint:'https://api.marinetools.app/api/supporter/content/<id>?lang=en|nb',analyticsEnabled:Boolean(config.analyticsEnabled),targets:config.distributionTargets},null,2)+'\n');
 const assets=fs.readdirSync(out).filter(f=>fs.statSync(path.join(out,f)).isFile()).map(f=>'./'+f).concat(fs.readdirSync(path.join(out,'assets')).map(f=>'./assets/'+f),fs.readdirSync(studentOut).filter(f=>fs.statSync(path.join(studentOut,f)).isFile()).map(f=>'./students/'+f),fs.readdirSync(path.join(out,'glossary')).map(f=>'./glossary/'+f),fs.readdirSync(path.join(out,'vendor')).map(f=>'./vendor/'+f),['./students/vendor/neutrium-if97.min.js']);
-// As on the website, regulatory/ stays out of ASSETS. Include its contents in the
-// package hash so an update also replaces previously cached regulatory data.
+// Like the main-branch PWA staging, the regulatory page shell, catalogue and code are
+// precached so Regulations & ECA opens offline; large geometry packs are cached on demand.
+assets.push(...regulatoryAssets.filter(f=>!f.startsWith('./regulatory/data/packs/')));
+// Include all regulatory contents in the package hash so an update also replaces cached data.
 const digest=crypto.createHash('sha256');for(const asset of [...assets,...regulatoryAssets])digest.update(asset).update(fs.readFileSync(path.join(out,asset)));
 const cache='marine-tools-app-preview-'+config.version+'-'+digest.digest('hex').slice(0,16);
 const worker=[

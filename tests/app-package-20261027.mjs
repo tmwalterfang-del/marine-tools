@@ -46,8 +46,8 @@ for(const file of ['index.html','regulatory.html','glossary.html']){
 }
 const assets=JSON.parse(fs.readFileSync(path.join(out,'sw.js'),'utf8').match(/const ASSETS=(\[[^\n]*?\]);/)[1]);
 const websiteShell=vm.runInNewContext(fs.readFileSync('sw.js','utf8').split('const PRIVATE_PREVIEW=')[0]+'\nSHELL');
-assert.ok(assets.filter(file=>file.startsWith('./regulatory/')).every(file=>websiteShell.includes(file)),'App precache adds no regulatory assets beyond the website shell');
-assert.ok(!assets.some(file=>file.startsWith('./regulatory/data/')||file==='./regulatory/catalogue.json'),'Regulatory map data is not in ASSETS precache');
+assert.ok(!assets.some(file=>file.startsWith('./regulatory/data/packs/')),'Large regulatory geometry packs are cached on demand, not precached');
+for(const file of ['./regulatory/catalogue.json','./regulatory/ui.js'])assert.ok(assets.includes(file),'Regulatory page core is precached for offline use: '+file);
 for(const file of ['regulatory.html','glossary.html','reference-embed.js','regulatory-links.js','glossary/glossary.js'])assert.ok(assets.includes('./'+file),'Reference shell is precached: '+file);
 for(const file of assets)assert.ok(fs.statSync(path.join(out,file)).isFile(),'Precache file exists: '+file);
 const html=fs.readFileSync(path.join(out,'index.html'),'utf8');assert.match(html,/app-preview\.js/);assert.match(html,/native-platform\.js/);assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/);assert.doesNotMatch(html,/script-src 'self' 'unsafe-inline'/);assert.match(html,/connect-src 'self'/);assert.match(html,/<script[^>]*src=["']usage-analytics.js/);assert.doesNotMatch(html,/<script[^>]*src=["'](?:analytics-v856)/);
