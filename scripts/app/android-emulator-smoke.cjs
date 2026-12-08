@@ -88,7 +88,7 @@ const watchdog=setTimeout(()=>{fs.writeFileSync('app-artifacts/android/timeout.j
   fs.writeFileSync('app-artifacts/android/calendar-intent.txt',resolved+'\n'+launched);
   assert.match(launched,/Status:\s*ok/,'Android accepted the calendar VIEW intent');
   web=await device.webView({pkg:packageId});page=await web.page();await page.waitForFunction(()=>!!window.MT_APP_NAV&&document.visibilityState==='visible');
-  await page.waitForFunction(()=>MT_APP_NAV.current==='shift-calendar'&&document.getElementById('shift-calendar').classList.contains('active'));
+  await page.waitForFunction(()=>MT_APP_NAV.current==='shift-calendar'&&document.getElementById('shift-calendar').classList.contains('active')).catch(async error=>{fs.writeFileSync('app-artifacts/android/calendar-deeplink-state.json',JSON.stringify(await page.evaluate(()=>({current:window.MT_APP_NAV?.current,initial:window.__MT_INITIAL_PAGE,url:location.href,active:document.querySelector('.page.active')?.id,dialog:!!document.querySelector('dialog[open]'),nav:typeof window.MT_APP_NAV,pages:typeof window.__marineToolsOpenPage})).catch(e=>({evalError:e.message}))));throw error;});
   await page.locator('#sc-add').click();await page.locator('#sc-save').click();
   assert.equal(await page.locator('#sc-print').count(),0,'Native calendar has no browser print action');
   for(const extension of ['pdf','ics']){

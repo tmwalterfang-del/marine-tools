@@ -13,6 +13,9 @@ check(deepLinkPage('marinetools://tool/electrical','marinetools'),'electrical');
 for(const page of ['regulatory','glossary-view'])check(deepLinkPage('marinetools://tool/'+page,'marinetools'),page);
 check(deepLinkPage('marinetools-preview://tool/electrical','marinetools'),null);
 for(const u of ['https://example.com/tool/electrical','marinetools-preview://evil/electrical','marinetools-preview://tool/admin','file:///tool/fuel'])check(deepLinkPage(u),null);
+// Independent of the WebView URL parser: trailing slash and query are accepted, other shapes are not.
+check(deepLinkPage('marinetools://tool/shift-calendar/','marinetools'),'shift-calendar');check(deepLinkPage('marinetools://tool/shift-calendar?from=widget','marinetools'),'shift-calendar');
+for(const u of ['marinetools://user@tool/electrical','marinetools://tool/electrical/extra','marinetools:tool/electrical','marinetools://tool/','marinetools://tool/../settings',null,42])check(deepLinkPage(u,'marinetools'),null);
 const calls=[],p=createPlatform('test',{copy:async t=>calls.push(['copy',t]),share:async(t,b)=>{calls.push(['share',t,b]);return {message:'shared'}},save:async(n,t)=>{calls.push(['save',n,t]);return {cancelled:true}},open:async u=>calls.push(['open',u])});
 await p.copyText('2.3 m');await p.shareText('Result','2.3 m');check((await p.saveText('draft.json','{}')).cancelled,true);await p.openUrl('https://marinetools.app');
 check(calls.map(x=>x[0]),['copy','share','save','open']);

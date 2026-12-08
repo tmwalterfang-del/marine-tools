@@ -18,8 +18,11 @@ export function permittedUrl(raw){
  throw Error('This link type is not supported by the app.');
 }
 export function deepLinkPage(raw,scheme='marinetools-preview'){
- try{const u=new URL(raw);if(u.protocol!==scheme+':'||u.hostname!=='tool')return null;
- const id=u.pathname.replace(/^\//,'');return pages.has(id)?id:null;}catch{return null}
+ // Parsed by hand: older Android WebViews (before Chromium 130) give custom-scheme URLs
+ // an empty hostname and a '//tool/…' pathname, which silently dropped every deep link.
+ if(typeof raw!=='string')return null;
+ const m=new RegExp('^'+scheme.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'://tool/([a-z0-9-]+)/?(?:[?#].*)?$','i').exec(raw.trim());
+ return m&&pages.has(m[1])?m[1]:null;
 }
 export function validateBackup(data){
  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);

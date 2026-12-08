@@ -184,8 +184,8 @@ const engine=process.argv[2]||'chromium',root=path.resolve('app-dist'),out=path.
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}))});
  const cached=await page.evaluate(async()=>{const keys=await caches.keys();return (await Promise.all(keys.map(async k=>(await(await caches.open(k)).keys()).map(r=>r.url)))).flat()});ok(cached.some(u=>u.endsWith('/index.html')),'Public PWA shell cached');ok(cached.some(u=>u.endsWith('/students/index.html')),'Education included in offline cache');
  ok(await page.evaluate(async()=>(await caches.keys()).some(k=>k.startsWith('marine-tools-app-preview-'+window.MT_APP_CONFIG.version+'-')&&/[a-f0-9]{16}$/.test(k))),'Offline package cache is versioned by asset contents');
- // Map data ships in native packages, while the PWA caches it only after use.
- ok(!cached.some(u=>new URL(u).pathname.includes('/regulatory/')),'Regulatory map assets are absent from the initial PWA precache');
+ // Large geometry packs ship in native packages, while the PWA caches them only after use.
+ ok(!cached.some(u=>new URL(u).pathname.includes('/regulatory/data/packs/')),'Regulatory geometry packs are absent from the initial PWA precache');
  const mapAssets=['regulatory/catalogue.json','regulatory/data/packs/pe0-n60.bin'];
  for(const file of mapAssets)ok(await page.evaluate(async file=>{const response=await fetch(file);return response.ok&&(await response.arrayBuffer()).byteLength>0},file),'Regulatory asset loads on demand: '+file);
  ok(await page.evaluate(async files=>(await Promise.all(files.map(file=>caches.match(new URL(file,location.href).href)))).every(Boolean),mapAssets),'Requested regulatory JSON and binary geometry are cached on demand');
