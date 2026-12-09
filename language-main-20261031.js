@@ -21,6 +21,7 @@ window.MT_LOCALE_CATALOGUES=window.MT_LOCALE_CATALOGUES||{};window.MT_LOCALE_CAT
   "PDF exported.": "PDF eksportert.",
   "Calendar exported.": "Kalender eksportert.",
   "PDF could not be exported. Please try again.": "PDF kunne ikke eksporteres. Prøv igjen.",
+  "Export bytes must be a Uint8Array or ArrayBuffer.": "Eksportdata må være en Uint8Array eller ArrayBuffer.",
   "Calendar could not be exported. Please try again.": "Kalenderen kunne ikke eksporteres. Prøv igjen.",
   "Printing is not available in this browser.": "Utskrift er ikke tilgjengelig i denne nettleseren.",
   "Legend": "Tegnforklaring",

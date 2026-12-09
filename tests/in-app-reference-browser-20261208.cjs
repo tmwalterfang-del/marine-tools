@@ -97,7 +97,8 @@ async function fits(page,id,label){
  await stopServer();
  // Neither reference was visited online: cache fallback must ignore ?embed=1.
  await app.goto(appBase+'/index.html?offline-check=1');await ready(app);
- await open(app,'regulatory');await open(app,'glossary-view');
+ // App 0.6.1 ships the Glossary only; Regulations & ECA stays on the website.
+ await open(app,'glossary-view');
  await app.setViewportSize({width:320,height:800});await fits(app,'glossary-view','offline app 320');
  await app.evaluate(()=>MT_I18N.set('nb'));await app.frameLocator('#glossary-view iframe').locator('html[lang="nb"]').waitFor();
  await fits(app,'glossary-view','offline app nb');await appCtx.close();

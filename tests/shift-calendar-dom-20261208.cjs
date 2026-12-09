@@ -165,6 +165,21 @@ assert.equal(savedIcs[0],'marine-tools-shift-private-img-src-x-2027-01.ics');ass
 assert.equal(anchors,beforeAnchors);assert.equal(d.querySelector('a[download]'),null);
 w.MT_PLATFORM.saveBytes=async()=>{throw new Error('Save cancelled');};await exportClick('#sc-pdf');
 assert.equal(d.querySelector('#sc-status').textContent,'PDF kunne ikke eksporteres. Prøv igjen.');assert.equal(anchors,beforeAnchors,'native rejection must not start a second download');
+// A platform with a missing hook must report an error, never fall back to a browser download.
+delete w.MT_PLATFORM.saveBytes;await exportClick('#sc-pdf');
+assert.equal(d.querySelector('#sc-status').textContent,'PDF kunne ikke eksporteres. Prøv igjen.');
+delete w.MT_PLATFORM.saveText;await exportClick('#sc-ics');
+assert.equal(d.querySelector('#sc-status').textContent,'Kalenderen kunne ikke eksporteres. Prøv igjen.');
+assert.equal(anchors,beforeAnchors);
+w.MT_PLATFORM.saveText=async()=>{throw new Error('Disk full');};await exportClick('#sc-ics');
+assert.equal(d.querySelector('#sc-status').textContent,'Kalenderen kunne ikke eksporteres. Prøv igjen.');
+w.MT_PLATFORM.saveText=async()=>({cancelled:true});await d.querySelector('#sc-ics').onclick();
+assert.notEqual(d.querySelector('#sc-status').textContent,'Kalender eksportert.','cancelled saves do not claim success');
+w.MT_NATIVE_APP=false;render();assert.equal(d.querySelector('#sc-print'),null,'the platform owns exports in the staged web app too');
+fill('#sc-title','Long title '.repeat(20));click('#sc-save');
+w.MT_PLATFORM.saveText=async(...args)=>{savedIcs=args;};await exportClick('#sc-ics');
+assert.ok(savedIcs[0].length<=100 && savedIcs[0].endsWith('.ics'),'long user titles fit the platform filename limit');
+fill('#sc-title','Private <img src=x>');click('#sc-save');
 // Exercise the canvas path and its failure path without relying on jsdom canvas support.
 w.Image=class {set src(value){w.queueMicrotask(()=>this.onload());}};
 const canvasCalls=[],jpegBytes=[255,216,255,224,0,128,229,255,217];

@@ -2,7 +2,7 @@ name: Native app prototypes
 on:
   push:
     branches: ['feature/for-students-formula-library-20261019']
-    paths: ['apps/**', '*.js', '*.css', 'index.html', 'assets/**', 'scripts/stage-app.mjs', 'scripts/native-app.mjs', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/native-app-prototypes.yml']
+    paths: ['apps/**', '*.js', '*.css', 'index.html', 'regulatory.html', 'regulatory/**', 'glossary.html', 'glossary/**', 'assets/**', 'scripts/stage-app.mjs', 'scripts/native-app.mjs', 'tests/app-*', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/native-app-prototypes.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - run: npm ci --no-audit --no-fund
       - run: npm run test:app
+      - run: npm run test:app:unit
       - run: npm run app:desktop:build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
@@ -57,6 +58,7 @@ jobs:
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: npm ci --no-audit --no-fund
       - run: npm run test:app
+      - run: npm run test:app:unit
       - run: npm run app:android:sync
       - run: chmod +x apps/mobile/android/gradlew
       - run: apps/mobile/android/gradlew -p apps/mobile/android assembleDebug
@@ -79,6 +81,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run app:ios:sync
+      - run: npm run test:app:unit
       - run: xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

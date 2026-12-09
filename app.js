@@ -1900,6 +1900,7 @@ function sketchWorkshopBackup(){
 window.__marineToolsExportData=exportData;
 function exportData(){
  const data={format:'Marine Tools local backup',version:APP_VERSION,profile:store.get(K.profile,state.profile),route:state.route,lastAnalysis:store.get(K.lastAnalysis,null),settings:appSettings(),theme:state.theme,favorites:favorites(),recent:recentTools(),history:calcHistory(),consumption:consumptionHistory(),bunkering:bunkeringHistory(),weatherCache:store.get(K.weatherCache,null),extraLocal:Object.fromEntries([['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1'],['examHistory','mt-exam-history-v1'],['voyageScenarios','mt-voyage-scenarios-v1'],['tankSandbox','mt-tank-sandbox-v1'],['performanceLab','mt-performance-lab-v1'],['faultTrainer','mt-fault-trainer-v1'],['systemExplorer','mt-system-explorer-v1'],['stabilityLab','mt-stability-lab-v1'],['formulaWorkbench','mt-formula-workbench-v1'],['switchboardTrainer','mt-switchboard-trainer-v1'],['studyNotebook','mt-study-notebook-v1'],['decisionTrainer','mt-decision-trainer-v1'],['sketchWorkshop','mt-sketch-workshop-v1'],['shiftCalendar','mt.shiftCalendar.v1']].map(([n,k])=>[n,k===K.studyNotebook?studyNotebookBackup():k===K.decisionTrainer?decisionTrainerBackup():k===K.sketchWorkshop?sketchWorkshopBackup():store.get(k,null)])),exported:new Date().toISOString()};
+ if(window.MT_PLATFORM){try{data.extraLocal.appToolDrafts=store.get('mt.app.tool-drafts.v1',null);data.extraLocal.educationRecords=window.MT_APP_EDUCATION_BACKUP?.exportRecords()||{};window.MT_PLATFORM.saveText('marine-tools-backup-'+localDateISO()+'.json',JSON.stringify(data,null,2),'application/json').catch(()=>{});}catch{toast('Could not prepare backup.')}return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`marine-tools-backup-${localDateISO()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Local backup downloaded.')
 }
 /* A workspace backup (schema marine-tools-backup) stores the same localStorage records as JSON strings; restore only the app's own records. */
@@ -1917,9 +1918,13 @@ function restoreWorkspaceBackup(data){
  if(!rows.length)return toast(skippedShift?'Invalid shift calendar data was skipped; existing rotations were kept.':'This workspace backup has no app records. Restore it in Workspace → Data & backup.');if(!confirm('Restore the app records from this workspace backup? Existing local values may be replaced. Projects and Education progress are restored in Workspace.'))return;for(const [k,v] of rows)localStorage.setItem(k,v);toast(skippedShift?'Backup restored. Invalid shift calendar data was skipped; existing rotations were kept. Reloading…':'Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
 }
 async function importDataBackup(file){
+ if(window.MT_PLATFORM&&file.size>8*1024*1024)return toast('Backup exceeds the 8 MB app limit.');
  try{
   const data=JSON.parse(await file.text());
   if(data&&data.schema==='marine-tools-backup'&&data.entries&&typeof data.entries==='object'&&!Array.isArray(data.entries))return restoreWorkspaceBackup(data);
+  window.MT_PLATFORM?.validateBackup?.(data);
+  if(data.extraLocal?.educationRecords&&!window.MT_APP_EDUCATION_BACKUP)throw Error('Education backup validation unavailable.');
+  window.MT_APP_EDUCATION_BACKUP?.validate(data.extraLocal?.educationRecords);
   if(!data||typeof data!=='object'||(!data.profile&&!data.consumption&&!data.bunkering&&!data.settings))return toast('This does not look like a Marine Tools backup.');
   if(data.extraLocal?.decisionTrainer!=null)data.extraLocal.decisionTrainer=window.MT_WORKSPACE.validateDecisionTrainer(data.extraLocal.decisionTrainer);
   if(data.extraLocal?.sketchWorkshop!=null)data.extraLocal.sketchWorkshop=window.MT_WORKSPACE.validateSketchWorkshop(data.extraLocal.sketchWorkshop);
@@ -1941,6 +1946,8 @@ async function importDataBackup(file){
   if(!confirm('Restore this Marine Tools backup? Existing local values may be replaced.'))return;
   const mapping=[[K.profile,data.profile],[K.route,data.route],[K.lastAnalysis,data.lastAnalysis],[K.settings,data.settings],[K.theme,data.theme],[K.favorites,data.favorites],[K.recent,data.recent],[K.history,data.history],[K.consumption,data.consumption],[K.bunkHistory,data.bunkering],[K.weatherCache,data.weatherCache]];
   for(const [key,value] of mapping)if(value!==undefined&&value!==null)store.set(key,value);if(data.extraLocal&&typeof data.extraLocal==='object')for(const [n,k] of [['profileV2','mt.profile.v2'],['energyLog','mt.energyLog.v1'],['consumptionCurve','mt.voyageConsumptionCurve.v1'],['lastVoyageEstimate','mt.voyageEstimate.last'],['supporterTheme','mt-supporter-theme-v1'],['shipLibrary','mt-ship-library-v1'],['presets','mt-presets-v1'],['examHistory','mt-exam-history-v1'],['voyageScenarios','mt-voyage-scenarios-v1'],['tankSandbox','mt-tank-sandbox-v1'],['performanceLab','mt-performance-lab-v1'],['faultTrainer','mt-fault-trainer-v1'],['systemExplorer','mt-system-explorer-v1'],['stabilityLab','mt-stability-lab-v1'],['formulaWorkbench','mt-formula-workbench-v1'],['switchboardTrainer','mt-switchboard-trainer-v1'],['studyNotebook','mt-study-notebook-v1'],['decisionTrainer','mt-decision-trainer-v1'],['sketchWorkshop','mt-sketch-workshop-v1'],['shiftCalendar','mt.shiftCalendar.v1']])if(data.extraLocal[n]!=null)store.set(k,data.extraLocal[n]);
+  if(window.MT_PLATFORM&&data.extraLocal?.appToolDrafts!=null)store.set('mt.app.tool-drafts.v1',data.extraLocal.appToolDrafts);
+  if(window.MT_APP_EDUCATION_BACKUP&&data.extraLocal?.educationRecords)window.MT_APP_EDUCATION_BACKUP.restore(data.extraLocal.educationRecords);
   toast(skippedShift?'Backup restored. Invalid shift calendar data was skipped; existing rotations were kept. Reloading…':'Backup restored. Reloading…');setTimeout(()=>location.reload(),500)
  }catch{toast('Could not restore backup JSON.')}
 }
