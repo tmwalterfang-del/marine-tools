@@ -1,5 +1,5 @@
 (function(){'use strict';
-const allowed=new Set(['home','fuel','energy-log','engineering','electrical','vessel-calcs','quick','shift-calendar','regulatory','glossary-view','profile','settings','privacy','about','contact','suggestions','navigation','voyage-planning-lab']);
+const allowed=new Set(['home','fuel','energy-log','engineering','electrical','vessel-calcs','quick','shift-calendar','glossary-view','profile','settings','privacy','about','contact','suggestions','navigation','voyage-planning-lab']);
 for(const part of window.MT_APP_PARTS||[])if(part.id!=='presets')allowed.add(part.id);
 let suppress=false,stack=[],position=0,lastBack=0,installPrompt=null;
 const nb=()=>/^(nb|nn|no)/i.test(document.documentElement.lang);
@@ -12,8 +12,24 @@ function updateAppLanguage(){
  const offline=document.querySelector('#offlineBanner span');if(offline)offline.textContent=nb()?'Kalkulatorer, Education og lagrede inndata er tilgjengelige uten nett. Live AIS og vær er ikke tilgjengelig.':'Local calculators, Education and saved inputs remain available offline. Live AIS and weather are unavailable.';
 }
 function status(message){const el=document.getElementById('mt-app-status');if(el)el.textContent=message;if(window.MT_APP_NAV&&typeof window.toast==='function')window.toast(message)}
+const regulatoryUrl='https://www.marinetools.app/regulatory.html';
+function openExternalUrl(url){
+ document.getElementById('sidebar')?.classList.remove('open');document.getElementById('mobileMenu')?.setAttribute('aria-expanded','false');
+ window.MT_PLATFORM.openUrl(url).catch(err=>status(err.message));
+}
+function openExternalPage(id){if(id!=='regulatory')return false;openExternalUrl(regulatoryUrl);return true}
+// Staged app.js calls this before its own page renderer, including initial navigation.
+window.MT_APP_OPEN_EXTERNAL_PAGE=openExternalPage;
+function regulatoryHref(href){
+ const url=new URL(href,location.href);if(url.origin!==location.origin)return null;
+ if(url.pathname===new URL('regulatory.html',location.href).pathname)return regulatoryUrl+url.search+url.hash;
+ if(url.pathname!==new URL('index.html',location.href).pathname)return null;
+ const [page,query]=url.hash.slice(1).split('?');
+ if(url.searchParams.get('page')!=='regulatory'&&page!=='regulatory'&&page!=='page=regulatory')return null;
+ const entry=new URLSearchParams(query).get('entry');return regulatoryUrl+(entry?'#'+encodeURIComponent(entry):'');
+}
 function remember(id){document.documentElement.dataset.mtPage=id;try{localStorage.setItem('mt.app.last-page.v1',id)}catch{}}
-function go(id,push=true){if(!allowed.has(id))return false;suppress=true;window.__marineToolsOpenPage(id);suppress=false;if(push)pushPage(id);remember(id);updateBack();return true}
+function go(id,push=true){if(openExternalPage(id)||!allowed.has(id))return false;suppress=true;window.__marineToolsOpenPage(id);suppress=false;if(push)pushPage(id);remember(id);updateBack();return true}
 function pushPage(id){if(stack[position]===id)return;stack=stack.slice(0,position+1);stack.push(id);position=stack.length-1;history.pushState({mtPage:id,mtPosition:position},'',pageUrl(id))}
 function pageUrl(id){const u=new URL(location.href);if(['http:','https:'].includes(u.protocol))u.searchParams.set('page',id);else u.hash='page='+id;return u.href}
 function updateBack(){const b=document.getElementById('mt-app-back');if(b){b.disabled=position<1;b.hidden=position<1}}
@@ -25,7 +41,18 @@ window.addEventListener('mt-page-change',e=>{const id=e.detail.page;if(suppress|
 window.addEventListener('mt-app-status',e=>status(e.detail.message));
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=document.getElementById('mt-app-install');if(b)b.hidden=false});
 window.addEventListener('appinstalled',()=>{installPrompt=null;document.getElementById('mt-app-install').hidden=true;status('Marine Tools installed.')});
-document.addEventListener('click',e=>{const nav=e.target.closest('[data-go],[data-page]'),id=nav?.dataset.go||nav?.dataset.page;if(id&&!allowed.has(id)){e.preventDefault();e.stopImmediatePropagation();status('This online feature is not included in the local app candidate.');return}const a=e.target.closest('a[href]');if(!a||a.download||e.defaultPrevented)return;const u=new URL(a.href,location.href);if(a.getAttribute('href')?.startsWith('#')&&a.closest('#privacy')){const target=document.getElementById(u.hash.slice(1));if(target){e.preventDefault();target.scrollIntoView({block:'start'});return}}if(u.protocol==='https:'&&u.origin!==location.origin||u.protocol==='mailto:'){e.preventDefault();window.MT_PLATFORM.openUrl(u.href).catch(err=>status(err.message))}},true);
+function handleClick(e){
+ const nav=e.target.closest('[data-go],[data-page]'),id=nav?.dataset.go||nav?.dataset.page;
+ if(id==='regulatory'){e.preventDefault();e.stopImmediatePropagation();openExternalPage(id);return}
+ if(id&&!allowed.has(id)){e.preventDefault();e.stopImmediatePropagation();status('This online feature is not included in the local app candidate.');return}
+ const a=e.target.closest('a[href]');if(!a||a.download||e.defaultPrevented)return;
+ const external=regulatoryHref(a.href);if(external){e.preventDefault();e.stopImmediatePropagation();openExternalUrl(external);return}
+ const u=new URL(a.href,location.href);if(a.getAttribute('href')?.startsWith('#')&&a.closest('#privacy')){const target=document.getElementById(u.hash.slice(1));if(target){e.preventDefault();target.scrollIntoView({block:'start'});return}}
+ if(u.protocol==='https:'&&u.origin!==location.origin||u.protocol==='mailto:'){e.preventDefault();openExternalUrl(u.href)}
+}
+document.addEventListener('click',handleClick,true);
+// Clicks in the same-origin Glossary iframe do not bubble to the app document.
+document.addEventListener('load',e=>{if(e.target.matches?.('iframe.reference-frame'))e.target.contentDocument?.addEventListener('click',handleClick,true)},true);
 document.addEventListener('keydown',e=>{if(e.altKey&&e.key==='ArrowLeft'){e.preventDefault();back()}});
 function init(){
  document.documentElement.classList.add('mt-app');
@@ -64,8 +91,8 @@ function init(){
  };
  const queueFocus=()=>{if(!focusFrame)focusFrame=requestAnimationFrame(keepFocusedVisible)};
  document.addEventListener('focusin',queueFocus);window.addEventListener('resize',queueFocus);window.visualViewport?.addEventListener('resize',queueFocus);
- // Do not advertise network-only pages as available local app features.
- for(const n of document.querySelectorAll('.nav-btn[data-page]'))if(!allowed.has(n.dataset.page))n.hidden=true;
+ // Regulations remains a visible website link, outside the allowed local pages.
+ for(const n of document.querySelectorAll('.nav-btn[data-page]'))if(!allowed.has(n.dataset.page)&&n.dataset.page!=='regulatory')n.hidden=true;
  if(!window.MT_NATIVE_APP&&'serviceWorker'in navigator)navigator.serviceWorker.ready.then(reg=>{
   const show=()=>{if(!reg.waiting)return;const b=document.getElementById('mt-app-update');b.hidden=false;b.onclick=()=>{status('Applying update. Local drafts remain on this device.');navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});reg.waiting.postMessage({type:'SKIP_WAITING'})}};
   show();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',show));

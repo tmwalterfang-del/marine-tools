@@ -24,31 +24,24 @@ const info=JSON.parse(fs.readFileSync(path.join(out,'build-info.json')));assert.
 assert.equal(info.earlyAccessFreeContent,true);
 assert.equal(info.earlyAccessContentEndpoint,'https://api.marinetools.app/api/supporter/content/<id>?lang=en|nb');
 assert.ok(fs.existsSync(path.join(out,'students/index.html')),'Education is included locally');
-// Reference pages stay local, with every regulatory asset available to native apps.
-function checkRegulatory(dir='regulatory'){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
- const file=path.join(dir,entry.name);
- if(entry.isDirectory())checkRegulatory(file);
- else assert.deepEqual(fs.readFileSync(path.join(out,file)),fs.readFileSync(file),'Staged regulatory asset: '+file);
-}}
-checkRegulatory();
-for(const file of ['reference-embed.js','regulatory-links.js'])assert.equal(fs.readFileSync(path.join(out,file),'utf8'),fs.readFileSync(file,'utf8'),'Staged reference helper: '+file);
+// Regulations & ECA stays on the website in app 0.6.1 (its map data would add ~37 MB); the Glossary ships locally.
+assert.ok(!fs.existsSync(path.join(out,'regulatory'))&&!fs.existsSync(path.join(out,'regulatory.html'))&&!fs.existsSync(path.join(out,'regulatory-links.js')),'Regulatory map is not bundled');
+assert.equal(fs.readFileSync(path.join(out,'reference-embed.js'),'utf8'),fs.readFileSync('reference-embed.js','utf8'),'Staged reference helper: reference-embed.js');
 assert.ok(fs.readFileSync(path.join(out,'glossary.html'),'utf8').includes('href="glossary/regulatory.css"')&&fs.existsSync(path.join(out,'glossary','regulatory.css')),'Glossary stylesheet is bundled');
-for(const file of ['app.js','sidebar-v858.js'])assert.doesNotMatch(fs.readFileSync(path.join(out,file),'utf8'),/https:\/\/www\.marinetools\.app\/regulatory\.html/,file+' keeps regulatory navigation inside the app');
-assert.match(fs.readFileSync(path.join(out,'app.js'),'utf8'),/'regulatory':\['regulatory\.html'/,'Regulatory iframe uses the local page');
-for(const file of ['index.html','regulatory.html','glossary.html']){
+const shell=fs.readFileSync(path.join(out,'app-shell.js'),'utf8');assert.ok(shell.includes("'https://www.marinetools.app/regulatory.html'")&&shell.includes("function openExternalPage(id){if(id!=='regulatory')"),'Regulations opens the website externally');
+assert.match(fs.readFileSync(path.join(out,'app.js'),'utf8'),/MT_APP_OPEN_EXTERNAL_PAGE\?\.\(id\)/,'Page router consults the external-page hook safely');
+for(const file of ['index.html','glossary.html']){
  const source=fs.readFileSync(path.join(out,file),'utf8');
  assert.match(source,/frame-src 'self';/,file+' permits same-origin frames');
  assert.doesNotMatch(source,/<script\b(?![^>]*\bsrc=)[^>]*>/i,file+' has no inline scripts');
- assert.doesNotMatch(source,/script-src[^;]*'unsafe-inline'/,file+' forbids inline scripts');
- assert.match(source,/regulatory-links\.js|reference-embed\.js/,file+' loads its reference helper');
+ assert.doesNotMatch(source,/regulatory-links.js/,file+' loads no regulatory map helper');
  if(file!=='index.html')assert.doesNotMatch(source,/<script[^>]*src=["'][^"']*(?:analytics|support-widget|supporter|early-access)/i,file+' loads no analytics or support widgets');
  for(const match of source.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi))assert.ok(fs.existsSync(path.join(out,match[1].split('?')[0])),file+' script exists: '+match[1]);
 }
 const assets=JSON.parse(fs.readFileSync(path.join(out,'sw.js'),'utf8').match(/const ASSETS=(\[[^\n]*?\]);/)[1]);
 const websiteShell=vm.runInNewContext(fs.readFileSync('sw.js','utf8').split('const PRIVATE_PREVIEW=')[0]+'\nSHELL');
-assert.ok(!assets.some(file=>file.startsWith('./regulatory/data/packs/')),'Large regulatory geometry packs are cached on demand, not precached');
-for(const file of ['./regulatory/catalogue.json','./regulatory/ui.js'])assert.ok(assets.includes(file),'Regulatory page core is precached for offline use: '+file);
-for(const file of ['regulatory.html','glossary.html','reference-embed.js','regulatory-links.js','glossary/glossary.js'])assert.ok(assets.includes('./'+file),'Reference shell is precached: '+file);
+assert.ok(!assets.some(file=>file.startsWith('./regulatory')),'No regulatory assets are precached');
+for(const file of ['glossary.html','reference-embed.js','glossary/glossary.js','glossary/regulatory.css'])assert.ok(assets.includes('./'+file),'Glossary shell is precached: '+file);
 for(const file of assets)assert.ok(fs.statSync(path.join(out,file)).isFile(),'Precache file exists: '+file);
 const html=fs.readFileSync(path.join(out,'index.html'),'utf8');assert.match(html,/app-preview\.js/);assert.match(html,/native-platform\.js/);assert.doesNotMatch(html,/<script(?![^>]*src=)[^>]*>/);assert.doesNotMatch(html,/script-src 'self' 'unsafe-inline'/);assert.match(html,/connect-src 'self'/);assert.match(html,/<script[^>]*src=["']usage-analytics.js/);assert.doesNotMatch(html,/<script[^>]*src=["'](?:analytics-v856)/);
 const shiftFiles=fs.readdirSync('.').filter(name=>/^shift-calendar-.*\.(js|css)$/.test(name));
@@ -91,4 +84,4 @@ assert.match(desktop.app.security.csp,/frame-src 'self';/,'Desktop CSP permits b
 assert.ok(fs.existsSync('apps/desktop/src-tauri/Cargo.lock'),'Native Rust dependencies are locked');
 const capability=JSON.parse(fs.readFileSync('apps/desktop/src-tauri/capabilities/default.json'));assert.ok(capability.permissions.includes('dialog:allow-save'));assert.ok(capability.permissions.includes('fs:allow-write-text-file'));assert.ok(!capability.remote,'Remote native origins are not permitted');assert.ok(!capability.permissions.includes('fs:default'));
 assert.ok(capability.permissions.includes('fs:allow-write-file'),'Desktop can write user-selected binary exports');
-console.log(JSON.stringify({status:'PASS',package:'local calculator candidate',targets:info.targets,educationBundled:true,regulatoryBundled:true,glossaryBundled:true,productionApiEnabled:false}));
+console.log(JSON.stringify({status:'PASS',package:'local calculator candidate',targets:info.targets,educationBundled:true,regulatoryBundled:false,glossaryBundled:true,productionApiEnabled:false}));

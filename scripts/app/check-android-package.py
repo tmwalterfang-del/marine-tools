@@ -7,13 +7,13 @@ for p in sorted(root.glob('outputs/**/*')):
  if p.suffix not in ('.apk','.aab'):continue
  with zipfile.ZipFile(p) as z:
   names=z.namelist();prefix='base/assets/public/' if p.suffix=='.aab' else 'assets/public/'
-  assert not any(n.startswith(prefix+x+'/') for n in names for x in ['worker','tests','.git']),str(p)
+  assert not any(n.startswith(prefix+x+'/') for n in names for x in ['worker','tests','.git','regulatory']),str(p)
+  assert all(prefix+asset not in names for asset in ['regulatory.html','regulatory-links.js']),'Regulations stays on the website'
   info=json.loads(z.read(prefix+'build-info.json'))
   assert info['version']==config['version'] and info['targets']==config['distributionTargets'] and not info['productionApiEnabled'] and info['analyticsEnabled']==bool(config.get('analyticsEnabled',False)) and info['educationBundled']
   assert prefix+'students/index.html' in names and prefix+'students/interactive.html' in names and prefix+'students/vendor/neutrium-if97.min.js' in names
-  for asset in ['regulatory.html','reference-embed.js','regulatory/catalogue.json','regulatory/data/tile-index.json','glossary.html','glossary/glossary.js']:
+  for asset in ['reference-embed.js','glossary.html','glossary/glossary.js','glossary/regulatory.css']:
    assert prefix+asset in names,asset+' is bundled'
-  assert any(n.startswith(prefix+'regulatory/data/packs/') and n.endswith('.bin') for n in names),'Regulatory geometry packs are bundled'
   assert info['buildNumber']==config['buildNumber']
   preview=z.read(prefix+'app-preview.js').decode()
   packaged_config=json.loads(preview.split('window.MT_APP_CONFIG=',1)[1].split(';\n',1)[0])

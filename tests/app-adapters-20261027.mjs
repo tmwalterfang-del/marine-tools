@@ -10,7 +10,7 @@ check(permittedUrl('https://marinetools.app/?page=privacy'),'https://marinetools
 for(const host of ['polar.sh','buy.polar.sh','checkout.polar.sh','www.buymeacoffee.com','buymeacoffee.com']){assert.throws(()=>permittedUrl('https://'+host+'/checkout'));checks++}
 check(deepLinkPage('marinetools-preview://tool/electrical'),'electrical');
 check(deepLinkPage('marinetools://tool/electrical','marinetools'),'electrical');
-for(const page of ['regulatory','glossary-view'])check(deepLinkPage('marinetools://tool/'+page,'marinetools'),page);
+check(deepLinkPage('marinetools://tool/glossary-view','marinetools'),'glossary-view');check(deepLinkPage('marinetools://tool/regulatory','marinetools'),null);
 check(deepLinkPage('marinetools-preview://tool/electrical','marinetools'),null);
 for(const u of ['https://example.com/tool/electrical','marinetools-preview://evil/electrical','marinetools-preview://tool/admin','file:///tool/fuel'])check(deepLinkPage(u),null);
 // Independent of the WebView URL parser: trailing slash and query are accepted, other shapes are not.

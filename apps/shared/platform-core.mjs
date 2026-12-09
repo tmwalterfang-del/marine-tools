@@ -1,4 +1,4 @@
-export const pages=new Set(['home','fuel','energy-log','engineering','electrical','vessel-calcs','quick','shift-calendar','regulatory','glossary-view','profile','settings','privacy','about','contact','suggestions','navigation','voyage-planning-lab']);
+export const pages=new Set(['home','fuel','energy-log','engineering','electrical','vessel-calcs','quick','shift-calendar','glossary-view','profile','settings','privacy','about','contact','suggestions','navigation','voyage-planning-lab']);
 export function safeFilename(value){
  const name=String(value).split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,100);
  if(!name||name==='.'||name==='..'||!/^[\w.-]+\.(json|csv|txt|html|svg|pdf|ics)$/i.test(name))throw Error('Unsupported export filename.');

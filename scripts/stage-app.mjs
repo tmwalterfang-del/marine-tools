@@ -14,14 +14,15 @@ if(config.productionApiEnabled||config.channel!=='preview')throw Error('Only iso
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 const csp="default-src 'self'; script-src 'self' 'nonce-"+playerNonce+"'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost https://api.marinetools.app; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'";
 // Website support/access widgets and legacy analytics do not belong in the app.
-const excluded=new Set(['sw.js','analytics-v856.js','support-widget-v857.js','supporter-20261204.js','early-access-20261204.js']);
+const excluded=new Set(['sw.js','analytics-v856.js','support-widget-v857.js','supporter-20261204.js','early-access-20261204.js','regulatory.html','regulatory-links.js']);
 for(const name of fs.readdirSync(root).filter(n=>/\.(?:html|js|css)$/.test(n)&&!excluded.has(n))){
  let text=stageAppAccess(name,fs.readFileSync(path.join(root,name),'utf8'),excludedPages);
- if(name==='index.html'||name==='regulatory.html'||name==='glossary.html'){
+ if(name==='index.html'||name==='glossary.html'){
   // The website's own CSP (CDNs, API) must not stack with the stricter app CSP below.
   text=text.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/g,'');
   text=text.replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover');
   text=text.replace(/<script[^>]*\bsrc=["'](?:analytics-v856|support-widget-v857)\.js[^"']*["'][^>]*><\/script>/g,'');
+  text=text.replace(/<script[^>]*\bsrc=["']regulatory-links\.js[^"']*["'][^>]*><\/script>/g,'');
   if(name!=='index.html')text=text.replace(/<script[^>]*\bsrc=["']usage-analytics\.js[^"']*["'][^>]*><\/script>/g,'');
   text=text.replace(/<meta name="robots"[^>]*>/,'<meta name="robots" content="noindex,nofollow">');
   text=text.replace('</head>','<meta http-equiv="Content-Security-Policy" content="'+csp+'">'+(name==='index.html'?'<link rel="stylesheet" href="app-shell.css"><link rel="stylesheet" href="app-free-parts.css"><script src="app-preview.js"></script><script defer src="app-free-parts.js"></script><script defer src="native-platform.js"></script><script defer src="education-backup.js"></script><script defer src="app-shell.js"></script><script defer src="app-drafts.js"></script>':'<script src="app-preview.js"></script>')+'</head>');
@@ -32,7 +33,8 @@ for(const name of fs.readdirSync(root).filter(n=>/\.(?:html|js|css)$/.test(n)&&!
   });
  }
  if(name==='app.js'){
-  text=text.replace(/function page\(id(?:,[^)]*)?\)\{/,header=>header+"if(window.MT_APP_PREVIEW&&window.MT_APP_NAV&&!window.MT_APP_NAV.canOpen(id)){window.dispatchEvent(new CustomEvent('mt-app-status',{detail:{message:'This feature is not available in the app.'}}));return}");
+  // The app shell is deferred before app.js, so this also guards initial page calls.
+  text=text.replace(/function page\(id(?:,[^)]*)?\)\{/,header=>header+"if(window.MT_APP_OPEN_EXTERNAL_PAGE?.(id))return;if(window.MT_APP_PREVIEW&&window.MT_APP_NAV&&!window.MT_APP_NAV.canOpen(id)){window.dispatchEvent(new CustomEvent('mt-app-status',{detail:{message:'This feature is not available in the app.'}}));return}");
   text=text.replace("analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'})}","analyticsPageView(id);window.scrollTo({top:0,behavior:'smooth'});if(window.MT_PLATFORM)window.dispatchEvent(new CustomEvent('mt-page-change',{detail:{page:id}}))}");
   text=text.replace(/const API=.*?;/,"const API='https://offline-app.invalid';");
   text=text.replace(/function analyticsEnabled\(\)\{[^}]*\}/,'function analyticsEnabled(){return false}');
@@ -68,22 +70,8 @@ fs.mkdirSync(path.join(studentOut,'vendor'),{recursive:true});
 fs.copyFileSync(path.join(studentDir,'vendor','neutrium-if97.min.js'),path.join(studentOut,'vendor','neutrium-if97.min.js'));
 // Public glossary (page + data + calculator term hints), plain files only.
 fs.mkdirSync(path.join(out,'glossary'),{recursive:true});for(const entry of fs.readdirSync(path.join(root,'glossary'),{withFileTypes:true})){if(entry.isSymbolicLink()||!entry.isFile()||!/\.(?:js|css)$/.test(entry.name))throw Error('Glossary package entry must be a plain .js/.css file: '+entry.name);fs.copyFileSync(path.join(root,'glossary',entry.name),path.join(out,'glossary',entry.name))}
-// Retain the glossary's bundled shared stylesheet path.
+// Only the glossary's shared stylesheet ships; the regulatory map stays on the website.
 fs.copyFileSync(path.join(root,'regulatory','regulatory.css'),path.join(out,'glossary','regulatory.css'));
-// Native packages include the full local regulatory map, including binary geometry
-// packs and attribution. These files are cached on demand in the PWA, not precached.
-const regulatoryAssets=[];
-function stageRegulatory(dir='regulatory'){
- fs.mkdirSync(path.join(out,dir),{recursive:true});
- for(const entry of fs.readdirSync(path.join(root,dir),{withFileTypes:true})){
-  const file=path.join(dir,entry.name);
-  if(entry.isSymbolicLink())throw Error('Regulatory assets must not be symbolic links: '+file);
-  if(entry.isDirectory()){stageRegulatory(file);continue}
-  if(!entry.isFile()||!/\.(?:js|css|json|bin|txt)$/.test(entry.name))throw Error('Unexpected regulatory asset: '+file);
-  fs.copyFileSync(path.join(root,file),path.join(out,file));regulatoryAssets.push('./'+file.split(path.sep).join('/'));
- }
-}
-stageRegulatory();
 // Vendored third-party browser libraries (loaded by index.html) with their licence files; no symbolic links.
 fs.mkdirSync(path.join(out,'vendor'),{recursive:true});for(const entry of fs.readdirSync(path.join(root,'vendor'),{withFileTypes:true})){if(entry.isSymbolicLink()||!entry.isFile())throw Error('Vendor assets must be plain files: '+entry.name);if(/\.(?:js|txt)$/.test(entry.name))fs.copyFileSync(path.join(root,'vendor',entry.name),path.join(out,'vendor',entry.name))}
 fs.copyFileSync(path.join(root,'LICENSE'),path.join(out,'LICENSE'));
@@ -96,11 +84,7 @@ const manifest={id:'marine-tools-preview',name:config.name,short_name:'Marine To
 fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(manifest,null,2)+'\n');
 fs.writeFileSync(path.join(out,'build-info.json'),JSON.stringify({name:config.name,version:config.version,buildNumber:config.buildNumber,sourceCommit:/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA||'')?process.env.GITHUB_SHA:'local-working-tree',channel:config.channel,educationBundled:true,productionApiEnabled:false,earlyAccessFreeContent,earlyAccessContentEndpoint:'https://api.marinetools.app/api/supporter/content/<id>?lang=en|nb',analyticsEnabled:Boolean(config.analyticsEnabled),targets:config.distributionTargets},null,2)+'\n');
 const assets=fs.readdirSync(out).filter(f=>fs.statSync(path.join(out,f)).isFile()).map(f=>'./'+f).concat(fs.readdirSync(path.join(out,'assets')).map(f=>'./assets/'+f),fs.readdirSync(studentOut).filter(f=>fs.statSync(path.join(studentOut,f)).isFile()).map(f=>'./students/'+f),fs.readdirSync(path.join(out,'glossary')).map(f=>'./glossary/'+f),fs.readdirSync(path.join(out,'vendor')).map(f=>'./vendor/'+f),['./students/vendor/neutrium-if97.min.js']);
-// Like the main-branch PWA staging, the regulatory page shell, catalogue and code are
-// precached so Regulations & ECA opens offline; large geometry packs are cached on demand.
-assets.push(...regulatoryAssets.filter(f=>!f.startsWith('./regulatory/data/packs/')));
-// Include all regulatory contents in the package hash so an update also replaces cached data.
-const digest=crypto.createHash('sha256');for(const asset of [...assets,...regulatoryAssets])digest.update(asset).update(fs.readFileSync(path.join(out,asset)));
+const digest=crypto.createHash('sha256');for(const asset of assets)digest.update(asset).update(fs.readFileSync(path.join(out,asset)));
 const cache='marine-tools-app-preview-'+config.version+'-'+digest.digest('hex').slice(0,16);
 const worker=[
  'const CACHE='+JSON.stringify(cache)+';const ASSETS='+JSON.stringify(assets)+';',
@@ -109,7 +93,6 @@ const worker=[
  "self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting()});",
  "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('marine-tools-app-preview-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));",
  "self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin)return;",
- "if(u.pathname.startsWith(new URL('./regulatory/',self.location.href).pathname)){e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(async r=>{if(r.ok){const c=await caches.open(CACHE);await c.put(e.request,r.clone())}return r})));return}",
  "if(e.request.mode==='navigate'){e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('./index.html')).then(r=>r||fetch(e.request)));return}",
  "e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)));});",
  "}"

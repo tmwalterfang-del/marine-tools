@@ -30,9 +30,10 @@ PWA caching applies only to the staged public package and is disabled on
 Cloudflare Pages preview hosts. Existing protected-preview service-worker
 rules are retained. Test offline functionality on localhost or HTTPS.
 
-Regulations & ECA and the Glossary open inside the app shell. Native packages
-include the regulatory map data for offline use. The staged PWA precaches the
-reference pages and glossary, and caches regulatory assets only after use.
+Regulations & ECA opens https://www.marinetools.app/regulatory.html through the
+platform external-link handler. Its page and map data are not bundled or cached
+in the app. The Glossary stays inside the app shell and is precached with its
+shared stylesheet at glossary/regulatory.css. The Shift Calendar also stays local.
 
 Next device milestones: verify calculator UI and file export on actual phones
 and desktop installers, add native file/share adapters where browser downloads
